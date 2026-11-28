@@ -4,7 +4,7 @@
 
 Let the Next.js server call your gRPC services with typed clients, the user's token, deadlines, readable errors and live updates, while the browser never speaks gRPC.
 
-On the web: https://initializer.pyahu.io/guides/grpc-frontend/. Written for baseline v0.1-b3: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/grpc-frontend/. Written for baseline v0.1-b4: Java 25, Spring Boot 4.2.0.
 
 **Draft:** no step of this guide is tested here yet.
 

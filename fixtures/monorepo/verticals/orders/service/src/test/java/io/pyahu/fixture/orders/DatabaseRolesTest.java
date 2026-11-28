@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.grpc.test.autoconfigure.AutoConfigureTestGrpcTransport;
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -18,6 +19,8 @@ import org.springframework.context.annotation.Import;
 /** The changelog runs as the migration role; the runtime role writes data and cannot change the schema (step 4). */
 @SpringBootTest(properties = "spring.liquibase.enabled=true")
 @Import(Postgres.class)
+// In process: the tests of several verticals run at once and would all want port 9090.
+@AutoConfigureTestGrpcTransport
 @Tag("integration")
 class DatabaseRolesTest {
 

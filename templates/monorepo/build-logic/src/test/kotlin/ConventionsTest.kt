@@ -1,4 +1,5 @@
 import java.io.File
+import java.util.zip.ZipFile
 import kotlin.io.path.createTempDirectory
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -6,8 +7,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Applies the conventions to small builds: each kind of project gets the tasks it promises, and the build stops
- * when a project crosses a boundary (monorepo guide, steps 3 and 5).
+ * Applies the conventions to small builds: each kind of project gets the tasks it promises, a contract's jar carries
+ * what its consumers need, and the build stops when a project crosses a boundary (monorepo guide, steps 3 to 5).
  */
 class ConventionsTest {
 
@@ -56,6 +57,36 @@ class ConventionsTest {
         val out = tasksOf("platform.api", "orders-api")
         assertTrue("openApiGenerate" in out, out)
         assertFalse("bootJar" in out, out)
+    }
+
+    @Test
+    fun `an api project ships its proto files in its jar next to the generated stubs`() {
+        val dir = build("orders-api" to "plugins { id(\"platform.api\") }\n")
+        val proto = File(dir, "orders-api/src/main/proto/shop/orders/v1/ping_service.proto")
+        proto.parentFile.mkdirs()
+        proto.writeText(
+            """
+            syntax = "proto3";
+            package shop.orders.v1;
+            option java_multiple_files = true;
+            option java_package = "com.example.api.orders.v1";
+            service PingService {
+              rpc Ping(PingRequest) returns (PingResponse);
+            }
+            message PingRequest {}
+            message PingResponse {
+              string message = 1;
+            }
+            """.trimIndent(),
+        )
+        runner(dir, ":orders-api:jar").build()
+
+        // Protobuf contracts guide, step 1: a consumer imports the .proto files from the jar and gets the stubs with
+        // them, so it never compiles the contract again.
+        val jar = File(dir, "orders-api/build/libs").listFiles()!!.single { it.name.endsWith(".jar") }
+        val entries = ZipFile(jar).use { zip -> zip.entries().toList().map { it.name } }
+        assertTrue("shop/orders/v1/ping_service.proto" in entries, entries.toString())
+        assertTrue("com/example/api/orders/v1/PingServiceGrpc.class" in entries, entries.toString())
     }
 
     @Test

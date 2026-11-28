@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tngtech.archunit.core.importer.ClassFileImporter;
-import io.pyahu.fixture.api.billing.PingApi;
+import io.pyahu.fixture.api.billing.v1.PingServiceGrpc;
 import io.pyahu.fixture.orders.StandIn;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +18,7 @@ class VerticalBoundaryTest {
 
     @SuppressWarnings("unused")
     static final class UsesAContract {
-        private PingApi contract;
+        private PingServiceGrpc.PingServiceBlockingStub contract;
     }
 
     @Test

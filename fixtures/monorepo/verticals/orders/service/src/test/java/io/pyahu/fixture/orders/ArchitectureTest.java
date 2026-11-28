@@ -48,6 +48,11 @@ class ArchitectureTest {
             .should()
             .resideInAPackage("..adapter.in.web..");
 
+    /** gRPC services only at the edge too, in their own adapter (architecture guide, step 3). */
+    @ArchTest
+    static final ArchRule grpcServicesOnlyInTheGrpcAdapter =
+            classes().that().implement("io.grpc.BindableService").should().resideInAPackage("..adapter.in.grpc..");
+
     /** A transaction starts in the application, around one use case (architecture guide, step 5). */
     @ArchTest
     static final ArchRule transactionalClassesOnlyInTheApplication = noClasses()

@@ -57,6 +57,34 @@ explains why it matters. Much of the generated configuration already passes; the
 
 ## Part 2: Build the service
 
+### [gRPC services](https://initializer.pyahu.io/guides/grpc/)
+
+- [ ] **GRPC-01** buf lint, buf format and buf breaking against the commit the change starts from run in CI for every .proto change. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-contract))
+- [ ] **GRPC-02** Deleted fields have their numbers and names reserved; no field number is reused or changes type. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-contract))
+- [ ] **GRPC-03** gRPC is served by spring-boot-starter-grpc-server on its own port (9090 by default), apart from the HTTP port. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-boot-setup))
+- [ ] **GRPC-04** Every gRPC client channel sets default.deadline. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-deadlines))
+- [ ] **GRPC-05** Exceptions map to specific status codes with an ErrorInfo reason in one GrpcExceptionHandler; UNAVAILABLE only when the client may retry. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-status))
+- [ ] **GRPC-06** Retry policies only on methods that are safe to repeat, with every attempt inside the deadline. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-status))
+- [ ] **GRPC-07** gRPC probes select separate livenessState and readinessState checks; native probes use a plaintext health transport, never a TLS-only port or overall health for liveness. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-health))
+- [ ] **GRPC-08** Server reflection is off in production unless the team relies on it there. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-health))
+- [ ] **GRPC-09** Clients reach gRPC servers through a headless Service with a dns target or through a mesh that balances per call. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-load-balancing))
+- [ ] **GRPC-10** spring.grpc.server.keepalive.connection.max-age is set so clients reconnect and spread over new pods. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-load-balancing))
+- [ ] **GRPC-11** gRPC observations stay enabled on the server and on every client channel. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-observe-secure))
+- [ ] **GRPC-12** gRPC traffic uses TLS from an SSL bundle or mesh mutual TLS; bypass-certificate-validation is never set outside tests. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-observe-secure))
+- [ ] **GRPC-13** One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-auth))
+- [ ] **GRPC-14** Calls between services carry the user's token or the caller's own client credentials token, cached until it expires; no shared static key. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-auth))
+- [ ] **GRPC-15** Every streaming method stops its work on cancellation and ends after a fixed time; request and response calls are unary. ([step](https://initializer.pyahu.io/guides/grpc/#grpc-streaming))
+
+### [Protobuf contracts](https://initializer.pyahu.io/guides/protobuf-contracts/)
+
+- [ ] **PROTO-01** The .proto files live in one contract project owned by the service; consumers depend on its jar and never copy the files. ([step](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-home))
+- [ ] **PROTO-02** Packages end in a version such as v1, folders match them, and every method has its own request and response message. ([step](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-naming))
+- [ ] **PROTO-03** Every enum starts with an _UNSPECIFIED value; fields whose zero is a valid answer are optional; time uses Timestamp and Duration. ([step](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-fields))
+- [ ] **PROTO-04** Every list is paged with page_size and page_token, every update takes an update_mask and every create a request_id. ([step](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-methods))
+- [ ] **PROTO-05** Field rules are protovalidate annotations, checked by one server interceptor that answers INVALID_ARGUMENT with the violations. ([step](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-validate))
+- [ ] **PROTO-06** Each method's comment lists the status codes and ErrorInfo reasons it returns; no published reason is renamed or reused. ([step](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-errors))
+- [ ] **PROTO-07** Deleted fields have their numbers and names reserved; a breaking change goes into a new versioned package served next to the old one. ([step](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-breaking))
+
 ### [REST APIs, contract first](https://initializer.pyahu.io/guides/rest-apis/)
 
 - [ ] **REST-01** An OpenAPI 3.1 contract lives in the repository and describes every response, errors included. ([step](https://initializer.pyahu.io/guides/rest-apis/#rest-contract-first))

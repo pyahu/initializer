@@ -39,6 +39,8 @@ class MonorepoFixtureTest {
             "fixture.yaml",
             "docs/references.md",
             "verticals/billing/service/src/test/java/io/pyahu/fixture/billing/VerticalBoundaryTest.java",
+            "verticals/billing/service/src/test/java/io/pyahu/fixture/billing/GrpcErrorsTest.java",
+            "verticals/billing/service/src/test/java/io/pyahu/fixture/billing/GrpcDeadlineTest.java",
             "verticals/billing/service/src/test/java/io/pyahu/fixture/orders/StandIn.java");
 
     @Test
@@ -105,7 +107,8 @@ class MonorepoFixtureTest {
                 "verticals",
                 ((List<Map<String, Object>>) o.get("verticals"))
                         .stream()
-                                .map(v -> v.get("name") + ":" + v.get("architecture") + ":" + v.get("database"))
+                                .map(v -> v.get("name") + ":" + v.get("architecture") + ":" + v.get("database") + ":"
+                                        + String.join("+", (List<String>) v.get("api")))
                                 .collect(Collectors.joining(",")));
         return fields;
     }

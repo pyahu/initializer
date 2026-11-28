@@ -22,7 +22,8 @@ public record ProjectRequest(
         Architecture architecture,
         Database database,
         Auth auth,
-        Frontend frontend)
+        Frontend frontend,
+        Set<Api> api)
         implements GenerationRequest {
 
     private static final Set<String> JAVA_KEYWORDS = Set.of(
@@ -90,6 +91,34 @@ public record ProjectRequest(
         requireNonNull(database, "database");
         requireNonNull(auth, "auth");
         requireNonNull(frontend, "frontend");
+        requireNonNull(api, "api");
+        if (api.isEmpty()) {
+            throw new IllegalArgumentException("a service exposes at least one API");
+        }
+        api = Set.copyOf(api);
+    }
+
+    /** A service with a REST API only: what a project of one service exposes today. */
+    public ProjectRequest(
+            String name,
+            String group,
+            String packageName,
+            String description,
+            Architecture architecture,
+            Database database,
+            Auth auth,
+            Frontend frontend) {
+        this(name, group, packageName, description, architecture, database, auth, frontend, Set.of(Api.REST));
+    }
+
+    /** Whether the service serves gRPC. */
+    public boolean grpc() {
+        return api.contains(Api.GRPC);
+    }
+
+    /** Whether the service serves REST. */
+    public boolean rest() {
+        return api.contains(Api.REST);
     }
 
     /**
@@ -139,15 +168,15 @@ public record ProjectRequest(
     }
 
     /**
-     * The options in the shape the guides' checklist filters on (see CONTRIBUTING.md, "Checklist"). Every project has
-     * a REST API and no messaging or cache yet.
+     * The options in the shape the guides' checklist filters on (see CONTRIBUTING.md, "Checklist"). No project has
+     * messaging or a cache yet.
      */
     @Override
     public Map<String, Object> options() {
         Map<String, Object> options = new LinkedHashMap<>();
         options.put("layout", Layout.SINGLE.id());
         options.put("architecture", architecture.id());
-        options.put("api", List.of("rest"));
+        options.put("api", Api.ids(api));
         options.put("database", database.id());
         if (database == Database.POSTGRES) {
             options.put("persistence", "jdbc");

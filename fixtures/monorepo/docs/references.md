@@ -2,7 +2,7 @@
 
 # References
 
-Official documentation for this project's versions (baseline v0.1-b3), filtered to its options. Start here when you need the source for a decision.
+Official documentation for this project's versions (baseline v0.1-b4), filtered to its options. Start here when you need the source for a decision.
 
 ## Java and the JDK
 

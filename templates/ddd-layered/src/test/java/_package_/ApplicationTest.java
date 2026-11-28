@@ -11,6 +11,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.health.contributor.Status;
 [[/postgres]]
+[[#grpc]]
+import org.springframework.boot.grpc.test.autoconfigure.AutoConfigureTestGrpcTransport;
+[[/grpc]]
 import org.springframework.boot.test.context.SpringBootTest;
 [[#postgres]]
 import org.springframework.context.annotation.Import;
@@ -26,6 +29,10 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest(properties = "spring.liquibase.enabled=true")
 @Import(Postgres.class)
 [[/postgres]]
+[[#grpc]]
+// In process: the tests of several verticals run at once and would all want port 9090.
+@AutoConfigureTestGrpcTransport
+[[/grpc]]
 @Tag("integration")
 class ApplicationTest {
 

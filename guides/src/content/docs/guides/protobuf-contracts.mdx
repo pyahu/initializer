@@ -30,6 +30,7 @@ guide:
       answeredIn: proto-breaking
 ---
 import GuideStatus from '../../../components/GuideStatus.astro';
+import Recipe from '../../../components/Recipe.astro';
 import Checklist from '../../../components/Checklist.astro';
 import GuideReferences from '../../../components/GuideReferences.astro';
 
@@ -369,7 +370,7 @@ field names travel too: Buf calls `WIRE_JSON` the minimum then.
 
 ## Put it all together
 
-This is where each step lands.
+This is where each step lands. The files below are from the monorepo fixture, as start.pyahu.io generates them.
 
 ### In the contract project
 
@@ -378,6 +379,12 @@ This is where each step lands.
 - `java-library` and `com.google.protobuf`, with `protoc` and `protoc-gen-grpc-java` at the versions Boot manages,
   and `grpc-protobuf`, `grpc-stub` and `build.buf:protovalidate` as `api` dependencies (steps 1 and 5).
 - `buf.yaml` with `STANDARD` lint, `FILE` breaking and the protovalidate module (steps 2, 5 and 7).
+
+<Recipe id="proto-buf-yaml" path="fixtures/monorepo/verticals/billing/api/buf.yaml" start="version: v2" end="- FILE" lang="yaml" />
+
+<Recipe id="proto-sample" path="fixtures/monorepo/verticals/billing/api/src/main/proto/io/pyahu/fixture/billing/v1/ping_service.proto" start="syntax = " end="message PingResponse" lang="protobuf" />
+
+<Recipe id="proto-api-convention" path="fixtures/monorepo/build-logic/src/main/kotlin/platform.api.gradle.kts" start="protobuf {" end="options.errorprone.excludedPaths" lang="kotlin" />
 
 **Check it:** run `buf lint` on a method that returns its resource directly: it fails and names
 `RPC_RESPONSE_STANDARD_NAME`.

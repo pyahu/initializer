@@ -8,10 +8,10 @@ baseline [[baseline]]: Java [[javaFeature]] and Spring Boot [[springBoot]]. It f
 deployment, and the build keeps them apart. `AGENTS.md` says how it is organised; `CHECKLIST.md` lists what to
 check before production. The [release notes]([[releaseNotes]]) say how to move it to a newer baseline.
 
-| Vertical | Architecture | Database | Local port |
-| -------- | ------------ | -------- | ---------- |
+| Vertical | Architecture | Database | API | Local ports |
+| -------- | ------------ | -------- | --- | ----------- |
 [[#verticals]]
-| [`[[name]]`](verticals/[[name]]/) | [[architectureTitle]] | [[#postgres]]PostgreSQL[[/postgres]][[^postgres]]none[[/postgres]] | [[port]] |
+| [`[[name]]`](verticals/[[name]]/) | [[architectureTitle]] | [[#postgres]]PostgreSQL[[/postgres]][[^postgres]]none[[/postgres]] | [[apis]] | HTTP [[port]][[#grpc]], gRPC [[grpcPort]][[/grpc]] |
 [[/verticals]]
 
 ## Run it

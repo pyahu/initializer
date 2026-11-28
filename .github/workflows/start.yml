@@ -266,8 +266,9 @@ jobs:
           test -s "$report/quality.html"
           jq -e '.status == "passed" and (.gates | length == 9)' "$report/quality.json"
 
-  # A monorepo other than the fixture (ADR 0004): three verticals, no identity provider, a group of three segments.
-  # The fixture proves one combination file by file; this one proves another builds, ships and starts.
+  # A monorepo other than the fixture (ADR 0004): three verticals, no identity provider, a group of three segments,
+  # one vertical with REST only, one with both APIs and one with gRPC, the default. The fixture proves one combination
+  # file by file; this one proves another builds, ships and starts.
   monorepo:
     needs: [start]
     runs-on: ubuntu-24.04
@@ -275,8 +276,9 @@ jobs:
     env:
       NAME: market
       GROUP: org.zeta.platform
-      VERTICALS: catalog:ddd-layered:postgres,orders:hexagonal:postgres,search-index:hexagonal:none
+      VERTICALS: catalog:ddd-layered:postgres:rest,orders:hexagonal:postgres:grpc+rest,search-index:hexagonal:none
       POSTGRES_IMAGE: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+      GRPCURL_IMAGE: fullstorydev/grpcurl:v1.9.3@sha256:085e183ca334eb4e81ca81ee12cbb2b2737505d1d77f5e33dabc5d066593d998
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

@@ -9,7 +9,7 @@
 # It checks what production needs (CI pipelines guide, step 5). CI runs it for this vertical's image, with IMAGE
 # and the other images set by the workflow.
 set -euo pipefail
-: "${IMAGE:?}"[[#postgres]] "${POSTGRES_IMAGE:?}"[[/postgres]][[#oidc]] "${OIDC_IMAGE:?}"[[/oidc]]
+: "${IMAGE:?}"[[#postgres]] "${POSTGRES_IMAGE:?}"[[/postgres]][[#oidc]] "${OIDC_IMAGE:?}"[[/oidc]][[#grpc]] "${GRPCURL_IMAGE:?}"[[/grpc]]
 trap 'code=$?; set +e; if [ $code -ne 0 ]; then for c in app[[#postgres]] db[[/postgres]][[#oidc]] oidc[[/oidc]]; do docker logs $c 2>&1 | tail -40; done; fi
   docker rm -f app[[#postgres]] db[[/postgres]][[#oidc]] oidc[[/oidc]] > /dev/null 2>&1; docker network rm smoke > /dev/null 2>&1; exit $code' EXIT
 ready() { for _ in $(seq 1 90); do curl -sf "$1" > /dev/null && return 0; sleep 1; done; return 1; }
@@ -55,14 +55,16 @@ docker run --rm --network smoke --read-only --tmpfs /tmp --user 10001:10001 \
   -e MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false \
   -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/[[dbName]] \
   -e SPRING_DATASOURCE_USERNAME=[[dbName]]_migrator -e SPRING_DATASOURCE_PASSWORD=migrator \
-  "$IMAGE" --spring.liquibase.enabled=true --spring.main.web-application-type=none
+  "$IMAGE" --spring.liquibase.enabled=true --spring.main.web-application-type=none[[#grpc]] --spring.grpc.server.enabled=false[[/grpc]]
 [[/postgres]]
 ready localhost:8080/readyz
 [[#oidc]]
 
 # Only a token issued for the platform gets in (security guide, steps 1 and 3). The Host header gives the token
 # the issuer the service knows.
+[[#rest]]
 test "$(status localhost:8080/ping)" = 401
+[[/rest]]
 token=$(curl -sf -H 'Host: oidc:8080' localhost:8090/default/token \
   -d grant_type=client_credentials -d client_id=ci -d client_secret=ci -d scope=[[audience]] \
   | tr -d '\n' | sed -E 's/.*"access_token" *: *"([^"]+)".*/\1/')
@@ -71,6 +73,7 @@ auth=(-H "Authorization: Bearer $token")
 [[^oidc]]
 auth=()
 [[/oidc]]
+[[#rest]]
 curl -sf ${auth[@]+"${auth[@]}"} localhost:8080/ping | grep -q '"message":"pong"'
 [[#postgres]]
 
@@ -79,3 +82,21 @@ first=$(curl -sf ${auth[@]+"${auth[@]}"} localhost:8080/ping | sed -E 's/.*"coun
 second=$(curl -sf ${auth[@]+"${auth[@]}"} localhost:8080/ping | sed -E 's/.*"count":([0-9]+).*/\1/')
 test "$second" -eq $((first + 1))
 [[/postgres]]
+[[/rest]]
+[[#grpc]]
+
+# The gRPC API on port 9090, called with the contract's .proto files: reflection is off, as in production (gRPC
+# services guide, steps 4 and 8).
+proto=$(cd "$(dirname "$0")/../../api/src/main/proto" && pwd)
+grpc() {
+  docker run --rm --network smoke -v "$proto:/proto:ro" "$GRPCURL_IMAGE" -plaintext -import-path /proto \
+    -proto [[protoFile]] "$@" app:9090 [[packageName]].v1.PingService/Ping
+}
+[[#oidc]]
+{ grpc 2>&1 || true; } | grep -q 'Code: Unauthenticated'
+grpc -H "authorization: Bearer $token" | grep -q '"message": "pong"'
+[[/oidc]]
+[[^oidc]]
+grpc | grep -q '"message": "pong"'
+[[/oidc]]
+[[/grpc]]

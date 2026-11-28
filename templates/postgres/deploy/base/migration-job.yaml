@@ -34,8 +34,14 @@ spec:
       containers:
         - name: migrate
           image: [[name]]
-          # Liquibase on, no web server: the process applies the changelog and exits.
+          # Liquibase on, no web server[[#grpc]] and no gRPC server[[/grpc]]: the process applies the changelog and exits.
+[[^grpc]]
           args: ["--spring.liquibase.enabled=true", "--spring.main.web-application-type=none"]
+[[/grpc]]
+[[#grpc]]
+          args: ["--spring.liquibase.enabled=true", "--spring.main.web-application-type=none",
+                 "--spring.grpc.server.enabled=false"]
+[[/grpc]]
           envFrom:
             - configMapRef:
                 name: [[name]]-config

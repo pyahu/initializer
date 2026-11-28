@@ -3,154 +3,189 @@
     {
       "path": "fixtures/monorepo/.github/scripts/contracts.sh",
       "fixture": "monorepo",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "bash",
-      "sha256": "f3a7e791a63736f9e636e9dd32a07088ed680a06a611b5c34f46208a3cace2d5"
+      "sha256": "4d9e059798aa1fed6d9d49d932675cfe5a3effc2b5f33953c1cda9dd4d770015"
     },
     {
       "path": "fixtures/monorepo/.github/workflows/ci.yml",
       "fixture": "monorepo",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "yaml",
-      "sha256": "ace67be9da88f005d767066264ea5cb25dde07425fdd973303bdc136aa2d5be8"
+      "sha256": "f702e0bf600aa6de678ffd9c63b726038241b39238d6d8ee409e91e184583862"
+    },
+    {
+      "path": "fixtures/monorepo/build-logic/src/main/kotlin/platform.api.gradle.kts",
+      "fixture": "monorepo",
+      "baseline": "v0.1-b4",
+      "lang": "kotlin",
+      "sha256": "6253ac8288e6a59a5364eba9a2e33d9cf380994988521f6f338767e21a335dea"
     },
     {
       "path": "fixtures/monorepo/gradle.properties",
       "fixture": "monorepo",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "properties",
       "sha256": "24f70879c473147bbc07def43c9cb296df353f8f7c076844fa028dff4ceb6503"
     },
     {
       "path": "fixtures/monorepo/settings.gradle.kts",
       "fixture": "monorepo",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "kotlin",
       "sha256": "cc22a0c4ba4d085677e30a592799e830e078a416859a03934d4ba2e47b8c0c06"
     },
     {
+      "path": "fixtures/monorepo/verticals/billing/api/buf.yaml",
+      "fixture": "monorepo",
+      "baseline": "v0.1-b4",
+      "lang": "yaml",
+      "sha256": "fce22b65dfdb408b7ced265785300d445a566f9c59ec1ffa2bccd0136193de24"
+    },
+    {
+      "path": "fixtures/monorepo/verticals/billing/api/src/main/proto/io/pyahu/fixture/billing/v1/ping_service.proto",
+      "fixture": "monorepo",
+      "baseline": "v0.1-b4",
+      "lang": "protobuf",
+      "sha256": "9609c5a0935e05110376178f8afa54411859fbd35e908ca4652695e93f044b76"
+    },
+    {
       "path": "fixtures/monorepo/verticals/billing/service/Dockerfile.dockerignore",
       "fixture": "monorepo",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "text",
       "sha256": "fb9a47dc9ca2c6fdf332af575561ac8c4188fa89a6e905244f71316e5523d11d"
     },
     {
+      "path": "fixtures/monorepo/verticals/billing/service/src/main/java/io/pyahu/fixture/billing/config/GrpcSecurityConfig.java",
+      "fixture": "monorepo",
+      "baseline": "v0.1-b4",
+      "lang": "java",
+      "sha256": "833046cf741029bc36b8b4c2e1f237482b2f1552eb244d01a4fb564e34df182d"
+    },
+    {
+      "path": "fixtures/monorepo/verticals/billing/service/src/main/resources/application.yaml",
+      "fixture": "monorepo",
+      "baseline": "v0.1-b4",
+      "lang": "yaml",
+      "sha256": "66fc990b0363a7df0d8bc55ac92b9f4cfe648fb37c3eff333b9d82eba7745509"
+    },
+    {
       "path": "fixtures/monorepo/verticals/billing/service/src/test/java/io/pyahu/fixture/billing/ArchitectureTest.java",
       "fixture": "monorepo",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "java",
-      "sha256": "8fd72121a7b987ebb55694f221a3c08cd7f9cf14b46278fd25cde985df759cdc"
+      "sha256": "1ac9114d06793ba46cde9aef392e807e248ff9b70cede350cad68f93e01a81cf"
     },
     {
       "path": "fixtures/monorepo/verticals/orders/api/build.gradle.kts",
       "fixture": "monorepo",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "kotlin",
       "sha256": "48e2de2cd9676f115211c3c8bb05e5dc07d455073618d4ee8a3760351d9cacc1"
     },
     {
       "path": "fixtures/monorepo/verticals/orders/service/compose.yaml",
       "fixture": "monorepo",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "yaml",
       "sha256": "a48c6ded745b6ffd6fbc6e2649abceec0bdbad3250da3e3d8dd35172ae91ce9b"
     },
     {
       "path": "fixtures/single-hexagonal/Dockerfile",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "dockerfile",
       "sha256": "31fd5c2030a209ac28c86ec547b9095bce3c5b10f5e1905ab8efaa17894e583e"
     },
     {
       "path": "fixtures/single-hexagonal/build.gradle.kts",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "kotlin",
       "sha256": "c2aaf20f66af7b6eb31b8c1bb9ce44df5ef8d0ea3c0a1b2333bbe959e5be8977"
     },
     {
       "path": "fixtures/single-hexagonal/gradle/libs.versions.toml",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "toml",
       "sha256": "0146fa2204e419ceeac8bcd7a8ae91af55c6e36dec42841f5221f4c79d411477"
     },
     {
       "path": "fixtures/single-hexagonal/gradle/wrapper/gradle-wrapper.properties",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "ini",
       "sha256": "f6003845d66cbc79bdbb8da243bc3474510cd5cf7079c24d12e759b7574d9187"
     },
     {
       "path": "fixtures/single-hexagonal/settings.gradle.kts",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "kotlin",
       "sha256": "37668f93563bfeb4e7beade586335e2b9a4291b1a69e643246b4f9dbb5f6a7be"
     },
     {
       "path": "fixtures/single-hexagonal/src/main/java/io/pyahu/fixture/hexagonal/config/OpenTelemetryLoggingConfig.java",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "java",
       "sha256": "ef61d922e683bc7fdfdf4e0fd60a9c956cb207631618d76bcfc60bf2738de2c1"
     },
     {
       "path": "fixtures/single-hexagonal/src/main/java/io/pyahu/fixture/hexagonal/package-info.java",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "java",
       "sha256": "6891b88762c1d1faa04774a7322b39ef19f5856fcbd216bfad6dc0732a7dfb28"
     },
     {
       "path": "fixtures/single-hexagonal/src/main/java/io/pyahu/fixture/hexagonal/ping/adapter/in/web/PingController.java",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "java",
       "sha256": "442fb2fb4f1dafc918b59238363f276e853af8a0b8d66cc6d4b9a1bf53066c0e"
     },
     {
       "path": "fixtures/single-hexagonal/src/main/java/io/pyahu/fixture/hexagonal/ping/domain/package-info.java",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "java",
       "sha256": "a3ee31d398ef215436d87d790d1b3901c15d389321157f8f1f15e231fe08f850"
     },
     {
       "path": "fixtures/single-hexagonal/src/main/resources/application.yaml",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "yaml",
       "sha256": "32b88849cb7e0d731641101e440e42f909881fd9a5c80df4bb57909b455176af"
     },
     {
       "path": "fixtures/single-hexagonal/src/main/resources/logback-spring.xml",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "xml",
       "sha256": "32a8db5b0c579cbf3f76ad95dda755b1211b286d52da0092119e8736de8cb88b"
     },
     {
       "path": "fixtures/single-hexagonal/src/test/java/io/pyahu/fixture/hexagonal/ApplicationTest.java",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "java",
       "sha256": "410a51c94a95b1bb721409f87e464052134ebffd6c92b7642625f3b06d96c82e"
     },
     {
       "path": "fixtures/single-hexagonal/src/test/java/io/pyahu/fixture/hexagonal/ArchitectureTest.java",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "java",
       "sha256": "a42f6ecfae03af260fa5a86dcb44fd51c4f65c8a8cc61a1ac433999a8959a810"
     },
     {
       "path": "fixtures/single-hexagonal/src/test/java/io/pyahu/fixture/hexagonal/ModulithTest.java",
       "fixture": "single-hexagonal",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "lang": "java",
       "sha256": "537a3f467627d0e9f5eac6a1b2302b4174deb6fe701a79703a2f36b492b6dade"
     }

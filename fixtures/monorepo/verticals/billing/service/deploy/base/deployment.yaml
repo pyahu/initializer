@@ -63,6 +63,8 @@ spec:
               containerPort: 8080
             - name: management
               containerPort: 8081
+            - name: grpc
+              containerPort: 9090
           envFrom:
             - configMapRef:
                 name: billing-config

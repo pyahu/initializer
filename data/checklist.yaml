@@ -1035,7 +1035,7 @@
   guide: grpc
   card: grpc-contract
   type: generated-config
-  text: buf lint, buf format and buf breaking against the main branch run in CI for every .proto change.
+  text: buf lint, buf format and buf breaking against the commit the change starts from run in CI for every .proto change.
   appliesWhen: {api: [grpc]}
 - id: GRPC-02
   guide: grpc
@@ -1108,7 +1108,7 @@
   card: grpc-auth
   type: generated-config
   text: One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call.
-  appliesWhen: {api: [grpc]}
+  appliesWhen: {api: [grpc], auth: [true]}
 - id: GRPC-14
   guide: grpc
   card: grpc-auth
@@ -1148,7 +1148,7 @@
 - id: PROTO-05
   guide: protobuf-contracts
   card: proto-validate
-  type: generated-config
+  type: verified-behaviour
   text: Field rules are protovalidate annotations, checked by one server interceptor that answers INVALID_ARGUMENT with the violations.
   appliesWhen: {api: [grpc]}
 - id: PROTO-06

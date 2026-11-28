@@ -3,6 +3,8 @@ package io.pyahu.start.generation.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -22,14 +24,34 @@ class MonorepoRequestTest {
     }
 
     @Test
-    void eachVerticalHasItsStyleDatabaseAndPorts() {
-        MonorepoRequest r = of("orders:hexagonal:postgres,billing:ddd-layered");
+    void eachVerticalHasItsStyleDatabaseApiAndPorts() {
+        MonorepoRequest r = of("orders:hexagonal:postgres:rest+grpc,billing:ddd-layered");
 
         assertThat(r.verticals())
                 .containsExactly(
-                        new Vertical("orders", Architecture.HEXAGONAL, Database.POSTGRES, 8110),
-                        new Vertical("billing", Architecture.DDD_LAYERED, Database.NONE, 8120));
+                        new Vertical(
+                                "orders",
+                                Architecture.HEXAGONAL,
+                                Database.POSTGRES,
+                                EnumSet.of(Api.GRPC, Api.REST),
+                                8110),
+                        new Vertical("billing", Architecture.DDD_LAYERED, Database.NONE, EnumSet.of(Api.GRPC), 8120));
         assertThat(r.service(r.verticals().get(1)).packageName()).isEqualTo("com.example.billing");
+        assertThat(r.verticals().get(1).grpcPort()).isEqualTo(8122);
+        assertThat(r.options()).containsEntry("api", List.of("grpc", "rest"));
+    }
+
+    @Test
+    void aVerticalServesGrpcUnlessItAsksForRest() {
+        assertThat(of("orders:hexagonal:none:rest")
+                        .service(of("orders:hexagonal:none:rest").verticals().get(0))
+                        .api())
+                .containsExactly(Api.REST);
+        assertThat(errorsOf("orders:hexagonal:none:soap")).contains("api must be grpc, rest or grpc+rest");
+        // A query string or a form sends an unescaped + as a space.
+        assertThat(of("orders:hexagonal:none:grpc rest").verticals().get(0).api())
+                .containsExactlyInAnyOrder(Api.GRPC, Api.REST);
+        assertThat(errorsOf("orders:hexagonal:none:grpc:extra")).contains("must match");
     }
 
     @Test

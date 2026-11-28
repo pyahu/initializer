@@ -13,6 +13,7 @@ dependencies {
     implementation(plugin(libs.plugins.pitest))
     implementation(plugin(libs.plugins.cyclonedx))
     implementation(plugin(libs.plugins.openapi.generator))
+    implementation(plugin(libs.plugins.protobuf))
 
     // JUnit at the version Spring Boot manages, like every other test of the platform.
     testImplementation(platform(libs.spring.boot.dependencies))

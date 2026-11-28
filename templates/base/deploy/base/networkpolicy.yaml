@@ -31,6 +31,10 @@ spec:
     - ports:
         - port: 8080
           protocol: TCP
+[[#grpc]]
+        - port: 9090
+          protocol: TCP
+[[/grpc]]
   egress:
     # DNS.
     - to:

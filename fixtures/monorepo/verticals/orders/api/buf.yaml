@@ -1,0 +1,11 @@
+# The contract's rules (Protobuf contracts guide, steps 2 and 7): Buf's default lint and the breaking check that
+# also protects the generated Java. CI runs buf lint, buf format and buf breaking on this folder.
+version: v2
+modules:
+  - path: src/main/proto
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - FILE

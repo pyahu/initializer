@@ -8,10 +8,10 @@
   limitations: "Project dependencies only. A dependency on another service's published artifact is not seen; the ArchUnit rule covers code that reaches another service's packages."
 - id: ev-mono-boundaries-rule-2
   card: mono-boundaries-rule
-  claim: "The ArchitectureTest rule otherVerticalsOnlyThroughTheirContract fails on a billing class that uses a class in the orders packages and passes on one that uses a generated contract interface."
+  claim: "The ArchitectureTest rule otherVerticalsOnlyThroughTheirContract fails on a billing class that uses a class in the orders packages and passes on one that uses a class generated from a contract."
   badge: reproduced
   test: gradle/monorepo::VerticalBoundaryTest
-  result: "The violation names io.pyahu.fixture.orders.StandIn; the class that uses io.pyahu.fixture.api.billing.PingApi passes."
+  result: "The violation names io.pyahu.fixture.orders.StandIn; the class that uses the generated stub io.pyahu.fixture.api.billing.v1.PingServiceGrpc passes."
   limitations: "The rule reads packages, so a service whose code is not under <group>.<service> is not covered."
 - id: ev-mono-build-logic-1
   card: mono-build-logic

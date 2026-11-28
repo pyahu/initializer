@@ -227,7 +227,7 @@ and the service can no longer tell which user a call is for. A token says who is
    ```java
    @Bean
    @GlobalServerInterceptor
-   AuthenticationProcessInterceptor grpcSecurity(GrpcSecurity grpc) throws Exception {
+   AuthenticationProcessInterceptor grpcAuthorization(GrpcSecurity grpc) throws Exception {
        return grpc
            .authorizeRequests(requests -> {
                requests.methods("shop.orders.v1.OrderService/CancelOrder").hasAuthority("SCOPE_orders.write");
@@ -517,7 +517,8 @@ channel. With mutual TLS, the server also checks the client's certificate.
 
 ## Put it all together
 
-This is where each step lands.
+This is where each step lands. The code below is from the monorepo fixture, whose verticals serve gRPC exactly as
+start.pyahu.io generates them; its tests prove steps 4, 5 and 6.
 
 ### In the build
 
@@ -537,6 +538,8 @@ field.
 - One `GrpcExceptionHandler` that returns a status with an `ErrorInfo` reason (step 6).
 - A cancel handler on every stream, and an end after a fixed time (step 7).
 
+<Recipe id="grpc-security-rules" path="fixtures/monorepo/verticals/billing/service/src/main/java/io/pyahu/fixture/billing/config/GrpcSecurityConfig.java" start="AuthenticationProcessInterceptor grpcAuthorization" end=".build();" lang="java" />
+
 **Check it:** call a method with `grpcurl` and no token: the answer is `UNAUTHENTICATED`, while
 `grpc.health.v1.Health/Check` still answers. Call a method that fails and read the `ErrorInfo` reason in the details.
 
@@ -547,6 +550,8 @@ field.
 - Reflection off in production (step 8) and `spring.grpc.server.keepalive.connection.max-age` set (step 9).
 - An SSL bundle on the server and on each channel, unless a mesh already encrypts the traffic (step 10). With
   TLS on the gRPC port, the probes move to HTTP (step 8).
+
+<Recipe id="grpc-server-config" path="fixtures/monorepo/verticals/billing/service/src/main/resources/application.yaml" start="grpc:" end="max-age:" lang="yaml" />
 
 **Check it:** make the called service sleep longer than the channel's deadline: the call ends with
 `DEADLINE_EXCEEDED` at the deadline, not when the service answers.

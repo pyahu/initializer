@@ -1,4 +1,4 @@
-# Every version of the build, from baseline v0.1-b3 of the Pyahu Initializer.
+# Every version of the build, from baseline v0.1-b4 of the Pyahu Initializer.
 [versions]
 spring-boot = "4.2.0"
 spring-modulith = "2.2.0"
@@ -18,6 +18,9 @@ cyclonedx = "3.6.1"
 openapi-generator = "7.27.0"
 jmolecules = "2025.0.2"
 datasource-micrometer = "2.3.1"
+protobuf = "4.36.2"
+grpc = "1.84.1"
+protobuf-plugin = "0.10.1"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -37,6 +40,8 @@ spring-modulith-starter-test = { module = "org.springframework.modulith:spring-m
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 spring-boot-starter-security-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
 spring-boot-starter-security-oauth2-resource-server-test = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test" }
+spring-boot-starter-grpc-server = { module = "org.springframework.boot:spring-boot-starter-grpc-server" }
+spring-boot-starter-grpc-server-test = { module = "org.springframework.boot:spring-boot-starter-grpc-server-test" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 jmolecules-bom = { module = "org.jmolecules:jmolecules-bom", version.ref = "jmolecules" }
 jmolecules-hexagonal-architecture = { module = "org.jmolecules:jmolecules-hexagonal-architecture" }
@@ -54,6 +59,8 @@ spring-context = { module = "org.springframework:spring-context" }
 jakarta-validation-api = { module = "jakarta.validation:jakarta.validation-api" }
 jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
 jakarta-annotation-api = { module = "jakarta.annotation:jakarta.annotation-api" }
+grpc-protobuf = { module = "io.grpc:grpc-protobuf" }
+grpc-stub = { module = "io.grpc:grpc-stub" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
@@ -62,3 +69,4 @@ spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 pitest = { id = "info.solidsoft.pitest", version.ref = "pitest-gradle-plugin" }
 cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }
 openapi-generator = { id = "org.openapi.generator", version.ref = "openapi-generator" }
+protobuf = { id = "com.google.protobuf", version.ref = "protobuf-plugin" }

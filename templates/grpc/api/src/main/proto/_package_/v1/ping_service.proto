@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package [[packageName]].v1;
+
+option java_multiple_files = true;
+option java_outer_classname = "PingServiceProto";
+option java_package = "[[apiPackage]].v1";
+
+// The sample service of the [[name]] vertical: replace it with your first real one (Protobuf contracts guide).
+service PingService {
+  // Answers with pong.
+[[#oidc]]
+  // Errors: UNAUTHENTICATED (no valid token for the platform).
+[[/oidc]]
+  rpc Ping(PingRequest) returns (PingResponse);
+}
+
+// No fields yet. A request of its own leaves room for them (Protobuf contracts guide, step 2).
+message PingRequest {}
+
+message PingResponse {
+  string message = 1;
+[[#postgres]]
+  // Pings answered so far, counted in the database.
+  int64 count = 2;
+[[/postgres]]
+}

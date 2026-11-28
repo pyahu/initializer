@@ -4,9 +4,7 @@
 
 Write the .proto contract of a gRPC service so it stays readable, validates its input and can change for years without breaking a client.
 
-On the web: https://initializer.pyahu.io/guides/protobuf-contracts/. Written for baseline v0.1-b3: Java 25, Spring Boot 4.2.0.
-
-**Draft:** no step of this guide is tested here yet.
+On the web: https://initializer.pyahu.io/guides/protobuf-contracts/. Written for baseline v0.1-b4: Java 25, Spring Boot 4.2.0.
 
 Three teams call the orders service. Each copied `orders.proto` into its own repository a year ago, and now each
 copy is a little different. `GetOrder` returns an `Order` directly, so there is no room to add the warnings field
@@ -338,7 +336,7 @@ field names travel too: Buf calls `WIRE_JSON` the minimum then.
 
 ## Put it all together
 
-This is where each step lands.
+This is where each step lands. The files below are from the monorepo fixture, as start.pyahu.io generates them.
 
 ### In the contract project
 
@@ -347,6 +345,72 @@ This is where each step lands.
 - `java-library` and `com.google.protobuf`, with `protoc` and `protoc-gen-grpc-java` at the versions Boot manages,
   and `grpc-protobuf`, `grpc-stub` and `build.buf:protovalidate` as `api` dependencies (steps 1 and 5).
 - `buf.yaml` with `STANDARD` lint, `FILE` breaking and the protovalidate module (steps 2, 5 and 7).
+
+From [`buf.yaml`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/verticals/billing/api/buf.yaml):
+
+```yaml
+version: v2
+modules:
+  - path: src/main/proto
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - FILE
+```
+
+From [`ping_service.proto`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/verticals/billing/api/src/main/proto/io/pyahu/fixture/billing/v1/ping_service.proto):
+
+```protobuf
+syntax = "proto3";
+
+package io.pyahu.fixture.billing.v1;
+
+option java_multiple_files = true;
+option java_outer_classname = "PingServiceProto";
+option java_package = "io.pyahu.fixture.api.billing.v1";
+
+// The sample service of the billing vertical: replace it with your first real one (Protobuf contracts guide).
+service PingService {
+  // Answers with pong.
+  // Errors: UNAUTHENTICATED (no valid token for the platform).
+  rpc Ping(PingRequest) returns (PingResponse);
+}
+
+// No fields yet. A request of its own leaves room for them (Protobuf contracts guide, step 2).
+message PingRequest {}
+
+message PingResponse {
+```
+
+From [`platform.api.gradle.kts`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/build-logic/src/main/kotlin/platform.api.gradle.kts):
+
+```kotlin
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:${version("protobuf")}"
+    }
+    plugins {
+        create("grpc") {
+            artifact = "io.grpc:protoc-gen-grpc-java:${version("grpc")}"
+        }
+    }
+    generateProtoTasks {
+        all().configureEach {
+            plugins {
+                create("grpc") {
+                    option("@generated=omit")
+                }
+            }
+        }
+    }
+}
+
+// The classes protoc writes are not @NullMarked: the build checks handwritten code and the OpenAPI models only.
+tasks.withType<JavaCompile>().configureEach {
+    options.errorprone.excludedPaths = ".*/build/generated/sources?/proto/.*"
+```
 
 **Check it:** run `buf lint` on a method that returns its resource directly: it fails and names
 `RPC_RESPONSE_STANDARD_NAME`.
@@ -373,12 +437,12 @@ violations, before your code runs.
 
 - **PROTO-01** The .proto files live in one contract project owned by the service; consumers depend on its jar and never copy the files. (step 1; when api: grpc)
 - **PROTO-02** Packages end in a version such as v1, folders match them, and every method has its own request and response message. (step 2; when api: grpc)
-- **PROTO-05** Field rules are protovalidate annotations, checked by one server interceptor that answers INVALID_ARGUMENT with the violations. (step 5; when api: grpc)
 
 ### Verified behaviour
 
 - **PROTO-03** Every enum starts with an _UNSPECIFIED value; fields whose zero is a valid answer are optional; time uses Timestamp and Duration. (step 3; when api: grpc)
 - **PROTO-04** Every list is paged with page_size and page_token, every update takes an update_mask and every create a request_id. (step 4; when api: grpc)
+- **PROTO-05** Field rules are protovalidate annotations, checked by one server interceptor that answers INVALID_ARGUMENT with the violations. (step 5; when api: grpc)
 - **PROTO-06** Each method's comment lists the status codes and ErrorInfo reasons it returns; no published reason is renamed or reused. (step 6; when api: grpc)
 - **PROTO-07** Deleted fields have their numbers and names reserved; a breaking change goes into a new versioned package served next to the old one. (step 7; when api: grpc)
 

@@ -80,8 +80,8 @@ public final class ProjectRecipe {
         ProjectDescription d = new ProjectDescription(r, baseline);
         String architecture = r.architecture().id();
         String prefix = "verticals/" + vertical.name() + "/";
-        files(d, BASE, prefix, file -> inVertical(file, vertical.name()));
-        files(d, architecture, prefix, ProjectRecipe::inService);
+        files(d, BASE, prefix, file -> inVertical(file, vertical.name(), r.rest()));
+        files(d, architecture, prefix, file -> r.rest() || !restOnly(file) ? inService(file) : null);
         d.add(new Value("platform", platform.name()))
                 // The contract lives in the vertical's api project, outside its own packages (monorepo guide,
                 // step 4), so another vertical can use it and the vertical's module rules never see it.
@@ -91,7 +91,8 @@ public final class ProjectRecipe {
                 .add(new Value("contractPackageRoot", platform.group() + ".api"))
                 .add(new Value("groupPackage", platform.group()))
                 .add(new Value("port", Integer.toString(vertical.port())))
-                .add(new Value("managementPort", Integer.toString(vertical.port() + 1)));
+                .add(new Value("managementPort", Integer.toString(vertical.port() + 1)))
+                .add(new Value("grpcPort", Integer.toString(vertical.grpcPort())));
         base(d);
         switch (r.architecture()) {
             case HEXAGONAL -> hexagonal(d);
@@ -105,6 +106,15 @@ public final class ProjectRecipe {
         if (r.auth() == Auth.OIDC) {
             files(d, "oidc", prefix, ProjectRecipe::inService);
             oidc(d);
+        }
+        if (r.grpc()) {
+            // The contract's .proto files and buf.yaml go to the api project; the service gets its gRPC adapter.
+            files(d, "grpc", prefix, file -> file.startsWith("api/") ? file : inService(file));
+            files(d, architecture + "-grpc", prefix, ProjectRecipe::inService);
+            if (r.auth() == Auth.OIDC) {
+                files(d, "oidc-grpc", prefix, ProjectRecipe::inService);
+            }
+            grpc(d);
         }
         // Verticals started one by one share the platform's containers: none stops them when it stops.
         property(d, "spring.docker.compose.lifecycle-management", "start-only");
@@ -122,13 +132,18 @@ public final class ProjectRecipe {
      * From the base set, a vertical's service takes its code, its manifests and its Dockerfile; its contract moves
      * into the api project beside it. The build, CI and documents belong to the platform.
      */
-    private static @Nullable String inVertical(String file, String name) {
+    private static @Nullable String inVertical(String file, String name, boolean rest) {
         if (file.equals("src/main/openapi/api.yaml")) {
-            return "api/src/main/openapi/" + name + ".yaml";
+            return rest ? "api/src/main/openapi/" + name + ".yaml" : null;
         }
         return file.startsWith("src/") || file.startsWith("deploy/") || file.equals("Dockerfile")
                 ? inService(file)
                 : null;
+    }
+
+    /** The sample's REST controller and its test, which a vertical without REST leaves out. */
+    private static boolean restOnly(String file) {
+        return file.contains("/ping/adapter/in/web/") || file.contains("/ping/presentation/PingController");
     }
 
     /** A file of a vertical's service, in {@code service/} next to the vertical's contract. */
@@ -233,6 +248,15 @@ public final class ProjectRecipe {
         library(d, "jakarta-validation-api", "jakarta.validation:jakarta.validation-api", null);
         library(d, "jackson-annotations", "com.fasterxml.jackson.core:jackson-annotations", null);
         library(d, "jakarta-annotation-api", "jakarta.annotation:jakarta.annotation-api", null);
+        // The api convention compiles .proto files with protoc and the gRPC generator at the versions of the gRPC
+        // and Protocol Buffers libraries Spring Boot manages, also for a vertical added later (Protobuf contracts
+        // guide, step 1).
+        version(d, "protobuf", "protobuf-java");
+        version(d, "grpc", "grpc-java");
+        version(d, "protobuf-plugin", "protobuf-gradle-plugin");
+        d.add(new CatalogPlugin("protobuf", "com.google.protobuf", "protobuf-plugin"));
+        library(d, "grpc-protobuf", "io.grpc:grpc-protobuf", null);
+        library(d, "grpc-stub", "io.grpc:grpc-stub", null);
         if (!d.has(new CatalogVersion("jmolecules", ""))) {
             // The service convention imports the jMolecules BOM for every vertical.
             version(d, "jmolecules", "jmolecules-bom");
@@ -246,6 +270,8 @@ public final class ProjectRecipe {
                     v.architecture().id(),
                     v.architecture().title(),
                     v.database() == Database.POSTGRES,
+                    v.api().contains(Api.GRPC),
+                    v.api().contains(Api.REST),
                     v.port()));
         }
         checklist(d, request.options());
@@ -474,6 +500,32 @@ public final class ProjectRecipe {
         property(d, "spring.liquibase.enabled", "false");
         property(d, "spring.liquibase.default-schema", db);
         property(d, "management.endpoint.health.group.readiness.include", "readinessState,migrations");
+    }
+
+    /**
+     * gRPC next to the web server (gRPC services guide): the server on its own port, named health checks for the
+     * probes, reflection off and connections that move between pods.
+     */
+    private static void grpc(ProjectDescription d) {
+        d.add(new Value("protoFile", d.request().packagePath() + "/v1/ping_service.proto"));
+        implementation(
+                d, "spring-boot-starter-grpc-server", "org.springframework.boot:spring-boot-starter-grpc-server");
+        test(
+                d,
+                "spring-boot-starter-grpc-server-test",
+                "org.springframework.boot:spring-boot-starter-grpc-server-test",
+                null);
+        // Tools such as grpcurl list the methods through reflection: on for the laptop only (step 8).
+        property(d, "spring.grpc.server.reflection.enabled", "false");
+        // Liveness and readiness as named checks, never the overall health (step 8).
+        property(d, "management.endpoint.health.probes.enabled", "true");
+        property(d, "spring.grpc.server.health.service.liveness.include", "livenessState");
+        property(
+                d,
+                "spring.grpc.server.health.service.readiness.include",
+                d.request().database() == Database.POSTGRES ? "readinessState,migrations" : "readinessState");
+        // Clients reconnect now and then, so new pods get calls behind a plain Service (step 9).
+        property(d, "spring.grpc.server.keepalive.connection.max-age", "5m");
     }
 
     /** A resource server that accepts only tokens for this API (security guide, steps 1 to 4). */

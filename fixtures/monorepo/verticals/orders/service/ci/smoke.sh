@@ -5,7 +5,7 @@
 # It checks what production needs (CI pipelines guide, step 5). CI runs it for this vertical's image, with IMAGE
 # and the other images set by the workflow.
 set -euo pipefail
-: "${IMAGE:?}" "${POSTGRES_IMAGE:?}" "${OIDC_IMAGE:?}"
+: "${IMAGE:?}" "${POSTGRES_IMAGE:?}" "${OIDC_IMAGE:?}" "${GRPCURL_IMAGE:?}"
 trap 'code=$?; set +e; if [ $code -ne 0 ]; then for c in app db oidc; do docker logs $c 2>&1 | tail -40; done; fi
   docker rm -f app db oidc > /dev/null 2>&1; docker network rm smoke > /dev/null 2>&1; exit $code' EXIT
 ready() { for _ in $(seq 1 90); do curl -sf "$1" > /dev/null && return 0; sleep 1; done; return 1; }
@@ -42,7 +42,7 @@ docker run --rm --network smoke --read-only --tmpfs /tmp --user 10001:10001 \
   -e MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false \
   -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/orders \
   -e SPRING_DATASOURCE_USERNAME=orders_migrator -e SPRING_DATASOURCE_PASSWORD=migrator \
-  "$IMAGE" --spring.liquibase.enabled=true --spring.main.web-application-type=none
+  "$IMAGE" --spring.liquibase.enabled=true --spring.main.web-application-type=none --spring.grpc.server.enabled=false
 ready localhost:8080/readyz
 
 # Only a token issued for the platform gets in (security guide, steps 1 and 3). The Host header gives the token
@@ -58,3 +58,13 @@ curl -sf ${auth[@]+"${auth[@]}"} localhost:8080/ping | grep -q '"message":"pong"
 first=$(curl -sf ${auth[@]+"${auth[@]}"} localhost:8080/ping | sed -E 's/.*"count":([0-9]+).*/\1/')
 second=$(curl -sf ${auth[@]+"${auth[@]}"} localhost:8080/ping | sed -E 's/.*"count":([0-9]+).*/\1/')
 test "$second" -eq $((first + 1))
+
+# The gRPC API on port 9090, called with the contract's .proto files: reflection is off, as in production (gRPC
+# services guide, steps 4 and 8).
+proto=$(cd "$(dirname "$0")/../../api/src/main/proto" && pwd)
+grpc() {
+  docker run --rm --network smoke -v "$proto:/proto:ro" "$GRPCURL_IMAGE" -plaintext -import-path /proto \
+    -proto io/pyahu/fixture/orders/v1/ping_service.proto "$@" app:9090 io.pyahu.fixture.orders.v1.PingService/Ping
+}
+{ grpc 2>&1 || true; } | grep -q 'Code: Unauthenticated'
+grpc -H "authorization: Bearer $token" | grep -q '"message": "pong"'

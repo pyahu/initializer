@@ -12,9 +12,11 @@ on:
 permissions:
   contents: read
 
-# For the smoke tests: every vertical with a database gets this one, also a vertical added later.
+# For the smoke tests: every vertical with a database gets this one, every vertical with gRPC the gRPC client, also
+# a vertical added later.
 env:
   POSTGRES_IMAGE: [[postgresImage]]
+  GRPCURL_IMAGE: fullstorydev/grpcurl:v1.9.3@sha256:085e183ca334eb4e81ca81ee12cbb2b2737505d1d77f5e33dabc5d066593d998
 [[#oidc]]
   # A mock identity provider, for the smoke test only.
   OIDC_IMAGE: ghcr.io/navikt/mock-oauth2-server:6.0.5@sha256:5ed2f078c6503147860a5114f06414257bb7eeccc68b0e806bdf0869f2602509

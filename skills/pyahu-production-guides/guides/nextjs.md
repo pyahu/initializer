@@ -4,7 +4,7 @@
 
 A production Next.js frontend in the same repository as the Spring Boot service, with its own image and Deployment.
 
-On the web: https://initializer.pyahu.io/guides/nextjs/. Written for baseline v0.1-b3: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/nextjs/. Written for baseline v0.1-b4: Java 25, Spring Boot 4.2.0.
 
 **Draft:** no step of this guide is tested here yet.
 

@@ -16,9 +16,9 @@ projects get.
 
 <a id="v0-1-b4"></a>
 
-## Unreleased, on start.pyahu.io now
+## v0.1-b4, 2026-11-28
 
-start.pyahu.io generates a monorepo: a platform of verticals in one Gradle build that keeps them apart, each with its own architecture, database, contract, image and deployment (ADR 0004). The monorepo guide is rewritten around it. A project with one service no longer lists the monorepo checklist items.
+start.pyahu.io generates a monorepo: a platform of verticals in one Gradle build that keeps them apart, each with its own architecture, database, contract, image and deployment (ADR 0004). Each vertical serves gRPC by default and REST when asked (ADR 0005), and the baseline adds the protobuf Gradle plugin and the gRPC versions Spring Boot 4.2.0 manages. The gRPC guide is rewritten, with new guides on Protobuf contracts and on gRPC behind a Next.js frontend. A project with one service no longer lists the monorepo checklist items.
 
 ### Upgrade a project generated on v0.1-b3
 
@@ -34,6 +34,17 @@ start.pyahu.io generates a monorepo: a platform of verticals in one Gradle build
 The monorepo items (MONO-01 to MONO-13) now go only into generated monorepos. Delete the "Monorepos with
 several services" section of `CHECKLIST.md`.
 
+### Versions
+
+| Component | v0.1-b3 | v0.1-b4 |
+| --- | --- | --- |
+| grpc-java | (new) | 1.84.1, from spring-boot |
+| protobuf-gradle-plugin | (new) | 0.10.1 |
+| protobuf-java | (new) | 4.36.2, from spring-boot |
+| spring-grpc | (new) | 1.1.2, from spring-boot |
+
+44 other components are unchanged.
+
 ### Guide steps that changed
 
 - [Monorepos with several services, step 2](/guides/monorepo/#mono-layout): A new step on the layout: one folder per vertical, `verticals/<name>/`, with its service in `service/` and its contract in `api/`, and room for its web app in `web/` (not generated yet); flat project names and an owner for every vertical.
@@ -48,7 +59,9 @@ several services" section of `CHECKLIST.md`.
 
 ### Other changes
 
-- New checklist items for gRPC (GRPC-13 to GRPC-15, PROTO-01 to PROTO-07, GWEB-01 to GWEB-08) and GRPC-01 and GRPC-05 reworded. They apply to projects that serve gRPC, which start.pyahu.io does not generate yet, so a generated `CHECKLIST.md` does not change.
+- New checklist items for gRPC (GRPC-13 to GRPC-15, PROTO-01 to PROTO-07, GWEB-01 to GWEB-08) and GRPC-01 and GRPC-05 reworded. They apply to projects that serve gRPC: a monorepo's `CHECKLIST.md` lists them, a project with one service, which serves REST, does not.
+- Each vertical of a monorepo serves gRPC by default (`verticals=name:architecture:database:api`, api `grpc`, `rest` or `grpc+rest`). A gRPC vertical gets its contract in `api/src/main/proto` with a `buf.yaml`, a gRPC adapter for the sample, the rules of `GrpcSecurityConfig` that keep the health service open and deny every other call without a token, named liveness and readiness checks, reflection off, `keepalive.connection.max-age`, port 9090 in its Deployment, Service and NetworkPolicy, and a headless Service for clients. CI runs `buf lint`, `buf format` and `buf breaking` on every Protobuf contract, and the smoke test calls the gRPC API with grpcurl. Tests that start the application use the in-process transport, and the migration Job turns the gRPC server off so it ends.
+- The quality report's package gate no longer requires `openApiValidate`, so a service whose contract is in `.proto` files passes it; it still fails when the OpenAPI contract is invalid.
 - A monorepo option on start.pyahu.io and in the API (`layout=monorepo`, `verticals=name:architecture:database,...`), proven by fixtures/monorepo, which is what the generator produces for its options. Each vertical is a folder, `verticals/<name>/`, with its service in `service/` and its contract project in `api/`. Each vertical's `ArchitectureTest` names the packages it may use of the platform: itself, every contract and the libraries.
 - The quality report keeps one report per project, so a build of several projects writes one for each service. A project with one service writes the same report as before.
 

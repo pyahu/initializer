@@ -1,11 +1,11 @@
 # The baseline: every version the guides, the fixture and the generator use.
 # Change a pin in place; CI proves the fixture still passes with it. Git keeps the history.
 schema: initializer.pyahu.io/versions/v1
-active: v0.1-b3
+active: v0.1-b4
 revisions:
-  - id: v0.1-b3
+  - id: v0.1-b4
     release: v0.1
-    created: "2026-11-27"
+    created: "2026-11-28"
     components:
       java:
         version: "25.0.5.1+2"
@@ -204,6 +204,30 @@ revisions:
         pluginId: "org.openapi.generator"
         managedBy: null
         verifiedAt: "Gradle plugin portal, 2026-11-27"
+      protobuf-gradle-plugin:
+        version: "0.10.1"
+        kind: gradle-plugin
+        pluginId: "com.google.protobuf"
+        managedBy: null
+        verifiedAt: "Gradle plugin portal; GitHub release v0.10.1 of 2026-11-04"
+      spring-grpc:
+        version: "1.1.2"
+        kind: maven
+        coordinates: "org.springframework.grpc:spring-grpc-core"
+        managedBy: spring-boot
+        verifiedAt: "spring-boot-dependencies 4.2.0, 2026-11-28"
+      grpc-java:
+        version: "1.84.1"
+        kind: maven-bom
+        coordinates: "io.grpc:grpc-bom"
+        managedBy: spring-boot
+        verifiedAt: "spring-boot-dependencies 4.2.0, 2026-11-28"
+      protobuf-java:
+        version: "4.36.2"
+        kind: maven-bom
+        coordinates: "com.google.protobuf:protobuf-bom"
+        managedBy: spring-boot
+        verifiedAt: "spring-boot-dependencies 4.2.0, 2026-11-28"
       openapi-spec:
         version: "3.1.2"
         kind: spec

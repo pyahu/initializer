@@ -151,7 +151,14 @@ public sealed interface Contribution {
     }
 
     /** A vertical of a monorepo, for the platform's files that list them all (CODEOWNERS, compose.yaml, AGENTS.md). */
-    record PlatformVertical(String name, String architecture, String architectureTitle, boolean postgres, int port)
+    record PlatformVertical(
+            String name,
+            String architecture,
+            String architectureTitle,
+            boolean postgres,
+            boolean grpc,
+            boolean rest,
+            int port)
             implements Contribution {
         public PlatformVertical {
             requireNonNull(name, "name");
@@ -162,6 +169,16 @@ public sealed interface Contribution {
         @Override
         public String key() {
             return "vertical " + name;
+        }
+
+        /** Its local gRPC port, two after the HTTP one. */
+        public int grpcPort() {
+            return port + 2;
+        }
+
+        /** The APIs it serves, as a README lists them. */
+        public String apis() {
+            return grpc && rest ? "gRPC, REST" : grpc ? "gRPC" : "REST";
         }
     }
 }

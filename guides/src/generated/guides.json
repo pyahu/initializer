@@ -1,12 +1,12 @@
 {
-  "active": "v0.1-b3",
+  "active": "v0.1-b4",
   "generatedBy": "guidekit generate",
   "guides": {
     "architecture": {
       "id": "architecture",
       "title": "Architecture: hexagonal and DDD layered",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "4 of 8 steps are tested here (4 tested claims: 4 compiled)",
       "draft": false,
       "sources": [],
@@ -348,7 +348,7 @@
       "id": "architecture-styles",
       "title": "Architecture styles compared",
       "state": "explanatory",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": false,
       "sources": [],
@@ -618,7 +618,7 @@
       "id": "build-quality",
       "title": "Build and code quality",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "7 of 9 steps are tested here (7 tested claims: 7 compiled)",
       "draft": false,
       "sources": [],
@@ -1105,7 +1105,7 @@
       "id": "caching",
       "title": "Caching with Valkey",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -1374,7 +1374,7 @@
       "id": "ci-pipelines",
       "title": "CI pipelines",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "3 of 9 steps are tested here (3 tested claims: 2 reproduced, 1 compiled)",
       "draft": false,
       "sources": [],
@@ -1764,7 +1764,7 @@
       "id": "configuration",
       "title": "Configuration and secrets",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "2 of 8 steps are tested here (2 tested claims: 2 reproduced)",
       "draft": false,
       "sources": [
@@ -2071,7 +2071,7 @@
       "id": "container-image",
       "title": "The container image and supply chain",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "3 of 8 steps are tested here (3 tested claims: 2 reproduced, 1 compiled)",
       "draft": false,
       "sources": [
@@ -2541,7 +2541,7 @@
       "id": "database",
       "title": "The database in production",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "3 of 9 steps are tested here (3 tested claims: 3 reproduced)",
       "draft": false,
       "sources": [
@@ -2991,8 +2991,8 @@
       "id": "grpc",
       "title": "gRPC services",
       "state": "draft",
-      "baseline": "v0.1-b3",
-      "coverage": "1 of 10 steps is tested here (1 tested claim: 1 reproduced)",
+      "baseline": "v0.1-b4",
+      "coverage": "4 of 10 steps are tested here (4 tested claims: 4 reproduced)",
       "draft": false,
       "sources": [],
       "questions": [
@@ -3060,8 +3060,15 @@
       "cards": {
         "grpc-auth": {
           "title": "4. How does the service know who is calling?",
-          "coverage": "not tested here",
-          "records": []
+          "coverage": "1 tested claim: 1 reproduced",
+          "records": [
+            {
+              "id": "ev-grpc-auth-1",
+              "badge": "reproduced",
+              "canonical": "Evidence ev-grpc-auth-1 · reproduced by gradle/monorepo::GrpcSecurityTest. With one AuthenticationProcessInterceptor that names the method, opens grpc.* and denies the rest, the gRPC health service answers without a token, a call without a token ends with UNAUTHENTICATED and a call with a valid bearer token in the authorization metadata is answered. Result: In both verticals of the fixture, the whole application started: Health/Check answers without a token, PingService/Ping without one fails with UNAUTHENTICATED and with 'Bearer valid' answers pong. Limitations: In-process transport and a mocked JwtDecoder: the token's signature, issuer and audience checks are Spring Security's, tested in the security guide. It does not run the kubelet's probe.",
+              "test": "gradle/monorepo::GrpcSecurityTest"
+            }
+          ]
         },
         "grpc-boot-setup": {
           "title": "3. How do I add gRPC to a Spring Boot service?",
@@ -3075,8 +3082,15 @@
         },
         "grpc-deadlines": {
           "title": "5. How long should a call wait?",
-          "coverage": "not tested here",
-          "records": []
+          "coverage": "1 tested claim: 1 reproduced",
+          "records": [
+            {
+              "id": "ev-grpc-deadlines-1",
+              "badge": "reproduced",
+              "canonical": "Evidence ev-grpc-deadlines-1 · reproduced by gradle/monorepo::GrpcDeadlineTest. Over a real connection, spring.grpc.client.channel.<name>.default.deadline ends a call the server holds for 2 seconds with DEADLINE_EXCEEDED in under a second, and the server sees the deadline the client set. Result: A 200 ms default deadline: DEADLINE_EXCEEDED in under 1 s; Context.current().getDeadline() on the server is set. Limitations: One hop. Passing the time left on to a further call is grpc-java's documented behaviour, not tested here.",
+              "test": "gradle/monorepo::GrpcDeadlineTest"
+            }
+          ]
         },
         "grpc-health": {
           "title": "8. How does Kubernetes know a gRPC service is healthy?",
@@ -3102,8 +3116,15 @@
         },
         "grpc-status": {
           "title": "6. Which errors should I return and which calls can be retried?",
-          "coverage": "not tested here",
-          "records": []
+          "coverage": "1 tested claim: 1 reproduced",
+          "records": [
+            {
+              "id": "ev-grpc-status-1",
+              "badge": "reproduced",
+              "canonical": "Evidence ev-grpc-status-1 · reproduced by gradle/monorepo::GrpcErrorsTest. Through Spring gRPC's GrpcExceptionHandlerInterceptor, a GrpcExceptionHandler that returns StatusProto.toStatusException with an ErrorInfo detail reaches the client as FAILED_PRECONDITION with that reason; an exception no handler knows ends as UNKNOWN without its message. Result: StatusProto.fromThrowable on the client gives code FAILED_PRECONDITION, the message and one ErrorInfo with reason ORDER_ALREADY_SHIPPED; an IllegalStateException whose message holds a password ends as UNKNOWN and the password is not in the description. Limitations: In-process, with the interceptor built directly rather than by Boot's auto-configuration.",
+              "test": "gradle/monorepo::GrpcErrorsTest"
+            }
+          ]
         },
         "grpc-streaming": {
           "title": "7. When should a call stream?",
@@ -3163,7 +3184,7 @@
           "id": "GRPC-01",
           "type": "generated-config",
           "card": "grpc-contract",
-          "text": "buf lint, buf format and buf breaking against the main branch run in CI for every .proto change.",
+          "text": "buf lint, buf format and buf breaking against the commit the change starts from run in CI for every .proto change.",
           "tags": [
             "api: grpc"
           ]
@@ -3273,7 +3294,8 @@
           "card": "grpc-auth",
           "text": "One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call.",
           "tags": [
-            "api: grpc"
+            "api: grpc",
+            "auth: true"
           ]
         },
         {
@@ -3642,7 +3664,7 @@
       "id": "grpc-frontend",
       "title": "gRPC behind a Next.js frontend",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -4151,7 +4173,7 @@
       "id": "http-clients",
       "title": "HTTP clients and resilience",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "1 of 8 steps is tested here (1 tested claim: 1 reproduced)",
       "draft": false,
       "sources": [
@@ -4491,7 +4513,7 @@
       "id": "jpa-and-jooq",
       "title": "JPA and jOOQ",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -4853,7 +4875,7 @@
       "id": "jvm-in-containers",
       "title": "The JVM in containers",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "5 of 8 steps are tested here (10 tested claims: 1 measured, 9 reproduced)",
       "draft": false,
       "sources": [
@@ -5426,7 +5448,7 @@
       "id": "kafka",
       "title": "Kafka with the outbox",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -5824,7 +5846,7 @@
       "id": "kubernetes-deployment",
       "title": "Deploying to Kubernetes",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "1 of 9 steps is tested here (1 tested claim: 1 reproduced)",
       "draft": false,
       "sources": [
@@ -6172,7 +6194,7 @@
       "id": "kubernetes-manifests",
       "title": "Kubernetes manifests: plain, Helm or Kustomize",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [
@@ -6484,7 +6506,7 @@
       "id": "local-development",
       "title": "Local development",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "2 of 8 steps are tested here (2 tested claims: 2 reproduced)",
       "draft": false,
       "sources": [],
@@ -6761,7 +6783,7 @@
       "id": "monorepo",
       "title": "Monorepos with several services",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "2 of 10 steps are tested here (3 tested claims: 3 reproduced)",
       "draft": false,
       "sources": [],
@@ -6841,7 +6863,7 @@
             {
               "id": "ev-mono-boundaries-rule-2",
               "badge": "reproduced",
-              "canonical": "Evidence ev-mono-boundaries-rule-2 · reproduced by gradle/monorepo::VerticalBoundaryTest. The ArchitectureTest rule otherVerticalsOnlyThroughTheirContract fails on a billing class that uses a class in the orders packages and passes on one that uses a generated contract interface. Result: The violation names io.pyahu.fixture.orders.StandIn; the class that uses io.pyahu.fixture.api.billing.PingApi passes. Limitations: The rule reads packages, so a service whose code is not under <group>.<service> is not covered.",
+              "canonical": "Evidence ev-mono-boundaries-rule-2 · reproduced by gradle/monorepo::VerticalBoundaryTest. The ArchitectureTest rule otherVerticalsOnlyThroughTheirContract fails on a billing class that uses a class in the orders packages and passes on one that uses a class generated from a contract. Result: The violation names io.pyahu.fixture.orders.StandIn; the class that uses the generated stub io.pyahu.fixture.api.billing.v1.PingServiceGrpc passes. Limitations: The rule reads packages, so a service whose code is not under <group>.<service> is not covered.",
               "test": "gradle/monorepo::VerticalBoundaryTest"
             }
           ]
@@ -7343,7 +7365,7 @@
       "id": "nextjs",
       "title": "Next.js next to the service",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -7792,7 +7814,7 @@
       "id": "observability",
       "title": "Observability",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "7 of 8 steps are tested here (7 tested claims: 6 reproduced, 1 compiled)",
       "draft": false,
       "sources": [
@@ -8313,9 +8335,9 @@
       "id": "protobuf-contracts",
       "title": "Protobuf contracts",
       "state": "draft",
-      "baseline": "v0.1-b3",
-      "coverage": "None of its 7 steps is tested here yet",
-      "draft": true,
+      "baseline": "v0.1-b4",
+      "coverage": "1 of 7 steps is tested here (1 tested claim: 1 reproduced)",
+      "draft": false,
       "sources": [],
       "questions": [
         {
@@ -8379,8 +8401,15 @@
         },
         "proto-home": {
           "title": "1. Where do the .proto files live and who compiles them?",
-          "coverage": "not tested here",
-          "records": []
+          "coverage": "1 tested claim: 1 reproduced",
+          "records": [
+            {
+              "id": "ev-proto-home-1",
+              "badge": "reproduced",
+              "canonical": "Evidence ev-proto-home-1 · reproduced by gradle/monorepo::ConventionsTest. The api convention compiles the .proto files of a contract project with protoc and the gRPC generator, and its jar carries the .proto files next to the generated classes. Result: The jar of a probe orders-api holds shop/orders/v1/ping_service.proto and com/example/api/orders/v1/PingServiceGrpc.class. Limitations: That a consumer imports the files without compiling them again is the protobuf Gradle plugin's documented behaviour; the fixture's verticals use their own contract's generated classes.",
+              "test": "gradle/monorepo::ConventionsTest"
+            }
+          ]
         },
         "proto-methods": {
           "title": "4. How do I shape list, update and create methods?",
@@ -8467,7 +8496,7 @@
         },
         {
           "id": "PROTO-05",
-          "type": "generated-config",
+          "type": "verified-behaviour",
           "card": "proto-validate",
           "text": "Field rules are protovalidate annotations, checked by one server interceptor that answers INVALID_ARGUMENT with the violations.",
           "tags": [
@@ -8810,7 +8839,7 @@
       "id": "rabbitmq",
       "title": "RabbitMQ",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -9125,7 +9154,7 @@
       "id": "rest-apis",
       "title": "REST APIs, contract first",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "1 of 8 steps is tested here (1 tested claim: 1 compiled)",
       "draft": false,
       "sources": [],
@@ -9412,7 +9441,7 @@
       "id": "security",
       "title": "Security hardening",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "1 of 9 steps is tested here (1 tested claim: 1 reproduced)",
       "draft": false,
       "sources": [
@@ -9808,7 +9837,7 @@
       "id": "testing",
       "title": "Testing a Spring Boot service",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "3 of 9 steps are tested here (4 tested claims: 1 reproduced, 3 compiled)",
       "draft": false,
       "sources": [],
@@ -10210,7 +10239,7 @@
       "id": "virtual-threads",
       "title": "Virtual threads and concurrency",
       "state": "draft",
-      "baseline": "v0.1-b3",
+      "baseline": "v0.1-b4",
       "coverage": "3 of 8 steps are tested here (4 tested claims: 3 reproduced, 1 compiled)",
       "draft": false,
       "sources": [

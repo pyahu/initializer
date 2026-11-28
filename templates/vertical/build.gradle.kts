@@ -12,6 +12,19 @@ dependencies {
 [[#postgres]]
 // It also migrates on start, as the one database user (database guide, steps 4 and 5).
 [[/postgres]]
+[[#grpc]]
+// gRPC listens on its own port, with reflection on so grpcurl can list the methods (gRPC services guide, step 8).
+[[/grpc]]
 tasks.bootRun {
-    args([[#postgres]]"--spring.liquibase.enabled=true", [[/postgres]]"--server.port=[[port]]", "--management.server.port=[[managementPort]]")
+    args(
+[[#postgres]]
+        "--spring.liquibase.enabled=true",
+[[/postgres]]
+        "--server.port=[[port]]",
+        "--management.server.port=[[managementPort]]",
+[[#grpc]]
+        "--spring.grpc.server.port=[[grpcPort]]",
+        "--spring.grpc.server.reflection.enabled=true",
+[[/grpc]]
+    )
 }

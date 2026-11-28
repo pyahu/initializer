@@ -1,0 +1,8 @@
+# Tested claims of this guide. See CONTRIBUTING.md, "Evidence".
+- id: ev-proto-home-1
+  card: proto-home
+  claim: "The api convention compiles the .proto files of a contract project with protoc and the gRPC generator, and its jar carries the .proto files next to the generated classes."
+  badge: reproduced
+  test: gradle/monorepo::ConventionsTest
+  result: "The jar of a probe orders-api holds shop/orders/v1/ping_service.proto and com/example/api/orders/v1/PingServiceGrpc.class."
+  limitations: "That a consumer imports the files without compiling them again is the protobuf Gradle plugin's documented behaviour; the fixture's verticals use their own contract's generated classes."

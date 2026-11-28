@@ -3,6 +3,7 @@ package io.pyahu.start.generation.domain;
 import static java.util.Objects.requireNonNull;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -83,8 +84,10 @@ public record MonorepoRequest(String name, String group, String description, Aut
             String name = parts[0];
             String architecture = parts.length > 1 ? parts[1] : Architecture.DEFAULT.id();
             String database = parts.length > 2 ? parts[2] : Database.NONE.id();
+            String exposed = parts.length > 3 ? parts[3] : String.join("+", Api.ids(Api.DEFAULT));
             var a = Choice.of(Architecture.class, architecture);
             var db = Choice.of(Database.class, database);
+            var api = Api.parse(exposed);
             String pkg = name.replace("-", "");
             if (!name.matches(ProjectField.NAME.pattern().pattern()) || name.length() > ProjectField.NAME.maxLength()) {
                 errors.add(new FieldError(
@@ -101,10 +104,16 @@ public record MonorepoRequest(String name, String group, String description, Aut
                 errors.add(new FieldError(field, name + ": architecture must be one of hexagonal, ddd-layered"));
             } else if (db.isEmpty()) {
                 errors.add(new FieldError(field, name + ": database must be one of none, postgres"));
+            } else if (api.isEmpty()) {
+                errors.add(new FieldError(field, name + ": api must be grpc, rest or grpc+rest"));
             } else {
                 ProjectRequest.keywords(ProjectField.VERTICALS, name.replace("-", ""), errors);
-                verticals.add(
-                        new Vertical(name, a.orElseThrow(), db.orElseThrow(), FIRST_PORT + 10 * verticals.size()));
+                verticals.add(new Vertical(
+                        name,
+                        a.orElseThrow(),
+                        db.orElseThrow(),
+                        api.orElseThrow(),
+                        FIRST_PORT + 10 * verticals.size()));
             }
         }
         return verticals;
@@ -120,7 +129,8 @@ public record MonorepoRequest(String name, String group, String description, Aut
                 vertical.architecture(),
                 vertical.database(),
                 auth,
-                Frontend.NONE);
+                Frontend.NONE,
+                vertical.api());
     }
 
     /** Whether any vertical keeps a database: the platform's CI then needs PostgreSQL for its smoke tests. */
@@ -136,7 +146,9 @@ public record MonorepoRequest(String name, String group, String description, Aut
         options.put(
                 "architecture",
                 verticals.stream().map(v -> v.architecture().id()).distinct().toList());
-        options.put("api", List.of("rest"));
+        Set<Api> apis = EnumSet.noneOf(Api.class);
+        verticals.forEach(v -> apis.addAll(v.api()));
+        options.put("api", Api.ids(apis));
         options.put(
                 "database",
                 verticals.stream().map(v -> v.database().id()).distinct().toList());

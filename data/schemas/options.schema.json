@@ -184,6 +184,7 @@
         "name",
         "architecture",
         "database",
+        "api",
         "frontend"
       ],
       "properties": {
@@ -213,6 +214,17 @@
           "enum": [
             "jdbc"
           ]
+        },
+        "api": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "grpc",
+              "rest"
+            ]
+          },
+          "uniqueItems": true
         },
         "frontend": {
           "enum": [

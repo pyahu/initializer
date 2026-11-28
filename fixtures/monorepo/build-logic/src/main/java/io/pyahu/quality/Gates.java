@@ -37,7 +37,7 @@ final class Gates {
                     "compile",
                     "Compilation",
                     "javac with Error Prone and NullAway: known bug patterns and possible nulls fail the compile.",
-                    List.of(":openApiGenerate", ":compileJava", ":compileTestJava"),
+                    List.of(":openApiGenerate", ":generateProto", ":compileJava", ":compileTestJava"),
                     List.of(":compileJava", ":compileTestJava"),
                     "Build quality, steps 4 and 5",
                     GUIDES + "build-quality/#bld-error-prone",
@@ -120,9 +120,10 @@ final class Gates {
             new Definition(
                     "package",
                     "Contract, jar and SBOM",
-                    "The OpenAPI contract is valid, the jar builds and the SBOM lists what ships.",
+                    "The contract is valid, the jar builds and the SBOM lists what ships.",
                     List.of(":openApiValidate", ":bootJar", ":cyclonedxBom"),
-                    List.of(":openApiValidate", ":bootJar", ":cyclonedxBom"),
+                    // A contract in .proto files has no validation task: protoc checks it when it compiles.
+                    List.of(":bootJar", ":cyclonedxBom"),
                     "Build quality, step 7",
                     GUIDES + "build-quality/#bld-sbom",
                     "BLD-09",

@@ -45,7 +45,7 @@ concurrency:
 
 env:
   GOTOOLCHAIN: go1.27.2
-  # temurin-jdk-image of baseline v0.1-b3.
+  # temurin-jdk-image of baseline v0.1-b4.
   JDK_IMAGE: eclipse-temurin@sha256:c7eef3dfeb81468533ea48c67bddaa8c7ca916454259e4d0d734d12bcff8e125
 
 jobs:

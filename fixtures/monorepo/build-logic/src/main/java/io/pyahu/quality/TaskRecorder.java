@@ -94,7 +94,8 @@ public abstract class TaskRecorder implements BuildService<TaskRecorder.Params>,
         if (owner.equals(project)) {
             return task;
         }
-        boolean contract = task.equals(":openApiValidate") || task.equals(":openApiGenerate");
+        boolean contract =
+                task.equals(":openApiValidate") || task.equals(":openApiGenerate") || task.equals(":generateProto");
         return owner.equals(project + "-api") && contract ? task : null;
     }
 

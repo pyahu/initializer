@@ -18,6 +18,19 @@ spring:
           issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8090/default}
           audiences: ${OIDC_AUDIENCE:monorepo}
           jws-algorithms: RS256
+  grpc:
+    server:
+      reflection:
+        enabled: false
+      health:
+        service:
+          liveness:
+            include: livenessState
+          readiness:
+            include: readinessState
+      keepalive:
+        connection:
+          max-age: 5m
   docker:
     compose:
       lifecycle-management: start-only
@@ -44,6 +57,7 @@ management:
     health:
       probes:
         add-additional-paths: true
+        enabled: true
   opentelemetry:
     resource-attributes:
       service.version: ${APP_VERSION:dev}

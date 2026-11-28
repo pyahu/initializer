@@ -28,7 +28,8 @@ The product is the guides: `guides/src/content/docs/guides/*.mdx`. Everything el
 4. **Guides, steps and checklist items are public URLs.** Rename or remove one only with a record in
    `data/retired.yaml`; a retired step keeps its anchor.
 5. **The generator is frozen** at its 16 combinations while teams try the recommended path, plus the monorepo of
-   verticals ([ADR 0004](docs/adr/0004-monorepo-option.md)). See [ADR 0002](docs/adr/0002-a-smaller-scope.md).
+   verticals ([ADR 0004](docs/adr/0004-monorepo-option.md)), whose verticals serve gRPC, REST or both
+   ([ADR 0005](docs/adr/0005-grpc-by-default.md)). See [ADR 0002](docs/adr/0002-a-smaller-scope.md).
 6. No em or en dashes in guides or data.
 
 ## What else to update when you change something

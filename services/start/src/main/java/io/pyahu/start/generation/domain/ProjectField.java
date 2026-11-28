@@ -83,10 +83,11 @@ public record ProjectField(
 
     public static final ProjectField VERTICALS = text(
             "verticals",
-            "For a monorepo: each vertical as name:architecture:database, separated by commas, such as"
-                    + " orders:hexagonal:postgres,billing:ddd-layered:none.",
+            "For a monorepo: each vertical as name:architecture:database:api, separated by commas, such as"
+                    + " orders:hexagonal:postgres:grpc+rest,billing:ddd-layered:none:grpc. The api is grpc, rest or"
+                    + " grpc+rest, grpc when left out.",
             null,
-            "[a-z][a-z0-9]*(-[a-z0-9]+)*(:[a-z-]+){0,2}(,[a-z][a-z0-9]*(-[a-z0-9]+)*(:[a-z-]+){0,2})*",
+            "[a-z][a-z0-9]*(-[a-z0-9]+)*(:[a-z+ -]+){0,3}(,[a-z][a-z0-9]*(-[a-z0-9]+)*(:[a-z+ -]+){0,3})*",
             500);
 
     public static final List<ProjectField> ALL =

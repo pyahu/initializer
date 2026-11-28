@@ -3,7 +3,9 @@ package [[packageName]].config;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+[[#rest]]
 import org.springframework.http.HttpMethod;
+[[/rest]]
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -28,10 +30,12 @@ public class SecurityConfig {
     SecurityFilterChain api(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(requests -> requests.requestMatchers("/livez", "/readyz", "/error")
                         .permitAll()
+[[#rest]]
                         // Any valid token may ping. Check a scope or a role on real endpoints; check ownership with
                         // @PreAuthorize on the method.
                         .requestMatchers(HttpMethod.GET, "/ping")
                         .authenticated()
+[[/rest]]
                         .anyRequest()
                         .denyAll())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

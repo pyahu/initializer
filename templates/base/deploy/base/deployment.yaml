@@ -63,6 +63,10 @@ spec:
               containerPort: 8080
             - name: management
               containerPort: 8081
+[[#grpc]]
+            - name: grpc
+              containerPort: 9090
+[[/grpc]]
           envFrom:
             - configMapRef:
                 name: [[name]]-config

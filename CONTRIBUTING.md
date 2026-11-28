@@ -271,7 +271,8 @@ test, which fails when any of them fails.
 
 `templates/base/` goes into every project, `templates/<architecture>/` adds the files of one architecture and each
 option adds its own sets: `postgres/` with `<architecture>-postgres/`, `oidc/`, `nextjs/` with `nextjs-oidc/` or
-`nextjs-plain/` (the frontend's package and lock files differ by the login library). A path segment `_package_`
+`nextjs-plain/` (the frontend's package and lock files differ by the login library), and for a vertical that serves
+gRPC `grpc/` with `<architecture>-grpc/` and `oidc-grpc/` (ADR 0005). A path segment `_package_`
 becomes the package directory; `gitignore`, `gitattributes` and `dockerignore` get their dot when generated. Two
 sets writing the same file is an error, never a merge.
 
@@ -279,7 +280,7 @@ Every file is a JMustache template with `[[ ]]` as delimiters, so `${{ }}` in wo
 wrapper scripts and the wrapper jar are copied from this repository at build time and never rendered. `ProjectRecipe`
 decides what a project contains: dependencies, catalog entries, `application.yaml` keys and checklist items. The
 templates only write those decisions. Where one file differs by option, a template uses a section per option flag
-(`[[#postgres]]`, `[[#oidc]]`, `[[#nextjs]]`) and holds no other logic. Imports of rendered Java files are sorted after
+(`[[#postgres]]`, `[[#oidc]]`, `[[#nextjs]]`, `[[#grpc]]`, `[[#rest]]`) and holds no other logic. Imports of rendered Java files are sorted after
 rendering, so `spotlessCheck` passes for any package. `frontends/web/src/api/schema.d.ts` must be what
 `openapi-typescript` writes for each variant of the contract; the generated workflow checks it.
 
@@ -295,7 +296,9 @@ builds, scans and starts each one.
 
 A monorepo (`layout=monorepo`, ADR 0004) is composed in `ProjectRecipe`: each vertical like one service, from
 `base/` (only its code, manifests and Dockerfile), its architecture and option sets and `vertical/`, under
-`verticals/<vertical>/` (`service/` for the service, `api/` for its contract), with the `vertical` flag set; then
+`verticals/<vertical>/` (`service/` for the service, `api/` for its contract), with the `vertical` flag set and
+`grpc` and `rest` for the APIs it serves; a vertical without REST leaves out the sample's controller and its
+OpenAPI contract; then
 the platform from `monorepo/` and the shared files of `base/`, with one catalog that holds every vertical's versions
 and the `monorepo` flag set. `fixtures/monorepo` is
 what the engine generates for its `fixture.yaml`: `MonorepoFixtureTest` fails when they differ, and

@@ -4,7 +4,7 @@
 
 Serve and call gRPC from Spring Boot 4.2 as the default API, with a checked contract, tokens, deadlines, honest errors and calls spread across pods.
 
-On the web: https://initializer.pyahu.io/guides/grpc/. Written for baseline v0.1-b3: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/grpc/. Written for baseline v0.1-b4: Java 25, Spring Boot 4.2.0.
 
 You moved two internal services from JSON to gRPC and the first week looks great. Then you scale the server to
 four pods and one of them runs hot while three sit idle. A slow call hangs for minutes because nothing told it to
@@ -191,7 +191,7 @@ and the service can no longer tell which user a call is for. A token says who is
    ```java
    @Bean
    @GlobalServerInterceptor
-   AuthenticationProcessInterceptor grpcSecurity(GrpcSecurity grpc) throws Exception {
+   AuthenticationProcessInterceptor grpcAuthorization(GrpcSecurity grpc) throws Exception {
        return grpc
            .authorizeRequests(requests -> {
                requests.methods("shop.orders.v1.OrderService/CancelOrder").hasAuthority("SCOPE_orders.write");
@@ -468,7 +468,8 @@ channel. With mutual TLS, the server also checks the client's certificate.
 
 ## Put it all together
 
-This is where each step lands.
+This is where each step lands. The code below is from the monorepo fixture, whose verticals serve gRPC exactly as
+start.pyahu.io generates them; its tests prove steps 4, 5 and 6.
 
 ### In the build
 
@@ -488,6 +489,21 @@ field.
 - One `GrpcExceptionHandler` that returns a status with an `ErrorInfo` reason (step 6).
 - A cancel handler on every stream, and an end after a fixed time (step 7).
 
+From [`GrpcSecurityConfig.java`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/verticals/billing/service/src/main/java/io/pyahu/fixture/billing/config/GrpcSecurityConfig.java):
+
+```java
+AuthenticationProcessInterceptor grpcAuthorization(GrpcSecurity grpc) throws Exception {
+    return grpc.authorizeRequests(requests -> {
+                // Any valid token may ping. Check a scope or a role on real methods.
+                requests.methods(PING).authenticated();
+                requests.methods("grpc.*/*").permitAll();
+                requests.allRequests().denyAll();
+            })
+            .oauth2ResourceServer(
+                    server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(SecurityConfig.authentication())))
+            .build();
+```
+
 **Check it:** call a method with `grpcurl` and no token: the answer is `UNAUTHENTICATED`, while
 `grpc.health.v1.Health/Check` still answers. Call a method that fails and read the `ErrorInfo` reason in the details.
 
@@ -498,6 +514,24 @@ field.
 - Reflection off in production (step 8) and `spring.grpc.server.keepalive.connection.max-age` set (step 9).
 - An SSL bundle on the server and on each channel, unless a mesh already encrypts the traffic (step 10). With
   TLS on the gRPC port, the probes move to HTTP (step 8).
+
+From [`application.yaml`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/verticals/billing/service/src/main/resources/application.yaml):
+
+```yaml
+grpc:
+  server:
+    reflection:
+      enabled: false
+    health:
+      service:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState
+    keepalive:
+      connection:
+        max-age: 5m
+```
 
 **Check it:** make the called service sleep longer than the channel's deadline: the call ends with
 `DEADLINE_EXCEEDED` at the deadline, not when the service answers.
@@ -514,14 +548,14 @@ field.
 
 ### Generated configuration
 
-- **GRPC-01** buf lint, buf format and buf breaking against the main branch run in CI for every .proto change. (step 2; when api: grpc)
+- **GRPC-01** buf lint, buf format and buf breaking against the commit the change starts from run in CI for every .proto change. (step 2; when api: grpc)
 - **GRPC-03** gRPC is served by spring-boot-starter-grpc-server on its own port (9090 by default), apart from the HTTP port. (step 3; when api: grpc)
 - **GRPC-04** Every gRPC client channel sets default.deadline. (step 5; when api: grpc)
 - **GRPC-06** Retry policies only on methods that are safe to repeat, with every attempt inside the deadline. (step 6; when api: grpc)
 - **GRPC-08** Server reflection is off in production unless the team relies on it there. (step 8; when api: grpc)
 - **GRPC-10** spring.grpc.server.keepalive.connection.max-age is set so clients reconnect and spread over new pods. (step 9; when api: grpc)
 - **GRPC-11** gRPC observations stay enabled on the server and on every client channel. (step 10; when api: grpc)
-- **GRPC-13** One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call. (step 4; when api: grpc)
+- **GRPC-13** One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call. (step 4; when api: grpc; auth: true)
 
 ### Verified behaviour
 

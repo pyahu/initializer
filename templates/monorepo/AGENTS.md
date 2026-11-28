@@ -15,7 +15,7 @@ says what is particular to it: read it before you change that vertical.
 | `verticals/[[name]]/` | The [[name]] vertical: [[architectureTitle]][[#postgres]], with PostgreSQL[[/postgres]], on port [[port]] locally. |
 [[/verticals]]
 | `verticals/<vertical>/service/` | Its Spring Boot service: code, image, manifests in `deploy/`, local dependencies in `compose.yaml`. |
-| `verticals/<vertical>/api/` | Its contract, `src/main/openapi/<vertical>.yaml`, and the code generated from it once. |
+| `verticals/<vertical>/api/` | Its contract, generated into code once: `.proto` files in `src/main/proto` with `buf.yaml` for gRPC, `src/main/openapi/<vertical>.yaml` for REST. |
 | `libs/<name>/` | Code that several verticals reuse on purpose. Empty until there is some. |
 | `build-logic/` | The convention plugins every project applies, and their tests. |
 | `gradle/libs.versions.toml` | Every version of the build, and the only place for one. |

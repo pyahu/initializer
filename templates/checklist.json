@@ -362,7 +362,7 @@
               "card": "grpc-contract",
               "step": 2,
               "type": "generated-config",
-              "text": "buf lint, buf format and buf breaking against the main branch run in CI for every .proto change.",
+              "text": "buf lint, buf format and buf breaking against the commit the change starts from run in CI for every .proto change.",
               "appliesWhen": {
                 "api": [
                   "grpc"
@@ -510,6 +510,9 @@
               "appliesWhen": {
                 "api": [
                   "grpc"
+                ],
+                "auth": [
+                  true
                 ]
               }
             },
@@ -595,7 +598,7 @@
               "id": "PROTO-05",
               "card": "proto-validate",
               "step": 5,
-              "type": "generated-config",
+              "type": "verified-behaviour",
               "text": "Field rules are protovalidate annotations, checked by one server interceptor that answers INVALID_ARGUMENT with the violations.",
               "appliesWhen": {
                 "api": [

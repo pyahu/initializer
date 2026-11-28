@@ -177,7 +177,7 @@ export interface components {
         Frontend: string;
         /** @description `single` (default), one service, or `monorepo`, a platform of verticals in one Gradle build. */
         Layout: string;
-        /** @description With `layout=monorepo`: each vertical as `name:architecture:database`, separated by commas, such as `orders:hexagonal:postgres,billing:ddd-layered:none`. Architecture and database default to `hexagonal` and `none`. */
+        /** @description With `layout=monorepo`: each vertical as `name:architecture:database:api`, separated by commas, such as `orders:hexagonal:postgres:grpc+rest,billing:ddd-layered:none:grpc`. Architecture, database and api default to `hexagonal`, `none` and `grpc`; api is `grpc`, `rest` or `grpc+rest`. */
         Verticals: string;
     };
     requestBodies: never;
@@ -227,7 +227,7 @@ export interface operations {
                 frontend?: components["parameters"]["Frontend"];
                 /** @description `single` (default), one service, or `monorepo`, a platform of verticals in one Gradle build. */
                 layout?: components["parameters"]["Layout"];
-                /** @description With `layout=monorepo`: each vertical as `name:architecture:database`, separated by commas, such as `orders:hexagonal:postgres,billing:ddd-layered:none`. Architecture and database default to `hexagonal` and `none`. */
+                /** @description With `layout=monorepo`: each vertical as `name:architecture:database:api`, separated by commas, such as `orders:hexagonal:postgres:grpc+rest,billing:ddd-layered:none:grpc`. Architecture, database and api default to `hexagonal`, `none` and `grpc`; api is `grpc`, `rest` or `grpc+rest`. */
                 verticals?: components["parameters"]["Verticals"];
             };
             header?: never;

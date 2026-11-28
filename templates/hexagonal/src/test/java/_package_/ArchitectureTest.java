@@ -47,6 +47,7 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .resideInAPackage("..adapter..");
 
+[[#rest]]
     /** Controllers only at the edge, where the web lives (architecture guide, step 3). */
     @ArchTest
     static final ArchRule controllersOnlyInTheWebLayer = classes()
@@ -54,6 +55,16 @@ class ArchitectureTest {
             .areMetaAnnotatedWith("org.springframework.stereotype.Controller")
             .should()
             .resideInAPackage("..adapter.in.web..");
+[[/rest]]
+[[#grpc]]
+[[#rest]]
+
+[[/rest]]
+    /** gRPC services only at the edge too, in their own adapter (architecture guide, step 3). */
+    @ArchTest
+    static final ArchRule grpcServicesOnlyInTheGrpcAdapter =
+            classes().that().implement("io.grpc.BindableService").should().resideInAPackage("..adapter.in.grpc..");
+[[/grpc]]
 
     /** A transaction starts in the application, around one use case (architecture guide, step 5). */
     @ArchTest

@@ -5,3 +5,24 @@
   badge: reproduced
   limitations: "GrpcHealthTest exercises Boot's real gRPC health auto-configuration and availability indicators. It does not start a network server or a Kubernetes cluster."
   test: gradle/single-hexagonal::GrpcHealthTest
+- id: ev-grpc-auth-1
+  card: grpc-auth
+  claim: "With one AuthenticationProcessInterceptor that names the method, opens grpc.* and denies the rest, the gRPC health service answers without a token, a call without a token ends with UNAUTHENTICATED and a call with a valid bearer token in the authorization metadata is answered."
+  badge: reproduced
+  test: gradle/monorepo::GrpcSecurityTest
+  result: "In both verticals of the fixture, the whole application started: Health/Check answers without a token, PingService/Ping without one fails with UNAUTHENTICATED and with 'Bearer valid' answers pong."
+  limitations: "In-process transport and a mocked JwtDecoder: the token's signature, issuer and audience checks are Spring Security's, tested in the security guide. It does not run the kubelet's probe."
+- id: ev-grpc-deadlines-1
+  card: grpc-deadlines
+  claim: "Over a real connection, spring.grpc.client.channel.<name>.default.deadline ends a call the server holds for 2 seconds with DEADLINE_EXCEEDED in under a second, and the server sees the deadline the client set."
+  badge: reproduced
+  test: gradle/monorepo::GrpcDeadlineTest
+  result: "A 200 ms default deadline: DEADLINE_EXCEEDED in under 1 s; Context.current().getDeadline() on the server is set."
+  limitations: "One hop. Passing the time left on to a further call is grpc-java's documented behaviour, not tested here."
+- id: ev-grpc-status-1
+  card: grpc-status
+  claim: "Through Spring gRPC's GrpcExceptionHandlerInterceptor, a GrpcExceptionHandler that returns StatusProto.toStatusException with an ErrorInfo detail reaches the client as FAILED_PRECONDITION with that reason; an exception no handler knows ends as UNKNOWN without its message."
+  badge: reproduced
+  test: gradle/monorepo::GrpcErrorsTest
+  result: "StatusProto.fromThrowable on the client gives code FAILED_PRECONDITION, the message and one ErrorInfo with reason ORDER_ALREADY_SHIPPED; an IllegalStateException whose message holds a password ends as UNKNOWN and the password is not in the description."
+  limitations: "In-process, with the interceptor built directly rather than by Boot's auto-configuration."

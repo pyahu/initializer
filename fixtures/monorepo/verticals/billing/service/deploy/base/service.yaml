@@ -14,3 +14,29 @@ spec:
     - name: http
       port: 80
       targetPort: http
+    # For a mesh that balances each call (gRPC services guide, step 9).
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+      appProtocol: grpc
+---
+# Headless: DNS returns every pod, so a gRPC client with round_robin spreads its calls over them (gRPC services
+# guide, step 9). Clients use dns:///billing-grpc.<namespace>.svc.cluster.local:9090.
+apiVersion: v1
+kind: Service
+metadata:
+  name: billing-grpc
+  labels:
+    initializer.pyahu.io/deploy-phase: application
+    app.kubernetes.io/component: api
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: billing
+    app.kubernetes.io/instance: billing
+    app.kubernetes.io/component: api
+  ports:
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+      appProtocol: grpc

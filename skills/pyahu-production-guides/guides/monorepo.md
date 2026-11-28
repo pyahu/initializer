@@ -4,7 +4,7 @@
 
 Keep several Spring Boot services in one Gradle build without turning them into one distributed monolith.
 
-On the web: https://initializer.pyahu.io/guides/monorepo/. Written for baseline v0.1-b3: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/monorepo/. Written for baseline v0.1-b4: Java 25, Spring Boot 4.2.0.
 
 Your team owns five services, so you put them in one repository. A year later, a change in billing breaks the
 orders build, every pull request waits for every test, a CI file lists forty paths nobody dares to touch and
@@ -223,9 +223,12 @@ A contract in a shared root folder with no owner drifts: anyone edits it, every 
 the generated code and nobody checks that the services running in production still understand each other. When the
 contract sits in the producer's folder, the producer's owners review every change to it.
 
-The `api` project holds the contract file (OpenAPI, Protocol Buffers or an event schema) and generates the code
-from it once. For OpenAPI, Spring's HTTP service interfaces serve both sides: the producer's controller implements
-the interface and a consumer calls the same interface as a client. A consumer declares
+The `api` project holds the contract files (Protocol Buffers, OpenAPI or an event schema) and generates the code
+from them once. For Protocol Buffers, the producer's gRPC service extends the generated base class and a consumer
+calls the generated stub; the jar also carries the `.proto` files
+([Protobuf contracts, step 1](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-home)). For OpenAPI, Spring's HTTP service
+interfaces serve both sides: the producer's controller implements the interface and a consumer calls the same
+interface as a client. A consumer declares
 `implementation(project(":orders-api"))`, so Gradle knows that a contract change affects billing, rebuilds it and
 runs its tests.
 
@@ -240,8 +243,9 @@ move the consumers, then remove the old one once production no longer uses it.
 
 ### Do this
 
-1. Keep each contract in `verticals/<vertical>/api/src/main/openapi/<vertical>.yaml` and make the folder a project
-   with a `platform.api` convention plugin that generates the code into `<group>.api.<vertical>`.
+1. Keep each contract in `verticals/<vertical>/api/`: `.proto` files in `src/main/proto` with a `buf.yaml`, an
+   OpenAPI document in `src/main/openapi/<vertical>.yaml`, or both. Make the folder a project with a
+   `platform.api` convention plugin that generates the code into `<group>.api.<vertical>`.
 2. Let consumers depend on the `api` project, never on the contract file or the producer's project.
 3. In CI, compare every contract with the commit the change starts from (the pull request's base, or the previous
    commit on a push to `main`) and fail on a breaking change. Use `oasdiff` for OpenAPI and `buf breaking` for
@@ -588,8 +592,8 @@ jars: the SBOM inside carries a new serial number and timestamp each time. An im
 ## Put it all together
 
 Everything above lands in the repository layout, the build and one CI workflow. The examples come from the
-monorepo fixture: two verticals, `orders` (hexagonal, PostgreSQL) and `billing` (DDD layered), exactly as
-start.pyahu.io generates them with the monorepo layout.
+monorepo fixture: two verticals, `orders` (hexagonal, PostgreSQL, gRPC and REST) and `billing` (DDD layered, gRPC),
+exactly as start.pyahu.io generates them with the monorepo layout.
 
 ### The build
 
@@ -705,6 +709,24 @@ billing's code leaves its build context unchanged.
 One workflow builds and tests everything with the build cache of `main` and runs the conventions' tests, checks
 every contract against the base of the change, then calls one reusable workflow per folder in `verticals/` for the
 manifests, image, scan and smoke test. A gate job is the only required check (steps 4, 7, 9 and 10).
+
+From [`contracts.sh`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/.github/scripts/contracts.sh):
+
+```bash
+for module in $protos; do
+  if [ ! -f "$work/$module/buf.yaml" ]; then
+    echo "$module: new, nothing to break"
+    continue
+  fi
+  if [ ! -f "$module/buf.yaml" ]; then
+    echo "$module: removed, which breaks every consumer"
+    failed=1
+    continue
+  fi
+  echo "$module: compared with $base"
+  buf breaking "$module" --against "/base/$module" || failed=1
+done
+```
 
 From [`contracts.sh`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/.github/scripts/contracts.sh):
 

@@ -164,9 +164,9 @@ components:
       in: query
       required: false
       description: >-
-        With `layout=monorepo`: each vertical as `name:architecture:database`, separated by commas, such as
-        `orders:hexagonal:postgres,billing:ddd-layered:none`. Architecture and database default to `hexagonal` and
-        `none`.
+        With `layout=monorepo`: each vertical as `name:architecture:database:api`, separated by commas, such as
+        `orders:hexagonal:postgres:grpc+rest,billing:ddd-layered:none:grpc`. Architecture, database and api default to
+        `hexagonal`, `none` and `grpc`; api is `grpc`, `rest` or `grpc+rest`.
       schema:
         type: string
         maxLength: 500

@@ -12,16 +12,25 @@ dependencies {
     implementation(libs.datasource.micrometer.spring.boot)
     runtimeOnly(libs.postgresql)
     implementation(libs.spring.boot.starter.security.oauth2.resource.server)
+    implementation(libs.spring.boot.starter.grpc.server)
 
     testImplementation(libs.jmolecules.archunit)
     testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.testcontainers.junit.jupiter)
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.spring.boot.starter.security.oauth2.resource.server.test)
+    testImplementation(libs.spring.boot.starter.grpc.server.test)
 }
 
 // On the laptop each vertical has its own ports, so several run side by side (monorepo guide, step 8).
 // It also migrates on start, as the one database user (database guide, steps 4 and 5).
+// gRPC listens on its own port, with reflection on so grpcurl can list the methods (gRPC services guide, step 8).
 tasks.bootRun {
-    args("--spring.liquibase.enabled=true", "--server.port=8120", "--management.server.port=8121")
+    args(
+        "--spring.liquibase.enabled=true",
+        "--server.port=8120",
+        "--management.server.port=8121",
+        "--spring.grpc.server.port=8122",
+        "--spring.grpc.server.reflection.enabled=true",
+    )
 }

@@ -61,7 +61,7 @@ explains why it matters. Items with a "when" apply only to services that use tha
 
 ### [gRPC services](guides/grpc.md)
 
-- [ ] **GRPC-01** buf lint, buf format and buf breaking against the main branch run in CI for every .proto change. (step 2; when api: grpc)
+- [ ] **GRPC-01** buf lint, buf format and buf breaking against the commit the change starts from run in CI for every .proto change. (step 2; when api: grpc)
 - [ ] **GRPC-02** Deleted fields have their numbers and names reserved; no field number is reused or changes type. (step 2; when api: grpc)
 - [ ] **GRPC-03** gRPC is served by spring-boot-starter-grpc-server on its own port (9090 by default), apart from the HTTP port. (step 3; when api: grpc)
 - [ ] **GRPC-04** Every gRPC client channel sets default.deadline. (step 5; when api: grpc)
@@ -73,7 +73,7 @@ explains why it matters. Items with a "when" apply only to services that use tha
 - [ ] **GRPC-10** spring.grpc.server.keepalive.connection.max-age is set so clients reconnect and spread over new pods. (step 9; when api: grpc)
 - [ ] **GRPC-11** gRPC observations stay enabled on the server and on every client channel. (step 10; when api: grpc)
 - [ ] **GRPC-12** gRPC traffic uses TLS from an SSL bundle or mesh mutual TLS; bypass-certificate-validation is never set outside tests. (step 10; when api: grpc)
-- [ ] **GRPC-13** One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call. (step 4; when api: grpc)
+- [ ] **GRPC-13** One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call. (step 4; when api: grpc; auth: true)
 - [ ] **GRPC-14** Calls between services carry the user's token or the caller's own client credentials token, cached until it expires; no shared static key. (step 4; when api: grpc)
 - [ ] **GRPC-15** Every streaming method stops its work on cancellation and ends after a fixed time; request and response calls are unary. (step 7; when api: grpc)
 

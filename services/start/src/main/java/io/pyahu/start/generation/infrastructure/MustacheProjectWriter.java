@@ -117,6 +117,8 @@ class MustacheProjectWriter implements ProjectWriter {
         model.put("postgres", r.database() == Database.POSTGRES);
         model.put("oidc", r.auth() == Auth.OIDC);
         model.put("nextjs", r.frontend() == Frontend.NEXTJS);
+        model.put("grpc", r.grpc());
+        model.put("rest", r.rest());
         // The frontend's login: OIDC with Next.js.
         model.put("webAuth", r.auth() == Auth.OIDC && r.frontend() == Frontend.NEXTJS);
         // A vertical of a monorepo knows its platform; the platform lists its verticals (ADR 0004).
