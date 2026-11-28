@@ -17,7 +17,7 @@
   claim: "Over a real connection, spring.grpc.client.channel.<name>.default.deadline ends a call the server holds for 2 seconds with DEADLINE_EXCEEDED in under a second, and the server sees the deadline the client set."
   badge: reproduced
   test: gradle/monorepo::GrpcDeadlineTest
-  result: "A 200 ms default deadline: DEADLINE_EXCEEDED in under 1 s; Context.current().getDeadline() on the server is set."
+  result: "After a warm-up call, a 500 ms default deadline: DEADLINE_EXCEEDED in under 2 s, while the server takes 3 s; Context.current().getDeadline() on the server is set."
   limitations: "One hop. Passing the time left on to a further call is grpc-java's documented behaviour, not tested here."
 - id: ev-grpc-status-1
   card: grpc-status

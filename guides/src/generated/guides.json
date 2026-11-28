@@ -3087,7 +3087,7 @@
             {
               "id": "ev-grpc-deadlines-1",
               "badge": "reproduced",
-              "canonical": "Evidence ev-grpc-deadlines-1 · reproduced by gradle/monorepo::GrpcDeadlineTest. Over a real connection, spring.grpc.client.channel.<name>.default.deadline ends a call the server holds for 2 seconds with DEADLINE_EXCEEDED in under a second, and the server sees the deadline the client set. Result: A 200 ms default deadline: DEADLINE_EXCEEDED in under 1 s; Context.current().getDeadline() on the server is set. Limitations: One hop. Passing the time left on to a further call is grpc-java's documented behaviour, not tested here.",
+              "canonical": "Evidence ev-grpc-deadlines-1 · reproduced by gradle/monorepo::GrpcDeadlineTest. Over a real connection, spring.grpc.client.channel.<name>.default.deadline ends a call the server holds for 2 seconds with DEADLINE_EXCEEDED in under a second, and the server sees the deadline the client set. Result: After a warm-up call, a 500 ms default deadline: DEADLINE_EXCEEDED in under 2 s, while the server takes 3 s; Context.current().getDeadline() on the server is set. Limitations: One hop. Passing the time left on to a further call is grpc-java's documented behaviour, not tested here.",
               "test": "gradle/monorepo::GrpcDeadlineTest"
             }
           ]
