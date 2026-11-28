@@ -32,7 +32,7 @@ A project of one service serves gRPC by default too, REST when asked, as each ve
 
 - A project of one service takes `api=grpc`, `rest` or `grpc+rest`, gRPC by default; start.pyahu.io shows a gRPC and a REST box, gRPC ticked. With gRPC it gets `src/main/proto` and `buf.yaml`, a gRPC adapter for the sample, with OIDC the rules of `GrpcSecurityConfig`, named health checks, reflection on for `bootRun` only, port 9090 in its Deployment, Service and NetworkPolicy, a headless Service, Guava constrained to 33.8.0-jre, and CI steps for `buf lint`, `buf format` and `buf breaking` and a smoke test over gRPC. Without REST it has no OpenAPI contract and no controller. `api=rest` gives what v0.1-b5 generated.
 - With gRPC, the Next.js frontend calls the service through one Connect transport with a 2 second timeout and the tracing interceptor, and ships `src/gen` as `buf generate` with `protoc-gen-es` 2.17.0 writes it; CI runs `npm run proto:check`. The Deployment gives it `API_GRPC_URL` and its NetworkPolicy lets it reach port 9090.
-- The checklist items on OpenAPI types and `fetch` tracing in the frontend (NEXT-02, NEXT-12) apply only to a service that serves REST; a gRPC service gets the GWEB items instead.
+- NEXT-02 and NEXT-12 now name both clients: types from the OpenAPI document or from the `.proto` files, and the trace context through `fetch.propagateContextUrls` or a gRPC interceptor.
 
 <a id="v0-1-b5"></a>
 

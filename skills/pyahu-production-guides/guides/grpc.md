@@ -128,11 +128,12 @@ that way (`Could not find com.google.protobuf:protoc:.`), so they name both vers
 1. Add `spring-boot-starter-grpc-server` to serve and `spring-boot-starter-grpc-client` to call other services.
    For tests, add `spring-boot-starter-grpc-server-test` and `spring-boot-starter-grpc-client-test`.
 2. Apply the `com.google.protobuf` Gradle plugin, then name `protoc` and the `grpc` generator at the versions Boot
-   manages, Protocol Buffers 4.36.2 and gRPC Java 1.84.1, kept in the version catalog:
+   manages, Protocol Buffers 4.36.2 and gRPC Java 1.84.1, kept in the version catalog as `protobuf` and `grpc`.
+   `asProvider()` is there because the catalog also has `protobuf-plugin`, which makes `protobuf` a group:
 
    ```kotlin
    protobuf {
-       protoc { artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}" }
+       protoc { artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.asProvider().get()}" }
        plugins {
            create("grpc") { artifact = "io.grpc:protoc-gen-grpc-java:${libs.versions.grpc.get()}" }
        }

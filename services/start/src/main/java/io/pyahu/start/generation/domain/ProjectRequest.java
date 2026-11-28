@@ -145,6 +145,18 @@ public record ProjectRequest(
         String auth = check(ProjectField.AUTH, fields, errors);
         String f = check(ProjectField.FRONTEND, fields, errors);
         String api = check(ProjectField.API, fields, errors);
+        boolean grpc = Api.parse(api).map(apis -> apis.contains(Api.GRPC)).orElse(false);
+        if (grpc && errors.isEmpty()) {
+            // The generated contract sits outside the service's packages (Protobuf contracts guide, step 1); inside
+            // them, the architecture rules would treat the generated classes as the service's own.
+            String contract = g + ".api." + n.replace("-", "");
+            if (contract.equals(p) || contract.startsWith(p + ".") || p.startsWith(contract + ".")) {
+                errors.add(new FieldError(
+                        derived ? ProjectField.NAME.id() : ProjectField.PACKAGE.id(),
+                        "with gRPC the generated contract goes to " + contract + ", which must be outside the package "
+                                + p));
+            }
+        }
         String verticals = fields.get(ProjectField.VERTICALS.id());
         if (verticals != null && !verticals.isBlank()) {
             errors.add(new FieldError(ProjectField.VERTICALS.id(), "only with layout=monorepo"));

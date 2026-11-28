@@ -30,6 +30,23 @@ class ProjectRequestTest {
     }
 
     @Test
+    void theGrpcContractStaysOutsideTheServicePackage() {
+        assertThat(catchThrowableOfType(InvalidProjectRequest.class, () -> ProjectRequest.of(Map.of("name", "api")))
+                        .errors())
+                .extracting(FieldError::field)
+                .containsExactly("name");
+        assertThat(catchThrowableOfType(
+                                InvalidProjectRequest.class,
+                                () -> ProjectRequest.of(Map.of("name", "orders", "package", "com.example")))
+                        .errors())
+                .extracting(FieldError::field)
+                .containsExactly("package");
+        // REST has no generated contract package, so the same names are fine.
+        assertThat(ProjectRequest.of(Map.of("name", "api", "api", "rest")).packageName())
+                .isEqualTo("com.example.api");
+    }
+
+    @Test
     void blankCountsAsAbsentAndThePackageDropsHyphens() {
         ProjectRequest r = ProjectRequest.of(Map.of(
                 "name",

@@ -128,10 +128,9 @@ compiling instead of failing at run time. `openapi-typescript` turns OpenAPI 3.0
 
 - Public, cacheable reads that many sites use: a browser call to a public API can be fine, without a token.
 - You may prefer another generator, such as Hey API. Keep the rule: types come from the contract.
-- The service serves gRPC, as a project from start.pyahu.io does by default: the frontend calls it over gRPC with
-  types generated from its `.proto` files ([gRPC behind a Next.js frontend, step 2](/guides/grpc-frontend/#gweb-codegen)).
-- The service speaks gRPC: generate the client from its `.proto` files and call it over gRPC from the server with
-  Connect's Node.js client, as [gRPC behind a Next.js frontend](/guides/grpc-frontend/) shows.
+- The service speaks gRPC, as a project from start.pyahu.io does by default: generate the client from its `.proto`
+  files and call it over gRPC from the server with Connect's Node.js client, as
+  [gRPC behind a Next.js frontend](/guides/grpc-frontend/) shows.
 
 <a id="next-auth"></a>
 
@@ -357,7 +356,10 @@ Spring Boot service start a new trace. The frontend and the backend never connec
 ## Put it all together
 
 The frontend lives in `frontends/web`, next to the service, with its own build, image and Deployment. A project
-generated with the Next.js option has every file listed here.
+generated with the Next.js option has every file listed here. When the service serves gRPC, the default, the
+frontend calls it over gRPC instead: it has `src/gen` from the `.proto` files, a tracing interceptor in place of
+`propagateContextUrls` and `API_GRPC_URL` in place of `API_BASE_URL`
+([gRPC behind a Next.js frontend](/guides/grpc-frontend/#put-it-all-together)).
 
 ### In the repository
 

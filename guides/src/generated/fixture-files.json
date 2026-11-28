@@ -12,7 +12,7 @@
       "fixture": "monorepo",
       "baseline": "v0.1-b6",
       "lang": "yaml",
-      "sha256": "52a72eddeb44a5138a5b9be27484d99648cb9eccad9b0575efae9f530df66f35"
+      "sha256": "690ceb522edf3d9e341b59349e5b54820f73b4191f25858dfe718006244033b6"
     },
     {
       "path": "fixtures/monorepo/build-logic/src/main/kotlin/platform.api.gradle.kts",

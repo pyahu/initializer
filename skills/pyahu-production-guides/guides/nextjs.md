@@ -102,10 +102,9 @@ compiling instead of failing at run time. `openapi-typescript` turns OpenAPI 3.0
 
 - Public, cacheable reads that many sites use: a browser call to a public API can be fine, without a token.
 - You may prefer another generator, such as Hey API. Keep the rule: types come from the contract.
-- The service serves gRPC, as a project from start.pyahu.io does by default: the frontend calls it over gRPC with
-  types generated from its `.proto` files ([gRPC behind a Next.js frontend, step 2](https://initializer.pyahu.io/guides/grpc-frontend/#gweb-codegen)).
-- The service speaks gRPC: generate the client from its `.proto` files and call it over gRPC from the server with
-  Connect's Node.js client, as [gRPC behind a Next.js frontend](grpc-frontend.md) shows.
+- The service speaks gRPC, as a project from start.pyahu.io does by default: generate the client from its `.proto`
+  files and call it over gRPC from the server with Connect's Node.js client, as
+  [gRPC behind a Next.js frontend](grpc-frontend.md) shows.
 
 ## 3. How does the user log in and where does the token live?
 
@@ -319,7 +318,10 @@ Spring Boot service start a new trace. The frontend and the backend never connec
 ## Put it all together
 
 The frontend lives in `frontends/web`, next to the service, with its own build, image and Deployment. A project
-generated with the Next.js option has every file listed here.
+generated with the Next.js option has every file listed here. When the service serves gRPC, the default, the
+frontend calls it over gRPC instead: it has `src/gen` from the `.proto` files, a tracing interceptor in place of
+`propagateContextUrls` and `API_GRPC_URL` in place of `API_BASE_URL`
+([gRPC behind a Next.js frontend](https://initializer.pyahu.io/guides/grpc-frontend/#put-it-all-together)).
 
 ### In the repository
 
@@ -348,12 +350,12 @@ generated with the Next.js option has every file listed here.
 ### Generated configuration
 
 - **NEXT-01** Data fetching and service calls live in server components; modules that hold secrets or call the service start with import 'server-only'. (step 1; when frontend: nextjs)
-- **NEXT-02** The TypeScript client types are generated from the service's OpenAPI document and CI fails when the generated file is out of date. (step 2; when api: rest; frontend: nextjs)
+- **NEXT-02** The TypeScript client types are generated from the service's contract, its OpenAPI document or its .proto files, and CI fails when the generated files are out of date. (step 2; when frontend: nextjs)
 - **NEXT-04** Login runs the OIDC code flow on the server with a maintained library; the session is an httpOnly, secure, sameSite cookie and the access token never reaches the browser. (step 3; when auth: true; frontend: nextjs)
 - **NEXT-06** One image is promoted across environments; no environment specific value uses the NEXT_PUBLIC_ prefix. (step 4; when frontend: nextjs)
 - **NEXT-09** The image is built with output: 'standalone', copies only .next/standalone, .next/static and public, runs as the node user and starts with CMD ["node", "server.js"]. (step 6; when frontend: nextjs)
 - **NEXT-11** next.config.js sets nosniff, a referrer policy, frame denial and HSTS on every path, poweredByHeader is false and a Content Security Policy is in place. (step 7; when frontend: nextjs)
-- **NEXT-12** instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service. (step 8; when api: rest; frontend: nextjs)
+- **NEXT-12** instrumentation.ts registers OpenTelemetry and exports to the same collector as the service; calls to the service carry the trace context, through fetch.propagateContextUrls over REST or an interceptor over gRPC. (step 8; when frontend: nextjs)
 
 ### Verified behaviour
 

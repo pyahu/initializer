@@ -7509,9 +7509,8 @@
           "id": "NEXT-02",
           "type": "generated-config",
           "card": "next-typed-client",
-          "text": "The TypeScript client types are generated from the service's OpenAPI document and CI fails when the generated file is out of date.",
+          "text": "The TypeScript client types are generated from the service's contract, its OpenAPI document or its .proto files, and CI fails when the generated files are out of date.",
           "tags": [
-            "api: rest",
             "frontend: nextjs"
           ]
         },
@@ -7602,9 +7601,8 @@
           "id": "NEXT-12",
           "type": "generated-config",
           "card": "next-tracing",
-          "text": "instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service.",
+          "text": "instrumentation.ts registers OpenTelemetry and exports to the same collector as the service; calls to the service carry the trace context, through fetch.propagateContextUrls over REST or an interceptor over gRPC.",
           "tags": [
-            "api: rest",
             "frontend: nextjs"
           ]
         }
