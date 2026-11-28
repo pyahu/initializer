@@ -30,6 +30,11 @@ dependencies {
     "errorprone"(lib("error-prone-core"))
     "errorprone"(lib("nullaway"))
     "testRuntimeOnly"(lib("junit-platform-launcher"))
+    // gRPC Java brings a Guava with a fixed high vulnerability, which fails the image scan (container image guide,
+    // step 7). A constraint only raises the version; it adds nothing to a project without Guava.
+    constraints {
+        "implementation"(lib("guava"))
+    }
 }
 
 tasks.withType<JavaCompile>().configureEach {

@@ -257,6 +257,9 @@ public final class ProjectRecipe {
         d.add(new CatalogPlugin("protobuf", "com.google.protobuf", "protobuf-plugin"));
         library(d, "grpc-protobuf", "io.grpc:grpc-protobuf", null);
         library(d, "grpc-stub", "io.grpc:grpc-stub", null);
+        // The Guava without the vulnerability of the one gRPC Java brings; build-logic constrains every project to it.
+        version(d, "guava", "guava");
+        library(d, "guava", "com.google.guava:guava", "guava");
         if (!d.has(new CatalogVersion("jmolecules", ""))) {
             // The service convention imports the jMolecules BOM for every vertical.
             version(d, "jmolecules", "jmolecules-bom");

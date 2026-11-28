@@ -4,7 +4,7 @@
 
 Probes, shutdown, resources, rollouts, disruption, scaling and placement for a Spring Boot 4.2 service in a pod.
 
-On the web: https://initializer.pyahu.io/guides/kubernetes-deployment/. Written for baseline v0.1-b4: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/kubernetes-deployment/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
 
 The database fails over at 3 a.m. Thirty seconds later every pod of your service restarts at once and each one
 hits the database while it is still recovering. Next day a routine deploy returns a burst of 502s. Nothing in the

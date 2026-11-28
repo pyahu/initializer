@@ -34,6 +34,7 @@ exercises:
   - spring-grpc
   - grpc-java
   - protobuf-java
+  - guava
 requiredTests:
   - gradle/monorepo::ConventionsTest
   - gradle/monorepo::VerticalBoundaryTest

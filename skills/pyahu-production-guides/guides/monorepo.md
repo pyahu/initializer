@@ -4,7 +4,7 @@
 
 Keep several Spring Boot services in one Gradle build without turning them into one distributed monolith.
 
-On the web: https://initializer.pyahu.io/guides/monorepo/. Written for baseline v0.1-b4: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/monorepo/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
 
 Your team owns five services, so you put them in one repository. A year later, a change in billing breaks the
 orders build, every pull request waits for every test, a CI file lists forty paths nobody dares to touch and

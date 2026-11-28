@@ -4,7 +4,7 @@
 
 Write the .proto contract of a gRPC service so it stays readable, validates its input and can change for years without breaking a client.
 
-On the web: https://initializer.pyahu.io/guides/protobuf-contracts/. Written for baseline v0.1-b4: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/protobuf-contracts/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
 
 Three teams call the orders service. Each copied `orders.proto` into its own repository a year ago, and now each
 copy is a little different. `GetOrder` returns an `Order` directly, so there is no room to add the warnings field

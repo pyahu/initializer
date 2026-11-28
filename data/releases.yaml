@@ -4,6 +4,44 @@
 # on `previous` to this release; `detect` exits 0 when the project still needs it.
 schema: initializer.pyahu.io/releases/v1
 releases:
+  - id: v0.1-b5
+    status: released
+    date: "2026-11-28"
+    previous: v0.1-b4
+    summary: >-
+      A security release. gRPC Java 1.84.1 brings Guava 33.6.0-jre, which has a fixed high vulnerability
+      (CVE-2026-102554), so the image scan of every gRPC vertical failed. The baseline adds Guava 33.8.0-jre and
+      build-logic constrains every project of a monorepo to it.
+    actions:
+      - id: guava
+        kind: required
+        title: Constrain Guava to 33.8.0-jre in a monorepo
+        appliesWhen: {layout: [monorepo]}
+        files:
+          - gradle/libs.versions.toml
+          - build-logic/src/main/kotlin/platform.java.gradle.kts
+        detect: "! grep -q '^guava = ' gradle/libs.versions.toml"
+        steps: |-
+          In `gradle/libs.versions.toml`, add `guava = "33.8.0-jre"` under `[versions]` and
+          `guava = { module = "com.google.guava:guava", version.ref = "guava" }` under `[libraries]`. In the
+          `dependencies` block of `build-logic/src/main/kotlin/platform.java.gradle.kts`, add:
+
+          ```kotlin
+          constraints {
+              "implementation"(lib("guava"))
+          }
+          ```
+
+          Then `./gradlew build` and the image scan of each vertical pass again.
+        verify: "grep -q '^guava = \"33.8.0-jre\"' gradle/libs.versions.toml && grep -q 'lib(\"guava\")' build-logic/src/main/kotlin/platform.java.gradle.kts"
+        guide: container-image#img-scanning
+    changes:
+      - >-
+        A generated monorepo constrains Guava to 33.8.0-jre in every project, so the jar in each vertical's image no
+        longer has CVE-2026-102554.
+      - >-
+        The baseline names gRPC Java and Protocol Buffers by `io.grpc:grpc-core` and
+        `com.google.protobuf:protobuf-java`, the jars a fixture run resolves, instead of their BOMs.
   - id: v0.1-b4
     status: released
     date: "2026-11-28"

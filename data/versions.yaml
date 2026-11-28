@@ -1,9 +1,9 @@
 # The baseline: every version the guides, the fixture and the generator use.
 # Change a pin in place; CI proves the fixture still passes with it. Git keeps the history.
 schema: initializer.pyahu.io/versions/v1
-active: v0.1-b4
+active: v0.1-b5
 revisions:
-  - id: v0.1-b4
+  - id: v0.1-b5
     release: v0.1
     created: "2026-11-28"
     components:
@@ -218,16 +218,22 @@ revisions:
         verifiedAt: "spring-boot-dependencies 4.2.0, 2026-11-28"
       grpc-java:
         version: "1.84.1"
-        kind: maven-bom
-        coordinates: "io.grpc:grpc-bom"
+        kind: maven
+        coordinates: "io.grpc:grpc-core"
         managedBy: spring-boot
         verifiedAt: "spring-boot-dependencies 4.2.0, 2026-11-28"
       protobuf-java:
         version: "4.36.2"
-        kind: maven-bom
-        coordinates: "com.google.protobuf:protobuf-bom"
+        kind: maven
+        coordinates: "com.google.protobuf:protobuf-java"
         managedBy: spring-boot
         verifiedAt: "spring-boot-dependencies 4.2.0, 2026-11-28"
+      guava:
+        version: "33.8.0-jre"
+        kind: maven
+        coordinates: "com.google.guava:guava"
+        managedBy: null
+        verifiedAt: "Maven Central, published 2026-11-02; gRPC Java 1.84.1 brings 33.6.0-jre, which has CVE-2026-102554"
       openapi-spec:
         version: "3.1.2"
         kind: spec

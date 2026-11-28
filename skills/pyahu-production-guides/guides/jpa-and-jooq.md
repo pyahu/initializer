@@ -4,7 +4,7 @@
 
 Choose between Spring Data JDBC, JPA and jOOQ and use each one well in production.
 
-On the web: https://initializer.pyahu.io/guides/jpa-and-jooq/. Written for baseline v0.1-b4: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/jpa-and-jooq/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
 
 **Draft:** no step of this guide is tested here yet.
 
