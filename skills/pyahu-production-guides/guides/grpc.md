@@ -468,8 +468,10 @@ channel. With mutual TLS, the server also checks the client's certificate.
 
 ## Put it all together
 
-This is where each step lands. The code below is from the monorepo fixture, whose verticals serve gRPC exactly as
-start.pyahu.io generates them; its tests prove steps 4, 5 and 6.
+This is where each step lands. The quoted code is from the monorepo fixture, whose verticals serve gRPC exactly as
+start.pyahu.io generates them; its tests prove steps 4, 5 and 6. The generator gives you the security rules, the
+server settings and the Kubernetes objects; the error handler, retries, streams and client channels are yours to add
+when your methods need them.
 
 ### In the build
 
@@ -495,7 +497,9 @@ From [`GrpcSecurityConfig.java`](https://github.com/pyahu/initializer/blob/main/
 AuthenticationProcessInterceptor grpcAuthorization(GrpcSecurity grpc) throws Exception {
     return grpc.authorizeRequests(requests -> {
                 // Any valid token may ping. Check a scope or a role on real methods.
-                requests.methods(PING).authenticated();
+                // The generated stub knows the full method name, so a renamed method cannot slip past the rule.
+                requests.methods(PingServiceGrpc.getPingMethod().getFullMethodName())
+                        .authenticated();
                 requests.methods("grpc.*/*").permitAll();
                 requests.allRequests().denyAll();
             })

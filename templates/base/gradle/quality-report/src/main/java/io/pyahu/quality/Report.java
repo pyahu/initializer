@@ -150,6 +150,21 @@ record Report(
                 runUrl);
     }
 
+    /**
+     * The tasks a gate needs, plus the OpenAPI validation where there is an OpenAPI contract: in the project, or in
+     * the api project next to a vertical's service. A contract in .proto files is checked when protoc compiles it.
+     */
+    static List<String> required(Gates.Definition d, Path projectDir) {
+        boolean openApi = Files.isDirectory(projectDir.resolve("src/main/openapi"))
+                || Files.isDirectory(projectDir.resolveSibling("api").resolve("src/main/openapi"));
+        if (!d.id().equals("package") || !openApi) {
+            return d.required();
+        }
+        List<String> required = new ArrayList<>(List.of(":openApiValidate"));
+        required.addAll(d.required());
+        return required;
+    }
+
     private static Gate gate(
             Gates.Definition d,
             Map<String, TaskRun> runs,
@@ -163,7 +178,8 @@ record Report(
                 .min(Comparator.comparingLong(TaskRun::finishedAt))
                 .orElse(null);
         // A gate passes only when every task that decides it passed: the jar alone is not "contract, jar and SBOM".
-        List<String> missing = d.required().stream()
+        List<String> required = required(d, projectDir);
+        List<String> missing = required.stream()
                 .filter(path -> runs.get(path) == null || !runs.get(path).succeeded())
                 .toList();
         boolean ran = failed != null || missing.isEmpty();
@@ -323,7 +339,7 @@ record Report(
         if (FAILED.equals(status) && failure != null && failure.isBlank()) {
             failure = "The task failed without a message; run " + d.command() + " to see the output.";
         }
-        if (NOT_RUN.equals(status) && failed == null && !missing.isEmpty() && missing.size() < d.required().size()) {
+        if (NOT_RUN.equals(status) && failed == null && !missing.isEmpty() && missing.size() < required.size()) {
             headline = "Partly run: " + String.join(", ", missing.stream().map(m -> m.substring(1)).toList()) + " did not run";
         }
         int total = findings.size();

@@ -49,6 +49,11 @@ spec:
     - ports:
         - port: 4318
           protocol: TCP
+    # gRPC calls to the platform's other verticals, on their headless Services (gRPC services guide, step 9).
+    # Narrow the peer to the verticals this one calls.
+    - ports:
+        - port: 9090
+          protocol: TCP
     # PostgreSQL. Narrow the peer to your database's address.
     - ports:
         - port: 5432

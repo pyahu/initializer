@@ -84,15 +84,20 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule noGenericExceptions = noClasses().should(GeneralCodingRules.THROW_GENERIC_EXCEPTIONS);
 
+    /** This vertical's package, the group followed by its name: the build sets both (monorepo guide, step 3). */
+    private static final String VERTICAL = Application.class.getPackageName();
+
+    private static final String GROUP = VERTICAL.substring(0, VERTICAL.lastIndexOf('.'));
+
     /** The platform's packages: its verticals, the contracts they offer and its libraries. */
-    private static final String PLATFORM = "io.pyahu.fixture..";
+    private static final String PLATFORM = GROUP + "..";
 
     /** What this vertical's code may use of the platform: itself, every contract and the libraries. */
-    private static final String OWN = "io.pyahu.fixture.orders..";
+    private static final String OWN = VERTICAL + "..";
 
-    private static final String CONTRACTS = "io.pyahu.fixture.api..";
+    private static final String CONTRACTS = GROUP + ".api..";
 
-    private static final String LIBRARIES = "io.pyahu.fixture.lib..";
+    private static final String LIBRARIES = GROUP + ".lib..";
 
     /** Another vertical is reached only through its contract, never its code (monorepo guide, step 3). */
     @ArchTest

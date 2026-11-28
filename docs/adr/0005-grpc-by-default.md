@@ -25,9 +25,10 @@ to: the server calls the services and keeps the tokens, the backend for frontend
 - **A gRPC contract is a contract project** with its `.proto` files in `src/main/proto` and a `buf.yaml`: Buf's
   default lint, the `FILE` breaking check, both run in CI with `buf format`. The jar carries the files and the
   generated stubs.
-- **The service gets what the gRPC guide asks for**: one interceptor with a rule per method that keeps the health
-  service open, named liveness and readiness checks, reflection off, connections that move between pods and a
-  headless Service. The fixture's tests prove the rules, the error details and the deadline.
+- **The service gets what the gRPC guide asks for**: with OIDC, one interceptor with a rule per method that keeps
+  the health service open and denies the rest; named liveness and readiness checks, reflection off, connections
+  that move between pods and a headless Service. The fixture's tests prove the rules, the error details and the
+  deadline.
 - **The new pins are a new baseline**, v0.1-b4: the protobuf Gradle plugin, and Spring gRPC, gRPC Java and Protocol
   Buffers at the versions Spring Boot 4.2.0 manages.
 - **A project with one service stays REST** until the generator page offers the choice; then gRPC becomes its
@@ -37,7 +38,7 @@ to: the server calls the services and keeps the tokens, the backend for frontend
 
 - The fixture has a vertical with gRPC only and one with both; the Start workflow builds a monorepo with a REST
   vertical, a vertical with both and a gRPC vertical without login.
-- The quality report's package gate no longer requires an OpenAPI validation, which a Protobuf contract does not
-  have.
+- The quality report's package gate requires the OpenAPI validation only where there is an OpenAPI contract; a
+  Protobuf contract has none.
 - Calls between verticals over gRPC need the token decision of ADR 0004 before the fixture shows one.
 - The recommended path in Start here still describes a REST service until the single-service option changes.

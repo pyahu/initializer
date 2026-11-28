@@ -1,5 +1,6 @@
 package io.pyahu.fixture.billing.config;
 
+import io.pyahu.fixture.api.billing.v1.PingServiceGrpc;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,15 +18,14 @@ import org.springframework.grpc.server.security.GrpcSecurity;
 @ConditionalOnBooleanProperty(name = "spring.grpc.server.enabled", matchIfMissing = true)
 public class GrpcSecurityConfig {
 
-    /** The sample's method, as the full service name, a slash and the method. */
-    private static final String PING = "io.pyahu.fixture.billing.v1.PingService/Ping";
-
     @Bean
     @GlobalServerInterceptor
     AuthenticationProcessInterceptor grpcAuthorization(GrpcSecurity grpc) throws Exception {
         return grpc.authorizeRequests(requests -> {
                     // Any valid token may ping. Check a scope or a role on real methods.
-                    requests.methods(PING).authenticated();
+                    // The generated stub knows the full method name, so a renamed method cannot slip past the rule.
+                    requests.methods(PingServiceGrpc.getPingMethod().getFullMethodName())
+                            .authenticated();
                     requests.methods("grpc.*/*").permitAll();
                     requests.allRequests().denyAll();
                 })

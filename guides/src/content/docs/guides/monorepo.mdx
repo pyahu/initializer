@@ -664,7 +664,7 @@ stops before any task runs and names both projects.
 The convention plugins stop a dependency across services (step 3); each service's `ArchitectureTest` stops the
 code that would cross one anyway.
 
-<Recipe id="mono-archunit-rule" path="fixtures/monorepo/verticals/billing/service/src/test/java/io/pyahu/fixture/billing/ArchitectureTest.java" start="private static final String PLATFORM" end=".dependOnClassesThat(" lang="java" />
+<Recipe id="mono-archunit-rule" path="fixtures/monorepo/verticals/billing/service/src/test/java/io/pyahu/fixture/billing/ArchitectureTest.java" start="private static final String VERTICAL" end=".dependOnClassesThat(" lang="java" />
 
 **Check it:** in billing, use a class of the orders package and run `./gradlew :billing:test`. `ArchitectureTest`
 fails and names the class.

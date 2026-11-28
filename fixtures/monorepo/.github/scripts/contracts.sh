@@ -6,7 +6,8 @@
 # the last of three pull requests that removes something, passes with the breaking-change label on its pull request
 # (ALLOW_BREAKING=true) or, on main, with a "Breaking-Change: <reason>" trailer in the commit message.
 set -euo pipefail
-base=${1:?usage: contracts.sh <base commit>}
+# Without a base commit it runs buf lint and buf format only.
+base=${1:-}
 : "${OASDIFF_IMAGE:?}" "${BUF_IMAGE:?}"
 work=$(mktemp -d)
 tmp=$work
@@ -18,6 +19,10 @@ for module in $( (ls -d verticals/*/api/buf.yaml 2> /dev/null || true) | xargs -
   buf lint "$module"
   buf format -d --exit-code "$module"
 done
+if [ -z "$base" ]; then
+  echo "No base commit: nothing to compare with."
+  exit 0
+fi
 # The repository may hold the platform in a subfolder; contracts are compared at the same path.
 prefix=$(git rev-parse --show-prefix)
 if ! git cat-file -e "$base:${prefix}verticals" 2> /dev/null; then

@@ -122,7 +122,8 @@ final class Gates {
                     "Contract, jar and SBOM",
                     "The contract is valid, the jar builds and the SBOM lists what ships.",
                     List.of(":openApiValidate", ":bootJar", ":cyclonedxBom"),
-                    // A contract in .proto files has no validation task: protoc checks it when it compiles.
+                    // Report.required adds openApiValidate where there is an OpenAPI contract; a contract in
+                    // .proto files has no validation task, protoc checks it when it compiles.
                     List.of(":bootJar", ":cyclonedxBom"),
                     "Build quality, step 7",
                     GUIDES + "build-quality/#bld-sbom",

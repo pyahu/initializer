@@ -126,15 +126,20 @@ class ArchitectureTest {
 [[/vertical]]
 [[#vertical]]
 
+    /** This vertical's package, the group followed by its name: the build sets both (monorepo guide, step 3). */
+    private static final String VERTICAL = Application.class.getPackageName();
+
+    private static final String GROUP = VERTICAL.substring(0, VERTICAL.lastIndexOf('.'));
+
     /** The platform's packages: its verticals, the contracts they offer and its libraries. */
-    private static final String PLATFORM = "[[groupPackage]]..";
+    private static final String PLATFORM = GROUP + "..";
 
     /** What this vertical's code may use of the platform: itself, every contract and the libraries. */
-    private static final String OWN = "[[packageName]]..";
+    private static final String OWN = VERTICAL + "..";
 
-    private static final String CONTRACTS = "[[contractPackageRoot]]..";
+    private static final String CONTRACTS = GROUP + ".api..";
 
-    private static final String LIBRARIES = "[[groupPackage]].lib..";
+    private static final String LIBRARIES = GROUP + ".lib..";
 
     /** Another vertical is reached only through its contract, never its code (monorepo guide, step 3). */
     @ArchTest

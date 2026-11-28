@@ -49,6 +49,11 @@ spec:
     - ports:
         - port: 4318
           protocol: TCP
+    # gRPC calls to the platform's other verticals, on their headless Services (gRPC services guide, step 9).
+    # Narrow the peer to the verticals this one calls.
+    - ports:
+        - port: 9090
+          protocol: TCP
     # The identity provider's signing keys, over HTTPS (security guide, step 1).
     - ports:
         - port: 443

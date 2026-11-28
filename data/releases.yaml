@@ -60,15 +60,17 @@ releases:
       - >-
         Each vertical of a monorepo serves gRPC by default (`verticals=name:architecture:database:api`, api `grpc`,
         `rest` or `grpc+rest`); on start.pyahu.io each vertical has a gRPC and a REST box, gRPC ticked. A gRPC vertical gets its contract in `api/src/main/proto` with a `buf.yaml`, a gRPC
-        adapter for the sample, the rules of `GrpcSecurityConfig` that keep the health service open and deny every
-        other call without a token, named liveness and readiness checks, reflection off, `keepalive.connection.max-age`,
-        port 9090 in its Deployment, Service and NetworkPolicy, and a headless Service for clients. CI runs `buf lint`,
+        adapter for the sample and, with OIDC, the rules of `GrpcSecurityConfig` that keep the health service open
+        and deny every other call without a token. It also gets named liveness and readiness checks, reflection off, `keepalive.connection.max-age`,
+        port 9090 in its Deployment, Service and NetworkPolicy (in, and out to the other verticals), and a headless
+        Service for clients. CI runs `buf lint`,
         `buf format` and `buf breaking` on every Protobuf contract, and the smoke test calls the gRPC API with grpcurl.
         Tests that start the application use the in-process transport, and the migration Job turns the gRPC server
         off so it ends.
       - >-
-        The quality report's package gate no longer requires `openApiValidate`, so a service whose contract is in
-        `.proto` files passes it; it still fails when the OpenAPI contract is invalid.
+        The quality report's package gate requires `openApiValidate` only where there is an OpenAPI contract, so a
+        service whose contract is in `.proto` files passes it. CI runs `buf lint` and `buf format` also on a first
+        push, when there is no base to compare with.
       - >-
         A monorepo option on start.pyahu.io and in the API (`layout=monorepo`, `verticals=name:architecture:database,...`),
         proven by fixtures/monorepo, which is what the generator produces for its options. Each vertical is a folder,

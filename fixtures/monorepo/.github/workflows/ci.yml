@@ -90,7 +90,8 @@ jobs:
           ALLOW_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-change') }}
         run: |
           if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
-            echo "No base commit: nothing to compare with."
+            # No base commit, such as the first push: lint and format only.
+            bash .github/scripts/contracts.sh
             exit 0
           fi
           git fetch --no-tags --depth=1 origin "$BASE"
