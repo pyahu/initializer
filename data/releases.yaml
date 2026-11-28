@@ -59,7 +59,7 @@ releases:
         one service, which serves REST, does not.
       - >-
         Each vertical of a monorepo serves gRPC by default (`verticals=name:architecture:database:api`, api `grpc`,
-        `rest` or `grpc+rest`). A gRPC vertical gets its contract in `api/src/main/proto` with a `buf.yaml`, a gRPC
+        `rest` or `grpc+rest`); on start.pyahu.io each vertical has a gRPC and a REST box, gRPC ticked. A gRPC vertical gets its contract in `api/src/main/proto` with a `buf.yaml`, a gRPC
         adapter for the sample, the rules of `GrpcSecurityConfig` that keep the health service open and deny every
         other call without a token, named liveness and readiness checks, reflection off, `keepalive.connection.max-age`,
         port 9090 in its Deployment, Service and NetworkPolicy, and a headless Service for clients. CI runs `buf lint`,

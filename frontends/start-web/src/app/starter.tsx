@@ -27,23 +27,33 @@ const LABELS: Record<string, string> = {
 // The form the vertical rows belong to, which does not exist: their values reach the request through the hidden list.
 const EDITOR = 'vertical-editor';
 
-// A monorepo to start from: two verticals in different styles, one with a database.
-const FIRST_VERTICALS = 'orders:hexagonal:postgres,billing:ddd-layered:none';
+// A monorepo to start from: two verticals in different styles, one with a database, one also serving REST.
+const FIRST_VERTICALS = 'orders:hexagonal:postgres:grpc+rest,billing:ddd-layered:none:grpc';
 
-type VerticalRow = { name: string; architecture: string; database: string };
+// What a vertical serves: gRPC by default, REST beside it for callers outside the platform (gRPC services guide,
+// step 1). A vertical serves at least one.
+const APIS = [
+  { id: 'grpc', title: 'gRPC' },
+  { id: 'rest', title: 'REST' },
+];
+
+type VerticalRow = { name: string; architecture: string; database: string; api: string[] };
 
 function parseVerticals(list: string): VerticalRow[] {
   return list
     .split(',')
     .filter((entry) => entry.length > 0)
     .map((entry) => {
-      const [name = '', architecture = 'hexagonal', database = 'none'] = entry.split(':');
-      return { name, architecture, database };
+      const [name = '', architecture = 'hexagonal', database = 'none', api = 'grpc'] = entry.split(':');
+      // A query string turns an unescaped + into a space.
+      return { name, architecture, database, api: api.split(/[+ ]/).filter((a) => a.length > 0) };
     });
 }
 
 function joinVerticals(rows: VerticalRow[]) {
-  return rows.map((r) => `${r.name}:${r.architecture}:${r.database}`).join(',');
+  return rows
+    .map((r) => `${r.name}:${r.architecture}:${r.database}:${APIS.filter((a) => r.api.includes(a.id)).map((a) => a.id).join('+')}`)
+    .join(',');
 }
 
 // Name and group shape every path; package and description are rarely changed, so they wait under More.
@@ -326,6 +336,26 @@ export function Starter({
                     ))}
                   </div>
                 ))}
+                <div className="segments" role="group" aria-label="APIs it serves">
+                  {APIS.map((api) => (
+                    <label key={api.id} className="segment">
+                      <input
+                        type="checkbox"
+                        form={EDITOR}
+                        name={`vertical-${index}-api`}
+                        value={api.id}
+                        checked={row.api.includes(api.id)}
+                        disabled={row.api.length === 1 && row.api.includes(api.id)}
+                        onChange={(e) =>
+                          changeVertical(index, {
+                            api: e.target.checked ? [...row.api, api.id] : row.api.filter((a) => a !== api.id),
+                          })
+                        }
+                      />
+                      <span>{api.title}</span>
+                    </label>
+                  ))}
+                </div>
                 <button
                   type="button"
                   className="icon-button"
@@ -340,7 +370,10 @@ export function Starter({
               type="button"
               className="button quiet"
               onClick={() =>
-                change('verticals', joinVerticals([...rows, { name: `vertical${rows.length + 1}`, architecture: 'hexagonal', database: 'none' }]))
+                change(
+                  'verticals',
+                  joinVerticals([...rows, { name: `vertical${rows.length + 1}`, architecture: 'hexagonal', database: 'none', api: ['grpc'] }]),
+                )
               }
             >
               Add a vertical

@@ -88,18 +88,28 @@ test('a monorepo replaces the options of one service with a list of verticals', 
   await expect(page.getByRole('group', { name: 'Vertical 2' })).toBeVisible();
   await expect(page.getByRole('treeitem', { name: 'build-logic' })).toBeVisible();
   await page.getByRole('button', { name: 'Add a vertical' }).click();
-  await expect(page.getByRole('group', { name: 'Vertical 3' })).toBeVisible();
+  const third = page.getByRole('group', { name: 'Vertical 3' });
+  await expect(third).toBeVisible();
   await expect(page).toHaveURL(/layout=monorepo/);
+  // A new vertical serves gRPC, and keeps at least one API.
+  await expect(third.getByRole('checkbox', { name: 'gRPC' })).toBeChecked();
+  await expect(third.getByRole('checkbox', { name: 'gRPC' })).toBeDisabled();
+  await third.getByRole('checkbox', { name: 'REST' }).check();
+  await expect(page).toHaveURL(/vertical3%3Ahexagonal%3Anone%3Agrpc%2Brest|vertical3:hexagonal:none:grpc\+rest|vertical3%3Ahexagonal%3Anone%3Agrpc\+rest/);
 });
 
 test('a terminal gets a monorepo with its verticals', async ({ request }) => {
   const response = await request.post('/starter.zip', {
-    form: { layout: 'monorepo', name: 'shop', verticals: 'orders:hexagonal:postgres,billing:ddd-layered:none' },
+    form: { layout: 'monorepo', name: 'shop', verticals: 'orders:hexagonal:postgres:grpc+rest,billing:ddd-layered:none' },
   });
   expect(response.status()).toBe(200);
   const zip = await response.body();
   expect(zip.includes(Buffer.from('shop/verticals/orders/service/build.gradle.kts'))).toBe(true);
   expect(zip.includes(Buffer.from('shop/build-logic/src/main/kotlin/platform.service.gradle.kts'))).toBe(true);
+  // gRPC by default; REST only where it is asked for.
+  expect(zip.includes(Buffer.from('shop/verticals/billing/api/buf.yaml'))).toBe(true);
+  expect(zip.includes(Buffer.from('shop/verticals/orders/api/src/main/openapi/orders.yaml'))).toBe(true);
+  expect(zip.includes(Buffer.from('shop/verticals/billing/api/src/main/openapi/billing.yaml'))).toBe(false);
 });
 
 test.describe('without JavaScript', () => {
