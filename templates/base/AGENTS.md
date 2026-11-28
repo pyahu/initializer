@@ -10,7 +10,13 @@ changing it.
 
 | Path | What |
 | ---- | ---- |
+[[#grpc]]
+| `src/main/proto/` | The gRPC contract. Change it first: the build generates the classes the gRPC services extend. |
+| `buf.yaml` | The contract's lint and breaking-change rules. |
+[[/grpc]]
+[[#rest]]
 | `src/main/openapi/api.yaml` | The REST contract. Change it first: the build generates the interfaces the controllers implement. |
+[[/rest]]
 [[layout]]
 | `src/main/resources/application.yaml` | Every setting, with local defaults the Deployment overrides. |
 [[#postgres]]
@@ -34,8 +40,15 @@ or leave code out of one to get to green.
   to the JDK and JSpecify. `ModulithTest` keeps one capability to the public API of another.
 - **Nothing is nullable unless it says so.** Every package is `@NullMarked`; NullAway and Error Prone run at
   compile time.
-- **The contract and the code agree.** Controllers implement the interfaces generated from `api.yaml`[[#nextjs]],
-  and the frontend's `src/api/schema.d.ts` is generated from the same file[[/nextjs]].
+[[#grpc]]
+- **The gRPC contract and the code agree.** gRPC services extend the classes generated from `src/main/proto`[[#nextjs]],
+  and the frontend's `src/gen` is generated from the same files[[/nextjs]]. CI runs `buf lint`, `buf format` and
+  `buf breaking` against the commit a change starts from.
+[[/grpc]]
+[[#rest]]
+- **The contract and the code agree.** Controllers implement the interfaces generated from `api.yaml`[[^grpc]][[#nextjs]],
+  and the frontend's `src/api/schema.d.ts` is generated from the same file[[/nextjs]][[/grpc]].
+[[/rest]]
 - **Formatting is Spotless.** Run `./gradlew spotlessApply` before you finish.
 - **A method stays simple enough to change.** PMD fails the build on a method too complex to follow, a class that
   does too much, an empty `catch` and unused private code.
@@ -77,8 +90,14 @@ open build/reports/pyahu/quality.html   # the quality report of the last build
 
 cd frontends/web
 npm ci
+[[^grpc]]
 npm run api                # regenerate src/api/schema.d.ts after a change to api.yaml
 npm run api:check          # fail when schema.d.ts is out of date
+[[/grpc]]
+[[#grpc]]
+npm run proto              # regenerate src/gen after a change to a .proto file
+npm run proto:check        # fail when src/gen is out of date
+[[/grpc]]
 npm run build
 [[/nextjs]]
 ```
@@ -90,7 +109,13 @@ Open the guide for what you are about to change and read the step that answers y
 | Changing | Read |
 | -------- | ---- |
 | Layers, packages, a new capability | [Architecture]([[architectureGuide]]) |
+[[#grpc]]
+| A gRPC service or method | [gRPC services](https://initializer.pyahu.io/guides/grpc/) |
+| A `.proto` file | [Protobuf contracts](https://initializer.pyahu.io/guides/protobuf-contracts/) |
+[[/grpc]]
+[[#rest]]
 | An endpoint or `api.yaml` | [REST APIs](https://initializer.pyahu.io/guides/rest-apis/) |
+[[/rest]]
 | Tests, coverage, mutation testing | [Testing](https://initializer.pyahu.io/guides/testing/) |
 [[#postgres]]
 | Tables, changesets, queries | [The database](https://initializer.pyahu.io/guides/database/) |
@@ -103,6 +128,9 @@ Open the guide for what you are about to change and read the step that answers y
 | Logs, metrics, traces | [Observability](https://initializer.pyahu.io/guides/observability/) |
 [[#nextjs]]
 | The frontend | [Next.js](https://initializer.pyahu.io/guides/nextjs/) |
+[[#grpc]]
+| The frontend's calls to the service | [gRPC behind a Next.js frontend](https://initializer.pyahu.io/guides/grpc-frontend/) |
+[[/grpc]]
 [[/nextjs]]
 | `Dockerfile` | [The container image](https://initializer.pyahu.io/guides/container-image/) |
 | `deploy/` | [Deploying to Kubernetes](https://initializer.pyahu.io/guides/kubernetes-deployment/) |

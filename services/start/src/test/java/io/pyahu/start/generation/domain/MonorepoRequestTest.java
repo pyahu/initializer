@@ -62,6 +62,16 @@ class MonorepoRequestTest {
     }
 
     @Test
+    void theApiOfOneServiceIsSetPerVertical() {
+        assertThatThrownBy(() -> MonorepoRequest.of(Map.of("layout", "monorepo", "verticals", "orders", "api", "rest")))
+                .isInstanceOfSatisfying(
+                        InvalidProjectRequest.class,
+                        e -> assertThat(e.errors())
+                                .extracting(FieldError::field)
+                                .containsExactly("api"));
+    }
+
+    @Test
     void twoNamesWithOnePackageAreRefused() {
         assertThat(errorsOf("order-history,orderhistory")).contains("orderhistory: listed twice, or the same package");
     }

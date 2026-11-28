@@ -12,14 +12,29 @@ name the guide and step behind each choice. The guides ask for more than a start
 ```sh
 ./gradlew bootRun                # starts the containers of compose.yml, then the service
 [[^oidc]]
+[[#rest]]
 curl localhost:8080/ping         # {"message":"pong"[[#postgres]],"count":1[[/postgres]]}
+[[/rest]]
+[[#grpc]]
+grpcurl -plaintext localhost:9090 [[packageName]].v1.PingService/Ping   # {"message": "pong"[[#postgres]], "count": "1"[[/postgres]]}
+[[/grpc]]
 [[/oidc]]
 [[#oidc]]
 token=$(curl -s localhost:8090/default/token -d grant_type=client_credentials \
   -d client_id=cli -d client_secret=local -d scope=[[name]] | tr -d '\n' | sed -E 's/.*"access_token" *: *"([^"]+)".*/\1/')
+[[#rest]]
 curl -H "Authorization: Bearer $token" localhost:8080/ping   # {"message":"pong"[[#postgres]],"count":1[[/postgres]]}
+[[/rest]]
+[[#grpc]]
+grpcurl -plaintext -H "authorization: Bearer $token" localhost:9090 [[packageName]].v1.PingService/Ping
+[[/grpc]]
 [[/oidc]]
 ```
+[[#grpc]]
+
+The service answers gRPC on port 9090. On the laptop it has reflection on, so `grpcurl -plaintext localhost:9090 list`
+shows the services; in every other environment reflection is off (gRPC services guide, step 8).
+[[/grpc]]
 
 Traces, metrics and logs land in Grafana on http://localhost:3000 (admin/admin).
 [[#postgres]]
@@ -43,8 +58,9 @@ npm run dev
 ```
 
 It renders on its server and calls the service there[[#oidc]]; *Sign in* goes to the mock identity provider, which
-signs in any user name[[/oidc]]. After a change to the contract, `npm run api` regenerates `src/api/schema.d.ts`
-(Next.js guide).
+signs in any user name[[/oidc]]. [[^grpc]]After a change to the contract, `npm run api` regenerates `src/api/schema.d.ts`
+(Next.js guide).[[/grpc]][[#grpc]]It calls the service over gRPC; after a change to a `.proto` file, `npm run proto`
+regenerates `src/gen` (gRPC behind a Next.js frontend guide).[[/grpc]]
 [[/nextjs]]
 
 ## Build it
@@ -83,7 +99,13 @@ actions, give both the same key as described in the
 
 | Path | What |
 | ---- | ---- |
+[[#grpc]]
+| `src/main/proto/` | The gRPC contract. The build generates the classes the gRPC services extend. |
+| `buf.yaml` | The contract's lint and breaking-change rules, which CI runs. |
+[[/grpc]]
+[[#rest]]
 | `src/main/openapi/api.yaml` | The REST contract. The build generates the interfaces the controllers implement. |
+[[/rest]]
 [[layout]]
 | `src/main/resources/application.yaml` | Every setting, with local defaults the Deployment overrides. |
 [[#postgres]]

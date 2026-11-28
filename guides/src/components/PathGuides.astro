@@ -3,7 +3,8 @@
 import data from "../generated/guides.json";
 const steps: [string, string][] = [
   ["architecture", "Where the domain, the use cases and the adapters go."],
-  ["rest-apis", "The contract first, then the controllers that implement it."],
+  ["protobuf-contracts", "The contract first, in .proto files that CI checks for breaking changes."],
+  ["grpc", "The gRPC server: deadlines, error details, health, tokens and connections that move."],
   ["database", "Pool budget, timeouts, who may change the schema and when migrations run."],
   ["security", "Which tokens the service accepts and how they become permissions."],
   ["configuration", "Settings and secrets per environment, validated on start."],

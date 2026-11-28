@@ -4,7 +4,7 @@
 
 A production Next.js frontend in the same repository as the Spring Boot service, with its own image and Deployment.
 
-On the web: https://initializer.pyahu.io/guides/nextjs/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/nextjs/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
 
 **Draft:** no step of this guide is tested here yet.
 
@@ -102,6 +102,8 @@ compiling instead of failing at run time. `openapi-typescript` turns OpenAPI 3.0
 
 - Public, cacheable reads that many sites use: a browser call to a public API can be fine, without a token.
 - You may prefer another generator, such as Hey API. Keep the rule: types come from the contract.
+- The service serves gRPC, as a project from start.pyahu.io does by default: the frontend calls it over gRPC with
+  types generated from its `.proto` files ([gRPC behind a Next.js frontend, step 2](https://initializer.pyahu.io/guides/grpc-frontend/#gweb-codegen)).
 - The service speaks gRPC: generate the client from its `.proto` files and call it over gRPC from the server with
   Connect's Node.js client, as [gRPC behind a Next.js frontend](grpc-frontend.md) shows.
 
@@ -346,12 +348,12 @@ generated with the Next.js option has every file listed here.
 ### Generated configuration
 
 - **NEXT-01** Data fetching and service calls live in server components; modules that hold secrets or call the service start with import 'server-only'. (step 1; when frontend: nextjs)
-- **NEXT-02** The TypeScript client types are generated from the service's OpenAPI document and CI fails when the generated file is out of date. (step 2; when frontend: nextjs)
+- **NEXT-02** The TypeScript client types are generated from the service's OpenAPI document and CI fails when the generated file is out of date. (step 2; when api: rest; frontend: nextjs)
 - **NEXT-04** Login runs the OIDC code flow on the server with a maintained library; the session is an httpOnly, secure, sameSite cookie and the access token never reaches the browser. (step 3; when auth: true; frontend: nextjs)
 - **NEXT-06** One image is promoted across environments; no environment specific value uses the NEXT_PUBLIC_ prefix. (step 4; when frontend: nextjs)
 - **NEXT-09** The image is built with output: 'standalone', copies only .next/standalone, .next/static and public, runs as the node user and starts with CMD ["node", "server.js"]. (step 6; when frontend: nextjs)
 - **NEXT-11** next.config.js sets nosniff, a referrer policy, frame denial and HSTS on every path, poweredByHeader is false and a Content Security Policy is in place. (step 7; when frontend: nextjs)
-- **NEXT-12** instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service. (step 8; when frontend: nextjs)
+- **NEXT-12** instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service. (step 8; when api: rest; frontend: nextjs)
 
 ### Verified behaviour
 

@@ -2899,6 +2899,9 @@
               "type": "generated-config",
               "text": "The TypeScript client types are generated from the service's OpenAPI document and CI fails when the generated file is out of date.",
               "appliesWhen": {
+                "api": [
+                  "rest"
+                ],
                 "frontend": [
                   "nextjs"
                 ]
@@ -3025,6 +3028,9 @@
               "type": "generated-config",
               "text": "instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service.",
               "appliesWhen": {
+                "api": [
+                  "rest"
+                ],
                 "frontend": [
                   "nextjs"
                 ]

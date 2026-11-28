@@ -1,16 +1,18 @@
 ---
 title: Start here
-description: The recommended path from an empty repository to one Spring Boot service in production, with REST, PostgreSQL, tokens, telemetry and Kubernetes.
+description: The recommended path from an empty repository to one Spring Boot service in production, with gRPC, PostgreSQL, tokens, telemetry and Kubernetes.
 tableOfContents: { maxHeadingLevel: 2 }
 ---
 import PathGuides from '../../components/PathGuides.astro';
 
-You have one service to take to production. This page is the shortest way through the guides: one project, ten
-guides in the order you will need them and a way to tell us where it went wrong. It is the path we test most.
+You have one service to take to production. This page is the shortest way through the guides: one project, eleven
+guides in the order you will need them and a way to tell us where it went wrong. The generator's CI builds, scans
+and starts this project on every change.
 
-The path is a hexagonal Spring Boot service with a REST contract, PostgreSQL, tokens from your identity provider,
-OpenTelemetry and Kubernetes. If your service needs Kafka, gRPC or a frontend, take this path first; the other
-guides build on it.
+The path is a hexagonal Spring Boot service with a gRPC contract, PostgreSQL, tokens from your identity provider,
+OpenTelemetry and Kubernetes. gRPC is for what your own services and frontends call; if callers outside your platform
+need the service too, tick REST as well and read [REST APIs](/guides/rest-apis/). If your service needs Kafka or a
+frontend, take this path first; the other guides build on it.
 
 ## 1. Generate the project
 

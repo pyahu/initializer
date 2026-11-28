@@ -1,5 +1,5 @@
 // The options of one service; in a monorepo each vertical picks its own (monorepo guide, ADR 0004).
-const SINGLE_ONLY = ['package', 'architecture', 'database', 'frontend'];
+const SINGLE_ONLY = ['package', 'architecture', 'database', 'frontend', 'api'];
 
 // What the service is asked for, from the form's values: a monorepo leaves out the options of one service, one
 // service leaves out the verticals.

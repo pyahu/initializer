@@ -4,7 +4,7 @@
 
 A fast local loop for a Spring Boot 4.2 service, with the real database and telemetry running next to it.
 
-On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
 
 A new developer clones the service and asks how to run it. The answer is a wiki page from last year: install
 PostgreSQL by hand, copy a properties file from a colleague and do not worry about the failing tests. Two days

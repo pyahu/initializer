@@ -19,6 +19,17 @@ class ProjectRequestTest {
     }
 
     @Test
+    void servesGrpcByDefaultAndRestWhenAsked() {
+        assertThat(ProjectRequest.of(Map.of()).api()).containsExactly(Api.GRPC);
+        assertThat(ProjectRequest.of(Map.of("api", "rest")).api()).containsExactly(Api.REST);
+        // A form or a query string turns an unescaped + into a space.
+        assertThat(ProjectRequest.of(Map.of("api", "grpc rest")).api()).containsExactlyInAnyOrder(Api.GRPC, Api.REST);
+        InvalidProjectRequest e =
+                catchThrowableOfType(InvalidProjectRequest.class, () -> ProjectRequest.of(Map.of("api", "soap")));
+        assertThat(e.errors()).extracting(FieldError::field).containsExactly("api");
+    }
+
+    @Test
     void blankCountsAsAbsentAndThePackageDropsHyphens() {
         ProjectRequest r = ProjectRequest.of(Map.of(
                 "name",

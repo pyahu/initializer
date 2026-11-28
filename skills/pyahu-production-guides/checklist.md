@@ -376,7 +376,7 @@ explains why it matters. Items with a "when" apply only to services that use tha
 ### [Next.js next to the service](guides/nextjs.md)
 
 - [ ] **NEXT-01** Data fetching and service calls live in server components; modules that hold secrets or call the service start with import 'server-only'. (step 1; when frontend: nextjs)
-- [ ] **NEXT-02** The TypeScript client types are generated from the service's OpenAPI document and CI fails when the generated file is out of date. (step 2; when frontend: nextjs)
+- [ ] **NEXT-02** The TypeScript client types are generated from the service's OpenAPI document and CI fails when the generated file is out of date. (step 2; when api: rest; frontend: nextjs)
 - [ ] **NEXT-03** The browser never calls the service directly; the Next.js server calls it by its cluster name. (step 2; when frontend: nextjs)
 - [ ] **NEXT-04** Login runs the OIDC code flow on the server with a maintained library; the session is an httpOnly, secure, sameSite cookie and the access token never reaches the browser. (step 3; when auth: true; frontend: nextjs)
 - [ ] **NEXT-05** Every Server Action and every data access function checks the user itself, not only proxy.ts. (step 3; when auth: true; frontend: nextjs)
@@ -386,7 +386,7 @@ explains why it matters. Items with a "when" apply only to services that use tha
 - [ ] **NEXT-09** The image is built with output: 'standalone', copies only .next/standalone, .next/static and public, runs as the node user and starts with CMD ["node", "server.js"]. (step 6; when frontend: nextjs)
 - [ ] **NEXT-10** Probes point at a route handler that returns 200 and the grace period covers the slowest request; each frontend release embeds a unique deploymentId, and apps with Server Actions coordinate their build-time encryption key. (step 6; when frontend: nextjs)
 - [ ] **NEXT-11** next.config.js sets nosniff, a referrer policy, frame denial and HSTS on every path, poweredByHeader is false and a Content Security Policy is in place. (step 7; when frontend: nextjs)
-- [ ] **NEXT-12** instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service. (step 8; when frontend: nextjs)
+- [ ] **NEXT-12** instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service. (step 8; when api: rest; frontend: nextjs)
 
 ### [gRPC behind a Next.js frontend](guides/grpc-frontend.md)
 

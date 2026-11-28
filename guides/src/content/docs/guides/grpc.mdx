@@ -152,21 +152,29 @@ and Protocol Buffers 4.36.2.
 By default the gRPC server runs on its own Netty server, on port 9090, separate from Tomcat on 8080. So one service
 can serve gRPC, Actuator and, if you add it, REST, side by side.
 
-When the Protobuf plugin is applied, Boot's Gradle plugin sets the `protoc` compiler to the version that matches
-Protocol Buffers on the classpath. Once you declare the `grpc` code generator, it sets that one too and adds it to
-every generation task.
+When the Protobuf plugin is applied, Boot's Gradle plugin tries to set the `protoc` compiler and the `grpc` code
+generator to the versions that match the libraries on the classpath, and adds the generator to every generation
+task. With Boot 4.2.0 and protobuf Gradle plugin 0.10.1, the projects start.pyahu.io generates got no `protoc` version
+that way (`Could not find com.google.protobuf:protoc:.`), so they name both versions themselves.
 
 ### Do this
 
 1. Add `spring-boot-starter-grpc-server` to serve and `spring-boot-starter-grpc-client` to call other services.
    For tests, add `spring-boot-starter-grpc-server-test` and `spring-boot-starter-grpc-client-test`.
-2. Apply the `com.google.protobuf` Gradle plugin and declare the `grpc` generator. Boot fills in both versions:
+2. Apply the `com.google.protobuf` Gradle plugin, then name `protoc` and the `grpc` generator at the versions Boot
+   manages, Protocol Buffers 4.36.2 and gRPC Java 1.84.1, kept in the version catalog:
 
    ```kotlin
    protobuf {
-       plugins { create("grpc") }
+       protoc { artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}" }
+       plugins {
+           create("grpc") { artifact = "io.grpc:protoc-gen-grpc-java:${libs.versions.grpc.get()}" }
+       }
    }
    ```
+
+   Do not add the generator to the generation tasks as well: Boot already does, and a second one fails the build
+   (`Cannot add a PluginOptions with name 'grpc'`).
 
 3. Extend the generated base class. `@GrpcService` is optional and lets you add interceptors to one service:
 
@@ -191,8 +199,8 @@ every generation task.
 
 - You must serve gRPC through Tomcat on one port: Boot can switch to the servlet transport, with HTTP/2 on and
   `grpc-servlet-jakarta` added. Keep the separate port unless something forces you.
-- You do not use Boot's Gradle plugin, such as in a contract library: set the `protoc` and `protoc-gen-grpc-java`
-  versions yourself ([Protobuf contracts, step 1](/guides/protobuf-contracts/#proto-home)).
+- You do not use Boot's Gradle plugin, such as in a contract library: set the same versions and also add the
+  generator to the generation tasks yourself ([Protobuf contracts, step 1](/guides/protobuf-contracts/#proto-home)).
 
 <a id="grpc-auth"></a>
 
@@ -518,7 +526,8 @@ channel. With mutual TLS, the server also checks the client's certificate.
 ## Put it all together
 
 This is where each step lands. The quoted code is from the monorepo fixture, whose verticals serve gRPC exactly as
-start.pyahu.io generates them; its tests prove steps 4, 5 and 6. The generator gives you the security rules, the
+start.pyahu.io generates them; its tests prove steps 4, 5 and 6. A generated project of one service has the same,
+with its contract in its own `src/main/proto`. The generator gives you the security rules, the
 server settings and the Kubernetes objects; the error handler, retries, streams and client channels are yours to add
 when your methods need them.
 
@@ -528,7 +537,8 @@ when your methods need them.
   the commit the change starts from as CI checks (step 2).
 - `spring-boot-starter-grpc-server` and, to call others, `spring-boot-starter-grpc-client`, plus their test
   starters (step 3).
-- The `com.google.protobuf` Gradle plugin with the `grpc` generator declared, which Boot configures (step 3).
+- The `com.google.protobuf` Gradle plugin with `protoc` and the `grpc` generator at the versions Boot manages, which
+  Boot adds to every generation task (step 3).
 
 **Check it:** remove a field from a message in a branch and open a pull request: `buf breaking` fails and names the
 field.

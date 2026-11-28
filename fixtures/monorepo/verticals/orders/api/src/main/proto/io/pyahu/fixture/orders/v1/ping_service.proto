@@ -6,10 +6,10 @@ option java_multiple_files = true;
 option java_outer_classname = "PingServiceProto";
 option java_package = "io.pyahu.fixture.api.orders.v1";
 
-// The sample service of the orders vertical: replace it with your first real one (Protobuf contracts guide).
+// The sample service of orders: replace it with your first real one (Protobuf contracts guide).
 service PingService {
   // Answers with pong.
-  // Errors: UNAUTHENTICATED (no valid token for the platform).
+  // Errors: UNAUTHENTICATED (no valid token).
   rpc Ping(PingRequest) returns (PingResponse);
 }
 

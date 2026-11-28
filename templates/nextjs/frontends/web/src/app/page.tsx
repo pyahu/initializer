@@ -4,7 +4,12 @@ import { headers } from 'next/headers';
 [[^oidc]]
 import { connection } from 'next/server';
 [[/oidc]]
+[[^grpc]]
 import { api } from '@/api/client';
+[[/grpc]]
+[[#grpc]]
+import { getPong } from '@/api/client';
+[[/grpc]]
 [[#oidc]]
 import { auth } from '@/auth';
 import { signIn } from './actions';
@@ -31,15 +36,25 @@ export default async function Home() {
     body: { useAccountCookie: true },
     headers: requestHeaders,
   });
+[[^grpc]]
   const { data } = await api(accessToken)
     .GET('/ping')
     .catch(() => ({ data: undefined }));
+[[/grpc]]
+[[#grpc]]
+  const data = await getPong(accessToken);
+[[/grpc]]
 [[/oidc]]
 [[^oidc]]
   await connection();
+[[^grpc]]
   const { data } = await api()
     .GET('/ping')
     .catch(() => ({ data: undefined }));
+[[/grpc]]
+[[#grpc]]
+  const data = await getPong();
+[[/grpc]]
 [[/oidc]]
   return (
     <main>
@@ -49,7 +64,12 @@ export default async function Home() {
 [[/oidc]]
       <p>The service says: {data ? data.message : 'nothing, it is unavailable'}</p>
 [[#postgres]]
+[[^grpc]]
       {data && <p>Pings counted in the database: {data.count}</p>}
+[[/grpc]]
+[[#grpc]]
+      {data && <p>Pings counted in the database: {data.count.toString()}</p>}
+[[/grpc]]
 [[/postgres]]
     </main>
   );

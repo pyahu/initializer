@@ -4,8 +4,8 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import [[apiPackage]].v1.PingRequest;
-import [[apiPackage]].v1.PingResponse;
+import [[grpcPackage]].PingRequest;
+import [[grpcPackage]].PingResponse;
 import [[packageName]].ping.application.port.in.Ping;
 import [[packageName]].ping.domain.Pong;
 import io.grpc.stub.StreamObserver;

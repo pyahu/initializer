@@ -38,6 +38,7 @@ paths:
         - $ref: "#/components/parameters/Database"
         - $ref: "#/components/parameters/Auth"
         - $ref: "#/components/parameters/Frontend"
+        - $ref: "#/components/parameters/Api"
         - $ref: "#/components/parameters/Layout"
         - $ref: "#/components/parameters/Verticals"
       responses:
@@ -151,6 +152,16 @@ components:
       schema:
         type: string
         maxLength: 20
+    Api:
+      name: api
+      in: query
+      required: false
+      description: >-
+        How the service is called: `grpc` (default), `rest` or `grpc+rest`. gRPC for the platform's own services and
+        frontends, REST for callers outside it. A monorepo sets it per vertical, in `verticals`.
+      schema:
+        type: string
+        maxLength: 9
     Layout:
       name: layout
       in: query
@@ -217,6 +228,9 @@ components:
         frontend:
           type: string
           maxLength: 20
+        api:
+          type: string
+          maxLength: 9
         layout:
           type: string
           maxLength: 20

@@ -1,8 +1,8 @@
 package [[packageName]].ping.adapter.in.grpc;
 
-import [[apiPackage]].v1.PingRequest;
-import [[apiPackage]].v1.PingResponse;
-import [[apiPackage]].v1.PingServiceGrpc;
+import [[grpcPackage]].PingRequest;
+import [[grpcPackage]].PingResponse;
+import [[grpcPackage]].PingServiceGrpc;
 import [[packageName]].ping.application.port.in.Ping;
 import [[packageName]].ping.domain.Pong;
 import io.grpc.stub.StreamObserver;

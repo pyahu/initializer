@@ -37,8 +37,10 @@ public final class ProjectRecipe {
     public ProjectDescription describe(ProjectRequest request, Baseline baseline) {
         ProjectDescription d = new ProjectDescription(request, baseline);
         String architecture = request.architecture().id();
-        files(d, BASE);
-        files(d, architecture);
+        boolean rest = request.rest();
+        // Without REST the service has no OpenAPI contract and the sample no controller.
+        files(d, BASE, "", file -> rest || !file.equals("src/main/openapi/api.yaml") ? file : null);
+        files(d, architecture, "", file -> rest || !restOnly(file) ? file : null);
         base(d);
         switch (request.architecture()) {
             case HEXAGONAL -> hexagonal(d);
@@ -53,10 +55,36 @@ public final class ProjectRecipe {
             files(d, "oidc");
             oidc(d);
         }
+        if (request.grpc()) {
+            // One project: the contract's .proto files and buf.yaml sit at its root, next to the code they generate.
+            files(d, "grpc", "", file -> file.startsWith("api/") ? file.substring("api/".length()) : file);
+            files(d, architecture + "-grpc");
+            if (request.auth() == Auth.OIDC) {
+                files(d, "oidc-grpc");
+            }
+            // Outside the application's packages, as in a monorepo, so every capability and the configuration may
+            // use the generated classes (Protobuf contracts guide, step 1).
+            d.add(new Value("grpcPackage", contractPackage(request.group(), request.name()) + ".v1"));
+            grpc(d);
+            protobuf(d);
+        }
         if (request.frontend() == Frontend.NEXTJS) {
             files(d, "nextjs");
-            // The package files differ by the login library; so does the lock file npm writes from them.
-            files(d, request.auth() == Auth.OIDC ? "nextjs-oidc" : "nextjs-plain");
+            // The frontend calls the service over gRPC when it serves gRPC (gRPC behind a Next.js frontend guide,
+            // step 1), otherwise over REST with types from the OpenAPI contract (Next.js guide, step 2).
+            files(d, request.grpc() ? "nextjs-grpc" : "nextjs-rest");
+            // The package files differ by the login library and the API; so does the lock file npm writes from them.
+            String login = "nextjs-" + (request.auth() == Auth.OIDC ? "oidc" : "plain");
+            if (request.grpc()) {
+                files(
+                        d,
+                        login,
+                        "",
+                        file -> file.endsWith("package.json") || file.endsWith("package-lock.json") ? null : file);
+                files(d, login + "-grpc");
+            } else {
+                files(d, login);
+            }
         }
         runtimeLauncher(d);
         checklist(d);
@@ -85,9 +113,8 @@ public final class ProjectRecipe {
         d.add(new Value("platform", platform.name()))
                 // The contract lives in the vertical's api project, outside its own packages (monorepo guide,
                 // step 4), so another vertical can use it and the vertical's module rules never see it.
-                .add(new Value(
-                        "apiPackage",
-                        platform.group() + ".api." + vertical.name().replace("-", "")))
+                .add(new Value("apiPackage", contractPackage(platform.group(), vertical.name())))
+                .add(new Value("grpcPackage", contractPackage(platform.group(), vertical.name()) + ".v1"))
                 .add(new Value("contractPackageRoot", platform.group() + ".api"))
                 .add(new Value("groupPackage", platform.group()))
                 .add(new Value("port", Integer.toString(vertical.port())))
@@ -144,6 +171,11 @@ public final class ProjectRecipe {
     /** The sample's REST controller and its test, which a vertical without REST leaves out. */
     private static boolean restOnly(String file) {
         return file.contains("/ping/adapter/in/web/") || file.contains("/ping/presentation/PingController");
+    }
+
+    /** The package of a contract's generated code, outside the packages of the service that offers it. */
+    private static String contractPackage(String group, String name) {
+        return group + ".api." + name.replace("-", "");
     }
 
     /** A file of a vertical's service, in {@code service/} next to the vertical's contract. */
@@ -258,8 +290,10 @@ public final class ProjectRecipe {
         library(d, "grpc-protobuf", "io.grpc:grpc-protobuf", null);
         library(d, "grpc-stub", "io.grpc:grpc-stub", null);
         // The Guava without the vulnerability of the one gRPC Java brings; build-logic constrains every project to it.
-        version(d, "guava", "guava");
-        library(d, "guava", "com.google.guava:guava", "guava");
+        if (!d.has(new CatalogVersion("guava", ""))) {
+            version(d, "guava", "guava");
+            library(d, "guava", "com.google.guava:guava", "guava");
+        }
         if (!d.has(new CatalogVersion("jmolecules", ""))) {
             // The service convention imports the jMolecules BOM for every vertical.
             version(d, "jmolecules", "jmolecules-bom");
@@ -345,14 +379,17 @@ public final class ProjectRecipe {
         version(d, "pitest-junit5", "pitest-junit5-plugin");
         version(d, "pitest-gradle-plugin", "pitest-gradle-plugin");
         version(d, "cyclonedx", "cyclonedx-gradle-plugin");
-        version(d, "openapi-generator", "openapi-generator-gradle-plugin");
 
         d.add(new CatalogPlugin("spring-boot", "org.springframework.boot", "spring-boot"))
                 .add(new CatalogPlugin("errorprone", "net.ltgt.errorprone", "errorprone-gradle-plugin"))
                 .add(new CatalogPlugin("spotless", "com.diffplug.spotless", "spotless"))
                 .add(new CatalogPlugin("pitest", "info.solidsoft.pitest", "pitest-gradle-plugin"))
-                .add(new CatalogPlugin("cyclonedx", "org.cyclonedx.bom", "cyclonedx"))
-                .add(new CatalogPlugin("openapi-generator", "org.openapi.generator", "openapi-generator"));
+                .add(new CatalogPlugin("cyclonedx", "org.cyclonedx.bom", "cyclonedx"));
+        if (r.rest()) {
+            // The build generates the controllers' interfaces from the OpenAPI contract (REST APIs guide, step 2).
+            version(d, "openapi-generator", "openapi-generator-gradle-plugin");
+            d.add(new CatalogPlugin("openapi-generator", "org.openapi.generator", "openapi-generator"));
+        }
 
         // Three BOMs through platform(), repeated for the configurations that need them (build quality guide,
         // step 3). The jMolecules BOM joins them in the hexagonal recipe.
@@ -510,7 +547,20 @@ public final class ProjectRecipe {
      * probes, reflection off and connections that move between pods.
      */
     private static void grpc(ProjectDescription d) {
-        d.add(new Value("protoFile", d.request().packagePath() + "/v1/ping_service.proto"));
+        ProjectRequest r = d.request();
+        String protoFile = r.packagePath() + "/v1/ping_service.proto";
+        d.add(new Value("protoFile", protoFile))
+                // The names protoc-gen-es gives the generated TypeScript (gRPC frontend guide, step 2).
+                .add(new Value("protoModule", protoFile.replace(".proto", "")))
+                .add(new Value(
+                        "protoSymbol", "file_" + protoFile.replace(".proto", "").replace('/', '_')))
+                .add(new Value(
+                        "protoDescriptor",
+                        SampleProto.descriptor(
+                                protoFile,
+                                r.packageName() + ".v1",
+                                d.value("grpcPackage"),
+                                r.database() == Database.POSTGRES)));
         implementation(
                 d, "spring-boot-starter-grpc-server", "org.springframework.boot:spring-boot-starter-grpc-server");
         test(
@@ -526,9 +576,23 @@ public final class ProjectRecipe {
         property(
                 d,
                 "spring.grpc.server.health.service.readiness.include",
-                d.request().database() == Database.POSTGRES ? "readinessState,migrations" : "readinessState");
+                r.database() == Database.POSTGRES ? "readinessState,migrations" : "readinessState");
         // Clients reconnect now and then, so new pods get calls behind a plain Service (step 9).
         property(d, "spring.grpc.server.keepalive.connection.max-age", "5m");
+        // gRPC Java brings a Guava with a fixed high vulnerability; the build constrains it to this one.
+        version(d, "guava", "guava");
+        library(d, "guava", "com.google.guava:guava", "guava");
+    }
+
+    /**
+     * The protobuf plugin of a project of one service, which compiles its own contract with protoc and the gRPC
+     * generator at the versions of the libraries Spring Boot manages (Protobuf contracts guide, step 1).
+     */
+    private static void protobuf(ProjectDescription d) {
+        version(d, "protobuf", "protobuf-java");
+        version(d, "grpc", "grpc-java");
+        version(d, "protobuf-plugin", "protobuf-gradle-plugin");
+        d.add(new CatalogPlugin("protobuf", "com.google.protobuf", "protobuf-plugin"));
     }
 
     /** A resource server that accepts only tokens for this API (security guide, steps 1 to 4). */

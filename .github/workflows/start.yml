@@ -201,6 +201,8 @@ jobs:
         database: [none, postgres]
         auth: [none, oidc]
         frontend: [none, nextjs]
+        # gRPC, the default (ADR 0006), in all 16; REST and both APIs in the three rows below.
+        api: [grpc]
         include:
           - architecture: hexagonal
             name: orders
@@ -208,6 +210,12 @@ jobs:
           - architecture: ddd-layered
             name: billing-history
             group: org.zeta.platform.services
+          - {architecture: hexagonal, database: postgres, auth: oidc, frontend: nextjs, api: rest, name: orders,
+             group: com.example}
+          - {architecture: hexagonal, database: none, auth: none, frontend: none, api: rest, name: orders,
+             group: com.example}
+          - {architecture: ddd-layered, database: postgres, auth: oidc, frontend: nextjs, api: grpc+rest,
+             name: billing-history, group: org.zeta.platform.services}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -238,11 +246,12 @@ jobs:
           DATABASE: ${{ matrix.database }}
           AUTH: ${{ matrix.auth }}
           FRONTEND: ${{ matrix.frontend }}
+          API: ${{ matrix.api }}
         run: |
           mkdir -p out
           curl -fsS localhost:18080/starter.zip -d name="$NAME" -d group="$GROUP" -d architecture="$ARCHITECTURE" \
-            -d database="$DATABASE" -d auth="$AUTH" -d frontend="$FRONTEND" -o out/post.zip
-          curl -fsS "localhost:18080/starter.zip?name=$NAME&group=$GROUP&architecture=$ARCHITECTURE&database=$DATABASE&auth=$AUTH&frontend=$FRONTEND" \
+            -d database="$DATABASE" -d auth="$AUTH" -d frontend="$FRONTEND" -d api="$API" -o out/post.zip
+          curl -fsS "localhost:18080/starter.zip?name=$NAME&group=$GROUP&architecture=$ARCHITECTURE&database=$DATABASE&auth=$AUTH&frontend=$FRONTEND&api=$API" \
             -o out/get.zip
           cmp out/post.zip out/get.zip
           cd out && unzip -q post.zip

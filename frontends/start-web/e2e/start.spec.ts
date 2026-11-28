@@ -9,6 +9,21 @@ test('the form shows the options the service supports and its baseline', async (
   await expect(page.getByText(/Baseline v\d+\.\d+-b\d+/)).toBeVisible();
 });
 
+test('one service serves gRPC by default and can add REST', async ({ page }) => {
+  await page.goto('/');
+  const apis = page.getByRole('group', { name: 'APIs' });
+  await expect(apis.getByRole('checkbox', { name: 'gRPC' })).toBeChecked();
+  await expect(apis.getByRole('checkbox', { name: 'gRPC' })).toBeDisabled();
+  await expect(apis.getByRole('checkbox', { name: 'REST' })).not.toBeChecked();
+  await expect(page.getByRole('treeitem', { name: 'buf.yaml' })).toBeVisible();
+  await apis.getByRole('checkbox', { name: 'REST' }).check();
+  await expect(page).toHaveURL(/\?api=grpc(%2B|\+)rest$/);
+  await expect(page.getByRole('treeitem', { name: 'api.yaml' })).toBeVisible();
+  await apis.getByRole('checkbox', { name: 'gRPC' }).uncheck();
+  await expect(page).toHaveURL(/\?api=rest$/);
+  await expect(page.getByRole('treeitem', { name: 'buf.yaml' })).toHaveCount(0);
+});
+
 test('the files of the options show before any click, in a tree', async ({ page }) => {
   await page.goto('/');
   const files = page.getByRole('tree', { name: 'Files' });

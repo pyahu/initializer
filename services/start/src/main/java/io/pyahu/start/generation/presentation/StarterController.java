@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.pyahu.start.generation.application.DescribeOptions;
 import io.pyahu.start.generation.application.GenerateProject;
 import io.pyahu.start.generation.application.PreviewProject;
+import io.pyahu.start.generation.domain.Api;
 import io.pyahu.start.generation.domain.FieldError;
 import io.pyahu.start.generation.domain.GenerationRequest;
 import io.pyahu.start.generation.domain.InvalidProjectRequest;
@@ -100,6 +101,7 @@ class StarterController implements StarterApi {
             @Nullable String database,
             @Nullable String auth,
             @Nullable String frontend,
+            @Nullable String api,
             @Nullable String layout,
             @Nullable String verticals) {
         return starter();
@@ -115,6 +117,7 @@ class StarterController implements StarterApi {
             @Nullable String database,
             @Nullable String auth,
             @Nullable String frontend,
+            @Nullable String api,
             @Nullable String layout,
             @Nullable String verticals) {
         return starter();
@@ -130,6 +133,7 @@ class StarterController implements StarterApi {
             @Nullable String database,
             @Nullable String auth,
             @Nullable String frontend,
+            @Nullable String api,
             @Nullable String layout,
             @Nullable String verticals) {
         GenerationRequest request = GenerationRequest.of(fields(http.getParameterMap()));
@@ -181,7 +185,9 @@ class StarterController implements StarterApi {
                         "auth",
                         request.auth().id(),
                         "frontend",
-                        request.frontend().id())
+                        request.frontend().id(),
+                        "api",
+                        String.join("+", Api.ids(request.api())))
                 .increment();
     }
 

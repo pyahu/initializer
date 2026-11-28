@@ -20,6 +20,7 @@ const LABELS: Record<string, string> = {
   database: 'Database',
   auth: 'Authentication',
   frontend: 'Frontend',
+  api: 'APIs',
   layout: 'Layout',
   verticals: 'Verticals',
 };
@@ -30,8 +31,8 @@ const EDITOR = 'vertical-editor';
 // A monorepo to start from: two verticals in different styles, one with a database, one also serving REST.
 const FIRST_VERTICALS = 'orders:hexagonal:postgres:grpc+rest,billing:ddd-layered:none:grpc';
 
-// What a vertical serves: gRPC by default, REST beside it for callers outside the platform (gRPC services guide,
-// step 1). A vertical serves at least one.
+// What a service or a vertical serves: gRPC by default, REST beside it for callers outside the platform (gRPC
+// services guide, step 1). It serves at least one.
 const APIS = [
   { id: 'grpc', title: 'gRPC' },
   { id: 'rest', title: 'REST' },
@@ -97,7 +98,9 @@ export function Starter({
   const monorepo = values.layout === 'monorepo';
   const request = requestOf(values);
   const visible = fields.filter((f) => f.id in request && f.id !== 'verticals');
-  const text = visible.filter((f) => !f.choices?.length);
+  // The APIs are boxes among the options, not a text field.
+  const text = visible.filter((f) => !f.choices?.length && f.id !== 'api');
+  const apis = (values.api || 'grpc').split(/[+ ]/).filter((a) => a.length > 0);
   const main = text.filter((f) => MAIN.includes(f.id));
   const more = text.filter((f) => !MAIN.includes(f.id));
   // The layout decides which other options there are, so it comes first.
@@ -299,6 +302,38 @@ export function Starter({
               <small>{rejected(field.id).join('; ') || field.description}</small>
             </div>
           ))}
+          {'api' in request && (
+            <div className="choice-row">
+              <span className="choice-label" id="api-label">
+                {LABELS.api}
+              </span>
+              {/* Only the hidden value is sent, as grpc, rest or grpc+rest; the boxes belong to no form. */}
+              <input type="hidden" name="api" value={apis.join('+')} />
+              <div className="segments" role="group" aria-labelledby="api-label">
+                {APIS.map((api) => (
+                  <label key={api.id} className="segment">
+                    <input
+                      type="checkbox"
+                      form={EDITOR}
+                      value={api.id}
+                      checked={apis.includes(api.id)}
+                      disabled={apis.length === 1 && apis.includes(api.id)}
+                      onChange={(e) =>
+                        change(
+                          'api',
+                          APIS.filter((a) => (a.id === api.id ? e.target.checked : apis.includes(a.id)))
+                            .map((a) => a.id)
+                            .join('+'),
+                        )
+                      }
+                    />
+                    <span>{api.title}</span>
+                  </label>
+                ))}
+              </div>
+              <small>{rejected('api').join('; ') || byId('api')?.description}</small>
+            </div>
+          )}
         </fieldset>
 
         {monorepo && (

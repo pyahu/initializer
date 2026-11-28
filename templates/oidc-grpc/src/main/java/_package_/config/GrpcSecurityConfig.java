@@ -1,6 +1,6 @@
 package [[packageName]].config;
 
-import [[apiPackage]].v1.PingServiceGrpc;
+import [[grpcPackage]].PingServiceGrpc;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

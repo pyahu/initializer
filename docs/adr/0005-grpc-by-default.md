@@ -32,7 +32,8 @@ to: the server calls the services and keeps the tokens, the backend for frontend
 - **The new pins are a new baseline**, v0.1-b4: the protobuf Gradle plugin, and Spring gRPC, gRPC Java and Protocol
   Buffers at the versions Spring Boot 4.2.0 manages.
 - **A project with one service stays REST** until the generator page offers the choice; then gRPC becomes its
-  default too, in a release of its own with an upgrade note.
+  default too, in a release of its own with an upgrade note. Done in v0.1-b6, see
+  [ADR 0006](0006-one-service-grpc-by-default.md).
 
 ## Consequences
 
@@ -41,4 +42,5 @@ to: the server calls the services and keeps the tokens, the backend for frontend
 - The quality report's package gate requires the OpenAPI validation only where there is an OpenAPI contract; a
   Protobuf contract has none.
 - Calls between verticals over gRPC need the token decision of ADR 0004 before the fixture shows one.
-- The recommended path in Start here still describes a REST service until the single-service option changes.
+- The recommended path in Start here still describes a REST service until the single-service option changes (ADR
+  0006).

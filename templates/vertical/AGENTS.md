@@ -16,7 +16,7 @@ Read the root `AGENTS.md` first: its rules hold here.
   (`compose.yaml`) and its smoke test (`ci/smoke.sh`).
 [[#grpc]]
 - **gRPC contract: `api/src/main/proto/[[protoFile]]`.** Change it first: the build generates the base classes the
-  gRPC services implement, in `[[apiPackage]].v1`, and the stubs other verticals call. CI runs `buf lint`,
+  gRPC services implement, in `[[grpcPackage]]`, and the stubs other verticals call. CI runs `buf lint`,
   `buf format` and `buf breaking` on it ([Protobuf contracts](https://initializer.pyahu.io/guides/protobuf-contracts/)).
 [[/grpc]]
 [[#rest]]

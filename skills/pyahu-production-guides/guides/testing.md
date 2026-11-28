@@ -4,7 +4,7 @@
 
 What to test at each layer and with which tool, from fast domain tests to tests against the built image.
 
-On the web: https://initializer.pyahu.io/guides/testing/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/testing/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
 
 The build takes twelve minutes and half of that is tests that start the whole application to check one `if`. A
 change to a controller breaks a test about the database. A bug still reaches production, because the one thing

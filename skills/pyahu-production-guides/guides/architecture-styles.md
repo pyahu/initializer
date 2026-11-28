@@ -4,7 +4,7 @@
 
 Hexagonal, DDD layered, classic layered, Onion, Clean, vertical slice, BCE and MVC, compared on one scenario and on their consequences.
 
-On the web: https://initializer.pyahu.io/guides/architecture-styles/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/architecture-styles/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
 
 Every team meeting about architecture ends the same way. One person draws hexagons, another draws circles, a third
 says "we just need controllers, services and repositories". Each picture looks reasonable and nobody can say what

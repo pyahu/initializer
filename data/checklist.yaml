@@ -1504,7 +1504,7 @@
   card: next-typed-client
   type: generated-config
   text: "The TypeScript client types are generated from the service's OpenAPI document and CI fails when the generated file is out of date."
-  appliesWhen: {frontend: [nextjs]}
+  appliesWhen: {api: [rest], frontend: [nextjs]}
 - id: NEXT-03
   guide: nextjs
   card: next-typed-client
@@ -1564,7 +1564,7 @@
   card: next-tracing
   type: generated-config
   text: "instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service."
-  appliesWhen: {frontend: [nextjs]}
+  appliesWhen: {api: [rest], frontend: [nextjs]}
 - id: RMQ-01
   guide: rabbitmq
   card: rmq-when

@@ -52,5 +52,10 @@ configMapGenerator:
         app.kubernetes.io/component: web
     literals:
       # The service by its cluster name, from the server only (Next.js guide, step 2).
+[[^grpc]]
       - API_BASE_URL=http://[[name]]
+[[/grpc]]
+[[#grpc]]
+      - API_GRPC_URL=http://[[name]]:9090
+[[/grpc]]
 [[/nextjs]]

@@ -31,6 +31,7 @@ dependencies {
 [[/dependencySections]]
 }
 
+[[#rest]]
 // The REST contract comes first: the build generates the interfaces the controllers implement.
 val contract = layout.projectDirectory.file("src/main/openapi/api.yaml")
 
@@ -70,6 +71,29 @@ tasks.compileJava {
 tasks.check {
     dependsOn(tasks.openApiValidate)
 }
+[[/rest]]
+[[#grpc]]
+// gRPC Java brings a Guava with a fixed high vulnerability, which fails the image scan (container image guide,
+// step 7). A constraint only raises the version.
+dependencies {
+    constraints {
+        implementation(libs.guava)
+    }
+}
+
+// The gRPC contract in src/main/proto, compiled by protoc and the gRPC generator at the versions of the libraries
+// Spring Boot manages (Protobuf contracts guide, step 1). Spring Boot's plugin runs the generator on every source set.
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.asProvider().get()}"
+    }
+    plugins {
+        create("grpc") {
+            artifact = "io.grpc:protoc-gen-grpc-java:${libs.versions.grpc.get()}"
+        }
+    }
+}
+[[/grpc]]
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
@@ -83,6 +107,10 @@ tasks.withType<JavaCompile>().configureEach {
         option("NullAway:JSpecifyMode", "true")
         // The OpenAPI models are @NullMarked but leave required fields unset in their no-argument constructor.
         option("NullAway:TreatGeneratedAsUnannotated", "true")
+[[#grpc]]
+        // protoc writes no @Generated annotation, so its classes are left out by path.
+        excludedPaths = ".*/build/generated/sources?/proto/.*"
+[[/grpc]]
     }
 }
 
@@ -187,10 +215,17 @@ tasks.bootRun {
     args("--spring.liquibase.enabled=true")
 }
 [[/postgres]]
+[[#grpc]]
+
+// On the laptop gRPC answers reflection, so grpcurl can list the methods (gRPC services guide, step 8).
+tasks.bootRun {
+    args("--spring.grpc.server.reflection.enabled=true")
+}
+[[/grpc]]
 
 spotless {
     java {
-        // Handwritten code only: the generated API is in the source set too.
+        // Handwritten code only: the generated code is in the source set too.
         target("src/*/java/**/*.java")
         palantirJavaFormat(libs.versions.palantir.java.format.get())
         removeUnusedImports()

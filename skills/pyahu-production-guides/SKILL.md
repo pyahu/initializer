@@ -9,7 +9,7 @@ description: Production practices for Spring Boot 4.2 services on Java 25 and Ku
 
 The practices Pyahu follows in every service it generates, written as guides for people and tools alike.
 Each guide answers a few questions, one step per question. The code in them is cut from a service that CI
-builds and tests on every change. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
+builds and tests on every change. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
 The same guides are on the web at https://initializer.pyahu.io/guides/. A project that already follows them can be
 generated at https://start.pyahu.io/.
 

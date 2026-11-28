@@ -271,8 +271,10 @@ test, which fails when any of them fails.
 
 `templates/base/` goes into every project, `templates/<architecture>/` adds the files of one architecture and each
 option adds its own sets: `postgres/` with `<architecture>-postgres/`, `oidc/`, `nextjs/` with `nextjs-oidc/` or
-`nextjs-plain/` (the frontend's package and lock files differ by the login library), and for a vertical that serves
-gRPC `grpc/` with `<architecture>-grpc/` and `oidc-grpc/` (ADR 0005). A path segment `_package_`
+`nextjs-plain/` (the frontend's package and lock files differ by the login library), and for a service or vertical
+that serves gRPC `grpc/` with `<architecture>-grpc/` and `oidc-grpc/` (ADRs 0005 and 0006). The frontend's client is
+in `nextjs-grpc/` when the service serves gRPC, otherwise in `nextjs-rest/`; with gRPC its package and lock files come
+from `nextjs-oidc-grpc/` or `nextjs-plain-grpc/`. A path segment `_package_`
 becomes the package directory; `gitignore`, `gitattributes` and `dockerignore` get their dot when generated. Two
 sets writing the same file is an error, never a merge.
 
@@ -282,7 +284,9 @@ decides what a project contains: dependencies, catalog entries, `application.yam
 templates only write those decisions. Where one file differs by option, a template uses a section per option flag
 (`[[#postgres]]`, `[[#oidc]]`, `[[#nextjs]]`, `[[#grpc]]`, `[[#rest]]`) and holds no other logic. Imports of rendered Java files are sorted after
 rendering, so `spotlessCheck` passes for any package. `frontends/web/src/api/schema.d.ts` must be what
-`openapi-typescript` writes for each variant of the contract; the generated workflow checks it.
+`openapi-typescript` writes for each variant of the contract, and `src/gen/.../ping_service_pb.ts` what `buf generate`
+with the pinned `protoc-gen-es` writes for the `.proto` file, whose embedded descriptor `SampleProto` builds; the
+generated workflow checks both.
 
 Core Java platform versions come from the active baseline when a project is generated. Frontend packages and
 auxiliary build tools have exact pins in their lockfiles, Dockerfiles and workflows; update their related copies
@@ -290,8 +294,8 @@ together and run the generator matrix. The Java fixture does not test these pins
 exceptions are tooling that Renovate updates: the generated workflow's action SHAs, the frontend's npm packages
 and lock files, its Node image (listed only, like a toolchain) and the mock identity provider of `compose.yml` and
 the smoke test. Tests keep the kustomize image on the baseline's kustomize version and each image pinned in
-several files the same in all of them. The matrix in `start.yml` generates all 16 combinations through the API and
-runs each generated workflow with `cmd/runworkflow`; its `monorepo` job generates a platform of three verticals and
+several files the same in all of them. The matrix in `start.yml` generates all 16 combinations with gRPC, the
+default API, and three more with REST or both through the API, and runs each generated workflow with `cmd/runworkflow`; its `monorepo` job generates a platform of three verticals and
 builds, scans and starts each one.
 
 A monorepo (`layout=monorepo`, ADR 0004) is composed in `ProjectRecipe`: each vertical like one service, from
@@ -337,7 +341,7 @@ same ref.
 | `guides.yml` | clean checkout, `go test`, `check`, `generate --check`, site build, `site` | yes |
 | `fixture-single-hexagonal.yml` | fixture build, image, acceptance tests, `evidence verify` | yes |
 | `fixture-monorepo.yml` | monorepo fixture build, contracts, images, smoke tests, `evidence verify` | yes |
-| `start.yml` | the Initializer: build, image, smoke, then all 16 generated combinations through their own CI | no |
+| `start.yml` | the Initializer: build, image, smoke, then the 16 combinations with gRPC and three with REST through their own CI | no |
 | `links.yml` | online: external links, BOM pins, `npm audit` of the site; also every Monday | no |
 
 The site is published at https://initializer.pyahu.io by Cloudflare Workers Builds (root directory `guides`,

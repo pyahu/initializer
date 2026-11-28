@@ -23,6 +23,8 @@ The rigour is what sets the guides apart. Its cost should go where it protects a
 - **One baseline**, updated in place; git keeps the history.
 - **Online checks report and never block publication.** Publication waits for the Guides and fixture workflows.
 - **The generator is frozen** at its current combinations. New options wait for evidence that teams need them.
+  Since then, ADR 0004 added the monorepo and ADRs 0005 and 0006 the choice of API, gRPC by default; the 16
+  combinations of one service stay, each serving gRPC, REST or both.
 - **Next:** one recommended path (REST, PostgreSQL, authentication, observability, deployment) end to end, used
   by two or three teams, measuring time to the first deploy, questions and rework.
 

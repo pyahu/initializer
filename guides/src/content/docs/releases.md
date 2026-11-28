@@ -14,6 +14,30 @@ leaves to a person: put them in a pull request of their own. **Required** steps 
 scanning clean on the new versions, **recommended** ones follow changed advice and **optional** ones adopt what new
 projects get.
 
+<a id="v0-1-b6"></a>
+
+## v0.1-b6, 2026-11-28
+
+A project of one service serves gRPC by default too, REST when asked, as each vertical of a monorepo already does (ADR 0006). Its Next.js frontend then calls the service over gRPC, with the TypeScript of the contract generated and checked in CI. A project generated before keeps working as it is.
+
+### Versions
+
+| Component | v0.1-b5 | v0.1-b6 |
+| --- | --- | --- |
+
+49 other components are unchanged.
+
+### Guide steps that changed
+
+- [gRPC services, step 3](/guides/grpc/#grpc-boot-setup): The build names `protoc` and the gRPC generator at the versions Boot manages: with protobuf Gradle plugin 0.10.1, Boot's own setting left `protoc` without a version.
+- [gRPC behind a Next.js frontend, step 2](/guides/grpc-frontend/#gweb-codegen): The input path for a project of one service, and how CI compares the output where it has no git.
+
+### Other changes
+
+- A project of one service takes `api=grpc`, `rest` or `grpc+rest`, gRPC by default; start.pyahu.io shows a gRPC and a REST box, gRPC ticked. With gRPC it gets `src/main/proto` and `buf.yaml`, a gRPC adapter for the sample, with OIDC the rules of `GrpcSecurityConfig`, named health checks, reflection on for `bootRun` only, port 9090 in its Deployment, Service and NetworkPolicy, a headless Service, Guava constrained to 33.8.0-jre, and CI steps for `buf lint`, `buf format` and `buf breaking` and a smoke test over gRPC. Without REST it has no OpenAPI contract and no controller. `api=rest` gives what v0.1-b5 generated.
+- With gRPC, the Next.js frontend calls the service through one Connect transport with a 2 second timeout and the tracing interceptor, and ships `src/gen` as `buf generate` with `protoc-gen-es` 2.17.0 writes it; CI runs `npm run proto:check`. The Deployment gives it `API_GRPC_URL` and its NetworkPolicy lets it reach port 9090.
+- The checklist items on OpenAPI types and `fetch` tracing in the frontend (NEXT-02, NEXT-12) apply only to a service that serves REST; a gRPC service gets the GWEB items instead.
+
 <a id="v0-1-b5"></a>
 
 ## v0.1-b5, 2026-11-28

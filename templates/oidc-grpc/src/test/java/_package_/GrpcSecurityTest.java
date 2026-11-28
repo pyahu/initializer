@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
-import [[apiPackage]].v1.PingRequest;
-import [[apiPackage]].v1.PingServiceGrpc;
+import [[grpcPackage]].PingRequest;
+import [[grpcPackage]].PingServiceGrpc;
 import [[packageName]].config.GrpcSecurityConfig;
 import io.grpc.Metadata;
 import io.grpc.Status;

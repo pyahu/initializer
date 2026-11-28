@@ -5,7 +5,8 @@
 //
 // It runs what the project templates use and refuses anything else, so a new kind of step cannot pass untested:
 // run steps with bash, docker:// actions, checkout (already on disk), and optional GitHub dependency caches
-// (skipped locally; builds still run). Expressions (${{ }}) are refused in executed commands.
+// (skipped locally; builds still run). Expressions (${{ }}) are refused in executed commands. In a step's env, the
+// run is a first push: an expression that reads only the triggering event is empty, and contains() on it is false.
 package main
 
 import (
@@ -14,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -72,6 +74,12 @@ func run(dir, file, jobName string) error {
 			label = s.Uses
 		}
 		fmt.Printf("::group::step %d: %s\n", i+1, label)
+		stepEnv, err := firstPush(s.Env)
+		if err != nil {
+			fmt.Println("::endgroup::")
+			return fmt.Errorf("step %d (%s): %w", i+1, label, err)
+		}
+		s.Env = stepEnv
 		env := merge(w.Env, j.Env, s.Env)
 		if err := runStep(abs, s, env); err != nil {
 			fmt.Println("::endgroup::")
@@ -80,6 +88,31 @@ func run(dir, file, jobName string) error {
 		fmt.Println("::endgroup::")
 	}
 	return nil
+}
+
+var (
+	// ${{ github.event.a || github.event.b }}: the event's fields, none of which a first push has.
+	eventFields = regexp.MustCompile(`^\$\{\{ *github\.event\.[a-z_.]+( *\|\| *github\.event\.[a-z_.]+)* *\}\}$`)
+	// ${{ contains(github.event.x.*.name, 'label') }}: no pull request, so no label.
+	eventContains = regexp.MustCompile(`^\$\{\{ *contains\(github\.event\.[a-z_.*]+, *'[^']*'\) *\}\}$`)
+)
+
+// firstPush resolves the expressions of a step's env as GitHub would for the first push of a repository.
+func firstPush(env map[string]string) (map[string]string, error) {
+	out := map[string]string{}
+	for k, v := range env {
+		switch {
+		case !strings.Contains(v, "${{"):
+			out[k] = v
+		case eventFields.MatchString(v):
+			out[k] = ""
+		case eventContains.MatchString(v):
+			out[k] = "false"
+		default:
+			return nil, fmt.Errorf("env %s: expression not supported: %q", k, v)
+		}
+	}
+	return out, nil
 }
 
 func runStep(dir string, s step, env map[string]string) error {

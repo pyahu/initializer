@@ -70,7 +70,7 @@ RUN java -XX:+UseG1GC -XX:AOTCacheOutput=/app/app.aot -Dspring.context.exit=onRe
  && chmod 0444 /app/app.aot
 
 USER 10001:10001
-EXPOSE 8080 8081
+EXPOSE 8080 8081[[#grpc]] 9090[[/grpc]]
 # Exec form: java is PID 1 and gets SIGTERM. G1 is explicit: below 2 CPUs or about 1792 MB the JVM
 # would pick SerialGC. Keep these flags identical to the training run or the cache is rejected.
 ENTRYPOINT ["java", "-XX:+UseG1GC", "-XX:AOTCache=/app/app.aot", "-XX:ErrorFile=/tmp/hs_err_pid%p.log", "-jar", "/app/application.jar"]

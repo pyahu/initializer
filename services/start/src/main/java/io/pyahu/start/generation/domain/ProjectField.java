@@ -75,6 +75,14 @@ public record ProjectField(
             Frontend.NONE,
             Frontend.values());
 
+    public static final ProjectField API = text(
+            "api",
+            "How the service is called: grpc, rest or grpc+rest. gRPC for the platform's own services and frontends,"
+                    + " REST for callers outside it (gRPC services guide, step 1). Default grpc.",
+            "grpc",
+            "(grpc|rest)([+ ](grpc|rest))?",
+            9);
+
     public static final ProjectField LAYOUT = choice(
             "layout",
             "One service, or a monorepo of verticals in one Gradle build (monorepo guide).",
@@ -91,7 +99,7 @@ public record ProjectField(
             500);
 
     public static final List<ProjectField> ALL =
-            List.of(NAME, GROUP, PACKAGE, DESCRIPTION, ARCHITECTURE, DATABASE, AUTH, FRONTEND, LAYOUT, VERTICALS);
+            List.of(NAME, GROUP, PACKAGE, DESCRIPTION, ARCHITECTURE, DATABASE, AUTH, FRONTEND, API, LAYOUT, VERTICALS);
 
     private static ProjectField text(
             String id, String description, @Nullable String defaultValue, String pattern, int maxLength) {

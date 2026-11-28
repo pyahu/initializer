@@ -36,8 +36,14 @@ spec:
               app.kubernetes.io/instance: [[name]]
               app.kubernetes.io/component: api
       ports:
+[[^grpc]]
         - port: 8080
           protocol: TCP
+[[/grpc]]
+[[#grpc]]
+        - port: 9090
+          protocol: TCP
+[[/grpc]]
     - ports:
         - port: 4318
           protocol: TCP

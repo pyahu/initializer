@@ -4,7 +4,7 @@
 
 Write the OpenAPI contract first, generate the Spring interfaces from it and serve errors, writes, lists and new versions the same way everywhere.
 
-On the web: https://initializer.pyahu.io/guides/rest-apis/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/rest-apis/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
 
 The frontend team asks what `POST /orders` returns when the stock runs out. Nobody knows for sure: the answer is
 somewhere in a controller, a few exception handlers and a wiki page from last year. Each endpoint returns errors

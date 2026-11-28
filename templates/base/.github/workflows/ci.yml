@@ -25,6 +25,10 @@ env:
 [[#postgres]]
   POSTGRES_IMAGE: [[postgresImage]]
 [[/postgres]]
+[[#grpc]]
+  BUF_IMAGE: bufbuild/buf:1.75.0@sha256:adf82c7170be6629ec81dc907921ac1699407cd11c4f7fd7521b13c74152f849
+  GRPCURL_IMAGE: fullstorydev/grpcurl:v1.9.3@sha256:085e183ca334eb4e81ca81ee12cbb2b2737505d1d77f5e33dabc5d066593d998
+[[/grpc]]
 [[#oidc]]
   # A mock identity provider, for the smoke test only.
   OIDC_IMAGE: ghcr.io/navikt/mock-oauth2-server:6.0.5@sha256:5ed2f078c6503147860a5114f06414257bb7eeccc68b0e806bdf0869f2602509
@@ -56,6 +60,37 @@ jobs:
           -e CI -e GITHUB_ACTIONS -e GITHUB_SERVER_URL -e GITHUB_REPOSITORY -e GITHUB_RUN_ID
           -e GITHUB_RUN_ATTEMPT -e GITHUB_SHA
           "$JDK_IMAGE" ./gradlew --no-daemon spotlessCheck
+[[#grpc]]
+      - name: Contract
+        # buf lint and buf format always, buf breaking against the commit the change starts from (Protobuf contracts
+        # guide, steps 2 and 7). A breaking change that is meant carries the breaking-change label on its pull request
+        # or a "Breaking-Change: <reason>" trailer in the commit that lands on main.
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          ALLOW_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-change') }}
+        run: |
+          base=$(mktemp -d)
+          buf() { docker run --rm -v "$PWD:/w:ro" -v "$base:/base:ro" -w /w "$BUF_IMAGE" "$@"; }
+          buf lint
+          buf format -d --exit-code
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+            echo "No base commit, such as the first push: nothing to compare with."
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE"
+          if ! git cat-file -e "$BASE:buf.yaml" 2> /dev/null; then
+            echo "No contract at $BASE: nothing to break."
+            exit 0
+          fi
+          git archive "$BASE" buf.yaml src/main/proto | tar -x -C "$base"
+          if ! buf breaking --against /base; then
+            if [ "$ALLOW_BREAKING" = true ] || git log -1 --format=%B | grep -q '^Breaking-Change:'; then
+              echo "A breaking change, approved on purpose."
+            else
+              exit 1
+            fi
+          fi
+[[/grpc]]
       - name: Compile with Error Prone and NullAway
         run: >-
           bash .github/scripts/gradle-ci.sh docker run --rm -v "$PWD:/w" -w /w
@@ -152,11 +187,17 @@ jobs:
           args: detect-files -d build/manifests --target-versions k8s=v1.37.0
 [[#nextjs]]
       - name: Frontend types match the contract
+[[^grpc]]
         # The types of src/api/schema.d.ts come from the service's contract; a change to one without the other fails
         # here (Next.js guide, step 2). The image build below type checks the rest.
+[[/grpc]]
+[[#grpc]]
+        # src/gen is generated from the service's .proto files; a change to one without the other, or a file left
+        # out, fails here (gRPC behind a Next.js frontend guide, step 2). The image build below type checks the rest.
+[[/grpc]]
         run: >-
           docker run --rm -v "$PWD:/w" -w /w/frontends/web "$NODE_IMAGE"
-          sh -c 'npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run api:check'
+          sh -c 'npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run [[^grpc]]api:check[[/grpc]][[#grpc]]proto:check[[/grpc]]'
 [[/nextjs]]
       - name: Image
         run: |
@@ -236,14 +277,16 @@ jobs:
             -e MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false \
             -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/[[dbName]] \
             -e SPRING_DATASOURCE_USERNAME=[[dbName]]_migrator -e SPRING_DATASOURCE_PASSWORD=migrator \
-            [[name]]:ci --spring.liquibase.enabled=true --spring.main.web-application-type=none
+            [[name]]:ci --spring.liquibase.enabled=true --spring.main.web-application-type=none[[#grpc]] --spring.grpc.server.enabled=false[[/grpc]]
 [[/postgres]]
           ready localhost:8080/readyz
 [[#oidc]]
 
           # Only a token issued for this API gets in (security guide, steps 1 and 3). The Host header gives the
           # token the issuer the service knows.
+[[#rest]]
           test "$(status localhost:8080/ping)" = 401
+[[/rest]]
           token=$(curl -sf -H 'Host: oidc:8080' localhost:8090/default/token \
             -d grant_type=client_credentials -d client_id=ci -d client_secret=ci -d scope=[[name]] \
             | tr -d '\n' | sed -E 's/.*"access_token" *: *"([^"]+)".*/\1/')
@@ -252,6 +295,7 @@ jobs:
 [[^oidc]]
           auth=()
 [[/oidc]]
+[[#rest]]
           curl -sf "${auth[@]}" localhost:8080/ping | grep -q '"message":"pong"'
 [[#postgres]]
 
@@ -260,10 +304,33 @@ jobs:
           second=$(curl -sf "${auth[@]}" localhost:8080/ping | sed -E 's/.*"count":([0-9]+).*/\1/')
           test "$second" -eq $((first + 1))
 [[/postgres]]
+[[/rest]]
+[[#grpc]]
+
+          # The gRPC API on port 9090, called with the contract's .proto files: reflection is off, as in production
+          # (gRPC services guide, steps 4 and 8).
+          grpc() {
+            docker run --rm --network smoke -v "$PWD/src/main/proto:/proto:ro" "$GRPCURL_IMAGE" -plaintext \
+              -import-path /proto -proto [[protoFile]] "$@" app:9090 [[packageName]].v1.PingService/Ping
+          }
+[[#oidc]]
+          { grpc 2>&1 || true; } | grep -q 'Code: Unauthenticated'
+[[/oidc]]
+          grpc "${auth[@]}" | grep -q '"message": "pong"'
+[[^rest]]
+[[#postgres]]
+
+          # Each ping is counted by the runtime role, in the schema the migration created.
+          first=$(grpc "${auth[@]}" | sed -nE 's/.*"count": "([0-9]+)".*/\1/p')
+          second=$(grpc "${auth[@]}" | sed -nE 's/.*"count": "([0-9]+)".*/\1/p')
+          test "$second" -eq $((first + 1))
+[[/postgres]]
+[[/rest]]
+[[/grpc]]
 [[#nextjs]]
 
           docker run -d --name web --network smoke -p 3000:3000 --read-only --tmpfs /tmp --tmpfs /web/.next/cache \
-            --user 1000:1000 -e API_BASE_URL=http://app:8080 \
+            --user 1000:1000[[^grpc]] -e API_BASE_URL=http://app:8080[[/grpc]][[#grpc]] -e API_GRPC_URL=http://app:9090[[/grpc]] \
 [[#oidc]]
             -e BETTER_AUTH_URL=http://localhost:3000 -e BETTER_AUTH_SECRET=a-secret-for-this-smoke-test-only \
             -e OIDC_ISSUER_URI=http://oidc:8080/default -e OIDC_CLIENT_ID=[[name]]-web -e OIDC_CLIENT_SECRET=ci \

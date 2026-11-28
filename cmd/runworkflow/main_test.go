@@ -141,3 +141,20 @@ func TestDistributedGradleRetryHelpersMatch(t *testing.T) {
 		}
 	}
 }
+
+func TestEnvExpressionsAreResolvedAsAFirstPush(t *testing.T) {
+	env, err := firstPush(map[string]string{
+		"BASE":           "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}",
+		"ALLOW_BREAKING": "${{ contains(github.event.pull_request.labels.*.name, 'breaking-change') }}",
+		"PLAIN":          "value",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if env["BASE"] != "" || env["ALLOW_BREAKING"] != "false" || env["PLAIN"] != "value" {
+		t.Fatalf("got %v", env)
+	}
+	if _, err := firstPush(map[string]string{"X": "${{ secrets.TOKEN }}"}); err == nil {
+		t.Fatal("an expression that reads more than the event must be refused")
+	}
+}

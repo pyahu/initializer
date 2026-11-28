@@ -4,13 +4,13 @@ package [[packageName]].v1;
 
 option java_multiple_files = true;
 option java_outer_classname = "PingServiceProto";
-option java_package = "[[apiPackage]].v1";
+option java_package = "[[grpcPackage]]";
 
-// The sample service of the [[name]] vertical: replace it with your first real one (Protobuf contracts guide).
+// The sample service of [[name]]: replace it with your first real one (Protobuf contracts guide).
 service PingService {
   // Answers with pong.
 [[#oidc]]
-  // Errors: UNAUTHENTICATED (no valid token for the platform).
+  // Errors: UNAUTHENTICATED (no valid token).
 [[/oidc]]
   rpc Ping(PingRequest) returns (PingResponse);
 }

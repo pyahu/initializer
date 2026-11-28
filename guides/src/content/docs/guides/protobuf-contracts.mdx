@@ -91,7 +91,8 @@ plugin does not compile them again.
 ### When this is not for you
 
 - The service is the only one that will ever use the contract: the `.proto` files can live in the service's own
-  `src/main/proto`. Move them out when the first client appears.
+  `src/main/proto`, as in a project of one service from start.pyahu.io, whose frontend generates its TypeScript from
+  them. Move them out when the first other service needs them.
 - Clients in other languages need the contract too: they generate their own code from the same files, as
   [gRPC behind a Next.js frontend](/guides/grpc-frontend/#gweb-codegen) does for TypeScript.
 

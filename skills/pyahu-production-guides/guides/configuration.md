@@ -4,7 +4,7 @@
 
 Typed settings that fail fast, one source per kind of value and secrets that never show up in logs or manifests.
 
-On the web: https://initializer.pyahu.io/guides/configuration/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/configuration/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
 
 A typo in a ConfigMap key matches no property, so the default quietly wins. A missing secret leaves the text
 `${payment-api-key}` in a request header. A property that only exists in `application-prod.yaml` was never run

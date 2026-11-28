@@ -98,7 +98,7 @@ public record ProjectRequest(
         api = Set.copyOf(api);
     }
 
-    /** A service with a REST API only: what a project of one service exposes today. */
+    /** A request for the platform of a monorepo, which serves no API of its own; its verticals do. */
     public ProjectRequest(
             String name,
             String group,
@@ -144,6 +144,7 @@ public record ProjectRequest(
         String db = check(ProjectField.DATABASE, fields, errors);
         String auth = check(ProjectField.AUTH, fields, errors);
         String f = check(ProjectField.FRONTEND, fields, errors);
+        String api = check(ProjectField.API, fields, errors);
         String verticals = fields.get(ProjectField.VERTICALS.id());
         if (verticals != null && !verticals.isBlank()) {
             errors.add(new FieldError(ProjectField.VERTICALS.id(), "only with layout=monorepo"));
@@ -159,7 +160,8 @@ public record ProjectRequest(
                 Choice.of(Architecture.class, a).orElseThrow(),
                 Choice.of(Database.class, db).orElseThrow(),
                 Choice.of(Auth.class, auth).orElseThrow(),
-                Choice.of(Frontend.class, f).orElseThrow());
+                Choice.of(Frontend.class, f).orElseThrow(),
+                Api.parse(api).orElseThrow());
     }
 
     /** The package as a directory, such as {@code com/example/demo}. */

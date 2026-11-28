@@ -30,26 +30,30 @@ class GenerationTest {
     private static final ProjectRecipe recipe = new ProjectRecipe(templates, new ClasspathChecklists(templates));
     private static final MustacheProjectWriter writer = new MustacheProjectWriter(templates);
 
-    /** Every supported combination, as the matrix workflow builds them. */
+    /** Every supported combination: the 16 the matrix workflow builds, each with every choice of API. */
     static List<Map<String, String>> combinations() {
         List<Map<String, String>> all = new ArrayList<>();
         for (String architecture : List.of("hexagonal", "ddd-layered")) {
             for (String database : List.of("none", "postgres")) {
                 for (String auth : List.of("none", "oidc")) {
                     for (String frontend : List.of("none", "nextjs")) {
-                        all.add(Map.of(
-                                "name",
-                                "orders",
-                                "group",
-                                "io.acme",
-                                "architecture",
-                                architecture,
-                                "database",
-                                database,
-                                "auth",
-                                auth,
-                                "frontend",
-                                frontend));
+                        for (String api : List.of("grpc", "rest", "grpc+rest")) {
+                            all.add(Map.of(
+                                    "name",
+                                    "orders",
+                                    "group",
+                                    "io.acme",
+                                    "architecture",
+                                    architecture,
+                                    "database",
+                                    database,
+                                    "auth",
+                                    auth,
+                                    "frontend",
+                                    frontend,
+                                    "api",
+                                    api));
+                        }
                     }
                 }
             }
@@ -75,7 +79,6 @@ class GenerationTest {
                         ".github/workflows/ci.yml",
                         "deploy/base/deployment.yaml",
                         "deploy/overlays/prod/kustomization.yaml",
-                        "src/main/openapi/api.yaml",
                         "src/main/resources/application.yaml",
                         "src/main/java/io/acme/orders/Application.java",
                         "src/test/java/io/acme/orders/ArchitectureTest.java",
@@ -105,14 +108,29 @@ class GenerationTest {
                 .isEqualTo(nextjs && options.get("auth").equals("oidc"));
         assertThat(files.containsKey("src/main/java/io/acme/orders/config/SecurityConfig.java"))
                 .isEqualTo(options.get("auth").equals("oidc"));
+        boolean grpc = options.get("api").contains("grpc");
+        boolean rest = options.get("api").contains("rest");
+        assertThat(files.containsKey("src/main/openapi/api.yaml")).isEqualTo(rest);
+        assertThat(files.containsKey("buf.yaml")).isEqualTo(grpc);
+        assertThat(files.containsKey("src/main/proto/io/acme/orders/v1/ping_service.proto"))
+                .isEqualTo(grpc);
+        assertThat(files.containsKey("src/main/java/io/acme/orders/config/GrpcSecurityConfig.java"))
+                .isEqualTo(grpc && options.get("auth").equals("oidc"));
+        // The frontend calls gRPC when the service serves it, with the TypeScript buf generate would write.
+        assertThat(files.containsKey("frontends/web/src/gen/io/acme/orders/v1/ping_service_pb.ts"))
+                .isEqualTo(nextjs && grpc);
+        assertThat(files.containsKey("frontends/web/src/api/schema.d.ts")).isEqualTo(nextjs && !grpc);
     }
 
     @Test
     void theCatalogCarriesTheBaseline() {
-        String catalog =
-                render(ProjectRequest.of(Map.of("database", "postgres"))).get("gradle/libs.versions.toml");
+        String catalog = render(ProjectRequest.of(Map.of("database", "postgres", "api", "grpc+rest")))
+                .get("gradle/libs.versions.toml");
         assertThat(catalog)
                 .contains("spring-boot = \"" + baseline.springBoot() + "\"")
+                .contains("protobuf = \"" + baseline.version("protobuf-java") + "\"")
+                .contains("grpc = \"" + baseline.version("grpc-java") + "\"")
+                .contains("guava = \"" + baseline.version("guava") + "\"")
                 .contains("openapi-generator = \"" + baseline.version("openapi-generator-gradle-plugin") + "\"")
                 .contains("datasource-micrometer = \"" + baseline.version("datasource-micrometer") + "\"")
                 .contains("jspecify = { module = \"org.jspecify:jspecify\" }")

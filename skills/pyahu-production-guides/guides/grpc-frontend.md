@@ -4,7 +4,7 @@
 
 Let the Next.js server call your gRPC services with typed clients, the user's token, deadlines, readable errors and live updates, while the browser never speaks gRPC.
 
-On the web: https://initializer.pyahu.io/guides/grpc-frontend/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/grpc-frontend/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
 
 **Draft:** no step of this guide is tested here yet.
 
@@ -96,11 +96,14 @@ you copies that drift. The first sign is a field that is always empty.
    clean: true
    ```
 
-   `include_imports` also generates the files the contract imports, such as protovalidate's.
+   `include_imports` also generates the files the contract imports, such as protovalidate's. In a project of one
+   service, with the contract in its own `src/main/proto` and `buf.yaml` at the root, the frontend in
+   `frontends/web` reads `directory: ../..` instead.
 3. Commit `src/gen`. In CI, run `npx buf generate` and fail when
    `git status --porcelain --untracked-files=all -- src/gen` prints anything, so a stale or missing file fails the
    build, the same rule as for OpenAPI types
-   ([Next.js next to the service, step 2](https://initializer.pyahu.io/guides/nextjs/#next-typed-client)).
+   ([Next.js next to the service, step 2](https://initializer.pyahu.io/guides/nextjs/#next-typed-client)). Where the CI container has no git,
+   generate into another folder with `npx buf generate -o <folder>` and compare it with `diff -r`.
 4. Do not set `import_extension=js`: Next.js does not resolve a `.js` import to a `.ts` file.
 
 ### When this is not for you

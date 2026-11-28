@@ -4,7 +4,7 @@
 
 Write the .proto contract of a gRPC service so it stays readable, validates its input and can change for years without breaking a client.
 
-On the web: https://initializer.pyahu.io/guides/protobuf-contracts/. Written for baseline v0.1-b5: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/protobuf-contracts/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
 
 Three teams call the orders service. Each copied `orders.proto` into its own repository a year ago, and now each
 copy is a little different. `GetOrder` returns an `Order` directly, so there is no room to add the warnings field
@@ -69,7 +69,8 @@ plugin does not compile them again.
 ### When this is not for you
 
 - The service is the only one that will ever use the contract: the `.proto` files can live in the service's own
-  `src/main/proto`. Move them out when the first client appears.
+  `src/main/proto`, as in a project of one service from start.pyahu.io, whose frontend generates its TypeScript from
+  them. Move them out when the first other service needs them.
 - Clients in other languages need the contract too: they generate their own code from the same files, as
   [gRPC behind a Next.js frontend](https://initializer.pyahu.io/guides/grpc-frontend/#gweb-codegen) does for TypeScript.
 
@@ -373,10 +374,10 @@ option java_multiple_files = true;
 option java_outer_classname = "PingServiceProto";
 option java_package = "io.pyahu.fixture.api.billing.v1";
 
-// The sample service of the billing vertical: replace it with your first real one (Protobuf contracts guide).
+// The sample service of billing: replace it with your first real one (Protobuf contracts guide).
 service PingService {
   // Answers with pong.
-  // Errors: UNAUTHENTICATED (no valid token for the platform).
+  // Errors: UNAUTHENTICATED (no valid token).
   rpc Ping(PingRequest) returns (PingResponse);
 }
 

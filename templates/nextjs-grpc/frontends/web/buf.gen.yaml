@@ -1,0 +1,11 @@
+# The TypeScript of the service's contract, written to src/gen and committed. CI generates it again and fails when
+# it differs (gRPC behind a Next.js frontend guide, step 2): run npm run proto after a change to a .proto file.
+version: v2
+inputs:
+  - directory: ../..
+plugins:
+  - local: protoc-gen-es
+    out: src/gen
+    opt: target=ts
+    include_imports: true
+clean: true

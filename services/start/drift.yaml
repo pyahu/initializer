@@ -16,6 +16,8 @@ options:
   database: none
   auth: none
   frontend: nextjs
+  # Its own API is for callers outside the platform: REST (gRPC services guide, step 1).
+  api: rest
 
 # Where the generated layout lands in the monorepo; anything else keeps its path from the root.
 paths:

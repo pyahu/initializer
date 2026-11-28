@@ -35,7 +35,7 @@ public record MonorepoRequest(String name, String group, String description, Aut
     }
 
     /**
-     * Validates the fields of a monorepo. The architecture, database and frontend belong to each vertical, so the
+     * Validates the fields of a monorepo. The architecture, database, frontend and API belong to each vertical, so the
      * fields of one service are refused.
      *
      * @throws InvalidProjectRequest with every rejected field
@@ -48,7 +48,11 @@ public record MonorepoRequest(String name, String group, String description, Aut
         String d = ProjectRequest.check(ProjectField.DESCRIPTION, fields, errors);
         String auth = ProjectRequest.check(ProjectField.AUTH, fields, errors);
         for (ProjectField single : List.of(
-                ProjectField.PACKAGE, ProjectField.ARCHITECTURE, ProjectField.DATABASE, ProjectField.FRONTEND)) {
+                ProjectField.PACKAGE,
+                ProjectField.ARCHITECTURE,
+                ProjectField.DATABASE,
+                ProjectField.FRONTEND,
+                ProjectField.API)) {
             String value = fields.get(single.id());
             if (value != null && !value.isBlank()) {
                 errors.add(new FieldError(single.id(), "set per vertical in verticals when layout=monorepo"));
