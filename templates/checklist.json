@@ -354,6 +354,282 @@
       "title": "Build the service",
       "guides": [
         {
+          "id": "grpc",
+          "title": "gRPC services",
+          "items": [
+            {
+              "id": "GRPC-01",
+              "card": "grpc-contract",
+              "step": 2,
+              "type": "generated-config",
+              "text": "buf lint, buf format and buf breaking against the main branch run in CI for every .proto change.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-02",
+              "card": "grpc-contract",
+              "step": 2,
+              "type": "verified-behaviour",
+              "text": "Deleted fields have their numbers and names reserved; no field number is reused or changes type.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-03",
+              "card": "grpc-boot-setup",
+              "step": 3,
+              "type": "generated-config",
+              "text": "gRPC is served by spring-boot-starter-grpc-server on its own port (9090 by default), apart from the HTTP port.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-04",
+              "card": "grpc-deadlines",
+              "step": 5,
+              "type": "generated-config",
+              "text": "Every gRPC client channel sets default.deadline.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-05",
+              "card": "grpc-status",
+              "step": 6,
+              "type": "verified-behaviour",
+              "text": "Exceptions map to specific status codes with an ErrorInfo reason in one GrpcExceptionHandler; UNAVAILABLE only when the client may retry.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-06",
+              "card": "grpc-status",
+              "step": 6,
+              "type": "generated-config",
+              "text": "Retry policies only on methods that are safe to repeat, with every attempt inside the deadline.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-07",
+              "card": "grpc-health",
+              "step": 8,
+              "type": "deployment-prerequisite",
+              "text": "gRPC probes select separate livenessState and readinessState checks; native probes use a plaintext health transport, never a TLS-only port or overall health for liveness.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-08",
+              "card": "grpc-health",
+              "step": 8,
+              "type": "generated-config",
+              "text": "Server reflection is off in production unless the team relies on it there.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-09",
+              "card": "grpc-load-balancing",
+              "step": 9,
+              "type": "deployment-prerequisite",
+              "text": "Clients reach gRPC servers through a headless Service with a dns target or through a mesh that balances per call.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-10",
+              "card": "grpc-load-balancing",
+              "step": 9,
+              "type": "generated-config",
+              "text": "spring.grpc.server.keepalive.connection.max-age is set so clients reconnect and spread over new pods.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-11",
+              "card": "grpc-observe-secure",
+              "step": 10,
+              "type": "generated-config",
+              "text": "gRPC observations stay enabled on the server and on every client channel.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-12",
+              "card": "grpc-observe-secure",
+              "step": 10,
+              "type": "deployment-prerequisite",
+              "text": "gRPC traffic uses TLS from an SSL bundle or mesh mutual TLS; bypass-certificate-validation is never set outside tests.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-13",
+              "card": "grpc-auth",
+              "step": 4,
+              "type": "generated-config",
+              "text": "One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-14",
+              "card": "grpc-auth",
+              "step": 4,
+              "type": "verified-behaviour",
+              "text": "Calls between services carry the user's token or the caller's own client credentials token, cached until it expires; no shared static key.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "GRPC-15",
+              "card": "grpc-streaming",
+              "step": 7,
+              "type": "verified-behaviour",
+              "text": "Every streaming method stops its work on cancellation and ends after a fixed time; request and response calls are unary.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "protobuf-contracts",
+          "title": "Protobuf contracts",
+          "items": [
+            {
+              "id": "PROTO-01",
+              "card": "proto-home",
+              "step": 1,
+              "type": "generated-config",
+              "text": "The .proto files live in one contract project owned by the service; consumers depend on its jar and never copy the files.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "PROTO-02",
+              "card": "proto-naming",
+              "step": 2,
+              "type": "generated-config",
+              "text": "Packages end in a version such as v1, folders match them, and every method has its own request and response message.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "PROTO-03",
+              "card": "proto-fields",
+              "step": 3,
+              "type": "verified-behaviour",
+              "text": "Every enum starts with an _UNSPECIFIED value; fields whose zero is a valid answer are optional; time uses Timestamp and Duration.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "PROTO-04",
+              "card": "proto-methods",
+              "step": 4,
+              "type": "verified-behaviour",
+              "text": "Every list is paged with page_size and page_token, every update takes an update_mask and every create a request_id.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "PROTO-05",
+              "card": "proto-validate",
+              "step": 5,
+              "type": "generated-config",
+              "text": "Field rules are protovalidate annotations, checked by one server interceptor that answers INVALID_ARGUMENT with the violations.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "PROTO-06",
+              "card": "proto-errors",
+              "step": 6,
+              "type": "verified-behaviour",
+              "text": "Each method's comment lists the status codes and ErrorInfo reasons it returns; no published reason is renamed or reused.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            },
+            {
+              "id": "PROTO-07",
+              "card": "proto-breaking",
+              "step": 7,
+              "type": "verified-behaviour",
+              "text": "Deleted fields have their numbers and names reserved; a breaking change goes into a new versioned package served next to the old one.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "id": "rest-apis",
           "title": "REST APIs, contract first",
           "items": [
@@ -462,156 +738,6 @@
               "appliesWhen": {
                 "api": [
                   "rest"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "id": "grpc",
-          "title": "gRPC services",
-          "items": [
-            {
-              "id": "GRPC-01",
-              "card": "grpc-contract",
-              "step": 2,
-              "type": "generated-config",
-              "text": "buf lint and buf breaking against the main branch run in CI for every .proto change.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-02",
-              "card": "grpc-contract",
-              "step": 2,
-              "type": "verified-behaviour",
-              "text": "Deleted fields have their numbers and names reserved; no field number is reused or changes type.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-03",
-              "card": "grpc-boot-setup",
-              "step": 3,
-              "type": "generated-config",
-              "text": "gRPC is served by spring-boot-starter-grpc-server on its own port (9090 by default), apart from the HTTP port.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-04",
-              "card": "grpc-deadlines",
-              "step": 4,
-              "type": "generated-config",
-              "text": "Every gRPC client channel sets default.deadline.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-05",
-              "card": "grpc-status",
-              "step": 5,
-              "type": "verified-behaviour",
-              "text": "Exceptions map to specific status codes in one @GrpcAdvice; UNAVAILABLE only when the client may retry.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-06",
-              "card": "grpc-status",
-              "step": 5,
-              "type": "generated-config",
-              "text": "Retry policies only on methods that are safe to repeat, with every attempt inside the deadline.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-07",
-              "card": "grpc-health",
-              "step": 6,
-              "type": "deployment-prerequisite",
-              "text": "gRPC probes select separate livenessState and readinessState checks; native probes use a plaintext health transport, never a TLS-only port or overall health for liveness.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-08",
-              "card": "grpc-health",
-              "step": 6,
-              "type": "generated-config",
-              "text": "Server reflection is off in production unless the team relies on it there.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-09",
-              "card": "grpc-load-balancing",
-              "step": 7,
-              "type": "deployment-prerequisite",
-              "text": "Clients reach gRPC servers through a headless Service with a dns target or through a mesh that balances per call.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-10",
-              "card": "grpc-load-balancing",
-              "step": 7,
-              "type": "generated-config",
-              "text": "spring.grpc.server.keepalive.connection.max-age is set so clients reconnect and spread over new pods.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-11",
-              "card": "grpc-observe-secure",
-              "step": 8,
-              "type": "generated-config",
-              "text": "gRPC observations stay enabled on the server and on every client channel.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
-                ]
-              }
-            },
-            {
-              "id": "GRPC-12",
-              "card": "grpc-observe-secure",
-              "step": 8,
-              "type": "deployment-prerequisite",
-              "text": "gRPC traffic uses TLS from an SSL bundle or mesh mutual TLS; bypass-certificate-validation is never set outside tests.",
-              "appliesWhen": {
-                "api": [
-                  "grpc"
                 ]
               }
             }
@@ -2896,6 +3022,132 @@
               "type": "generated-config",
               "text": "instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service.",
               "appliesWhen": {
+                "frontend": [
+                  "nextjs"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "grpc-frontend",
+          "title": "gRPC behind a Next.js frontend",
+          "items": [
+            {
+              "id": "GWEB-01",
+              "card": "gweb-bff",
+              "step": 1,
+              "type": "deployment-prerequisite",
+              "text": "The browser never calls a gRPC service; only Next.js server code does, and the services have no public route.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ],
+                "frontend": [
+                  "nextjs"
+                ]
+              }
+            },
+            {
+              "id": "GWEB-02",
+              "card": "gweb-codegen",
+              "step": 2,
+              "type": "generated-config",
+              "text": "TypeScript clients come from buf generate with a pinned protoc-gen-es; CI fails when the committed output is stale.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ],
+                "frontend": [
+                  "nextjs"
+                ]
+              }
+            },
+            {
+              "id": "GWEB-03",
+              "card": "gweb-client",
+              "step": 3,
+              "type": "generated-config",
+              "text": "One transport per service lives in a server-only module; the user's token is passed with each call, never stored in the transport.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ],
+                "frontend": [
+                  "nextjs"
+                ]
+              }
+            },
+            {
+              "id": "GWEB-04",
+              "card": "gweb-deadlines",
+              "step": 4,
+              "type": "generated-config",
+              "text": "Every transport sets defaultTimeoutMs; Route Handlers pass request.signal to their calls.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ],
+                "frontend": [
+                  "nextjs"
+                ]
+              }
+            },
+            {
+              "id": "GWEB-05",
+              "card": "gweb-errors",
+              "step": 5,
+              "type": "verified-behaviour",
+              "text": "Server Actions return expected gRPC errors as values, matched on code and ErrorInfo reason; users never see a raw error message.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ],
+                "frontend": [
+                  "nextjs"
+                ]
+              }
+            },
+            {
+              "id": "GWEB-06",
+              "card": "gweb-streaming",
+              "step": 6,
+              "type": "deployment-prerequisite",
+              "text": "Server streams reach the browser as server-sent events with the request signal passed, a heartbeat and a longer route timeout on the gateway.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ],
+                "frontend": [
+                  "nextjs"
+                ]
+              }
+            },
+            {
+              "id": "GWEB-07",
+              "card": "gweb-balancing",
+              "step": 7,
+              "type": "deployment-prerequisite",
+              "text": "Frontend calls are balanced per request by a mesh, or the services set keepalive.connection.max-age.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ],
+                "frontend": [
+                  "nextjs"
+                ]
+              }
+            },
+            {
+              "id": "GWEB-08",
+              "card": "gweb-tracing",
+              "step": 8,
+              "type": "generated-config",
+              "text": "Every transport has an interceptor that injects the trace context into the call headers.",
+              "appliesWhen": {
+                "api": [
+                  "grpc"
+                ],
                 "frontend": [
                   "nextjs"
                 ]

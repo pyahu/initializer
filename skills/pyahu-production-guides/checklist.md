@@ -59,6 +59,34 @@ explains why it matters. Items with a "when" apply only to services that use tha
 
 ## Part 2: Build the service
 
+### [gRPC services](guides/grpc.md)
+
+- [ ] **GRPC-01** buf lint, buf format and buf breaking against the main branch run in CI for every .proto change. (step 2; when api: grpc)
+- [ ] **GRPC-02** Deleted fields have their numbers and names reserved; no field number is reused or changes type. (step 2; when api: grpc)
+- [ ] **GRPC-03** gRPC is served by spring-boot-starter-grpc-server on its own port (9090 by default), apart from the HTTP port. (step 3; when api: grpc)
+- [ ] **GRPC-04** Every gRPC client channel sets default.deadline. (step 5; when api: grpc)
+- [ ] **GRPC-05** Exceptions map to specific status codes with an ErrorInfo reason in one GrpcExceptionHandler; UNAVAILABLE only when the client may retry. (step 6; when api: grpc)
+- [ ] **GRPC-06** Retry policies only on methods that are safe to repeat, with every attempt inside the deadline. (step 6; when api: grpc)
+- [ ] **GRPC-07** gRPC probes select separate livenessState and readinessState checks; native probes use a plaintext health transport, never a TLS-only port or overall health for liveness. (step 8; when api: grpc)
+- [ ] **GRPC-08** Server reflection is off in production unless the team relies on it there. (step 8; when api: grpc)
+- [ ] **GRPC-09** Clients reach gRPC servers through a headless Service with a dns target or through a mesh that balances per call. (step 9; when api: grpc)
+- [ ] **GRPC-10** spring.grpc.server.keepalive.connection.max-age is set so clients reconnect and spread over new pods. (step 9; when api: grpc)
+- [ ] **GRPC-11** gRPC observations stay enabled on the server and on every client channel. (step 10; when api: grpc)
+- [ ] **GRPC-12** gRPC traffic uses TLS from an SSL bundle or mesh mutual TLS; bypass-certificate-validation is never set outside tests. (step 10; when api: grpc)
+- [ ] **GRPC-13** One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call. (step 4; when api: grpc)
+- [ ] **GRPC-14** Calls between services carry the user's token or the caller's own client credentials token, cached until it expires; no shared static key. (step 4; when api: grpc)
+- [ ] **GRPC-15** Every streaming method stops its work on cancellation and ends after a fixed time; request and response calls are unary. (step 7; when api: grpc)
+
+### [Protobuf contracts](guides/protobuf-contracts.md)
+
+- [ ] **PROTO-01** The .proto files live in one contract project owned by the service; consumers depend on its jar and never copy the files. (step 1; when api: grpc)
+- [ ] **PROTO-02** Packages end in a version such as v1, folders match them, and every method has its own request and response message. (step 2; when api: grpc)
+- [ ] **PROTO-03** Every enum starts with an _UNSPECIFIED value; fields whose zero is a valid answer are optional; time uses Timestamp and Duration. (step 3; when api: grpc)
+- [ ] **PROTO-04** Every list is paged with page_size and page_token, every update takes an update_mask and every create a request_id. (step 4; when api: grpc)
+- [ ] **PROTO-05** Field rules are protovalidate annotations, checked by one server interceptor that answers INVALID_ARGUMENT with the violations. (step 5; when api: grpc)
+- [ ] **PROTO-06** Each method's comment lists the status codes and ErrorInfo reasons it returns; no published reason is renamed or reused. (step 6; when api: grpc)
+- [ ] **PROTO-07** Deleted fields have their numbers and names reserved; a breaking change goes into a new versioned package served next to the old one. (step 7; when api: grpc)
+
 ### [REST APIs, contract first](guides/rest-apis.md)
 
 - [ ] **REST-01** An OpenAPI 3.1 contract lives in the repository and describes every response, errors included. (step 1; when api: rest)
@@ -70,21 +98,6 @@ explains why it matters. Items with a "when" apply only to services that use tha
 - [ ] **REST-07** Every list endpoint has a default and a maximum limit and rejects a limit above the maximum with 400. (step 6; when api: rest)
 - [ ] **REST-08** Breaking changes ship as a new version next to the old one; the old version is deprecated with a sunset date before removal. (step 7; when api: rest)
 - [ ] **REST-09** openApiValidate runs in every build and CI fails a pull request that breaks the contract without a new version. (step 8; when api: rest)
-
-### [gRPC services](guides/grpc.md)
-
-- [ ] **GRPC-01** buf lint and buf breaking against the main branch run in CI for every .proto change. (step 2; when api: grpc)
-- [ ] **GRPC-02** Deleted fields have their numbers and names reserved; no field number is reused or changes type. (step 2; when api: grpc)
-- [ ] **GRPC-03** gRPC is served by spring-boot-starter-grpc-server on its own port (9090 by default), apart from the HTTP port. (step 3; when api: grpc)
-- [ ] **GRPC-04** Every gRPC client channel sets default.deadline. (step 4; when api: grpc)
-- [ ] **GRPC-05** Exceptions map to specific status codes in one @GrpcAdvice; UNAVAILABLE only when the client may retry. (step 5; when api: grpc)
-- [ ] **GRPC-06** Retry policies only on methods that are safe to repeat, with every attempt inside the deadline. (step 5; when api: grpc)
-- [ ] **GRPC-07** gRPC probes select separate livenessState and readinessState checks; native probes use a plaintext health transport, never a TLS-only port or overall health for liveness. (step 6; when api: grpc)
-- [ ] **GRPC-08** Server reflection is off in production unless the team relies on it there. (step 6; when api: grpc)
-- [ ] **GRPC-09** Clients reach gRPC servers through a headless Service with a dns target or through a mesh that balances per call. (step 7; when api: grpc)
-- [ ] **GRPC-10** spring.grpc.server.keepalive.connection.max-age is set so clients reconnect and spread over new pods. (step 7; when api: grpc)
-- [ ] **GRPC-11** gRPC observations stay enabled on the server and on every client channel. (step 8; when api: grpc)
-- [ ] **GRPC-12** gRPC traffic uses TLS from an SSL bundle or mesh mutual TLS; bypass-certificate-validation is never set outside tests. (step 8; when api: grpc)
 
 ### [The database in production](guides/database.md)
 
@@ -374,3 +387,14 @@ explains why it matters. Items with a "when" apply only to services that use tha
 - [ ] **NEXT-10** Probes point at a route handler that returns 200 and the grace period covers the slowest request; each frontend release embeds a unique deploymentId, and apps with Server Actions coordinate their build-time encryption key. (step 6; when frontend: nextjs)
 - [ ] **NEXT-11** next.config.js sets nosniff, a referrer policy, frame denial and HSTS on every path, poweredByHeader is false and a Content Security Policy is in place. (step 7; when frontend: nextjs)
 - [ ] **NEXT-12** instrumentation.ts registers OpenTelemetry with the service's address in fetch.propagateContextUrls and exports to the same collector as the service. (step 8; when frontend: nextjs)
+
+### [gRPC behind a Next.js frontend](guides/grpc-frontend.md)
+
+- [ ] **GWEB-01** The browser never calls a gRPC service; only Next.js server code does, and the services have no public route. (step 1; when api: grpc; frontend: nextjs)
+- [ ] **GWEB-02** TypeScript clients come from buf generate with a pinned protoc-gen-es; CI fails when the committed output is stale. (step 2; when api: grpc; frontend: nextjs)
+- [ ] **GWEB-03** One transport per service lives in a server-only module; the user's token is passed with each call, never stored in the transport. (step 3; when api: grpc; frontend: nextjs)
+- [ ] **GWEB-04** Every transport sets defaultTimeoutMs; Route Handlers pass request.signal to their calls. (step 4; when api: grpc; frontend: nextjs)
+- [ ] **GWEB-05** Server Actions return expected gRPC errors as values, matched on code and ErrorInfo reason; users never see a raw error message. (step 5; when api: grpc; frontend: nextjs)
+- [ ] **GWEB-06** Server streams reach the browser as server-sent events with the request signal passed, a heartbeat and a longer route timeout on the gateway. (step 6; when api: grpc; frontend: nextjs)
+- [ ] **GWEB-07** Frontend calls are balanced per request by a mesh, or the services set keepalive.connection.max-age. (step 7; when api: grpc; frontend: nextjs)
+- [ ] **GWEB-08** Every transport has an interceptor that injects the trace context into the call headers. (step 8; when api: grpc; frontend: nextjs)

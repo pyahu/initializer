@@ -13,9 +13,9 @@ examples and a checklist to review your own service.
 
 **Public preview.** Steps without a tested claim rest on the official documentation the guide lists and on our
 practice; the tested claims are in [`data/evidence`](https://github.com/pyahu/initializer/tree/main/data/evidence).
-A guide marked **Draft** has no tested step yet: the ones on Kafka, RabbitMQ, caching, JPA
-and jOOQ, manifests, monorepos and Next.js. The guides are about the Spring Boot service; the Next.js guide
-covers a frontend next to it and is one of the drafts.
+A guide marked **Draft** has no tested step yet: the ones on Protobuf contracts, Kafka,
+RabbitMQ, caching, JPA and jOOQ, manifests, monorepos, Next.js and gRPC behind Next.js. The guides are about the
+Spring Boot service; the two Next.js guides cover a frontend next to it and are both drafts.
 
 Taking one service to production? [Start here](/start-here/): one project and ten guides in the order you need
 them.
@@ -51,8 +51,9 @@ Set up a service you can change safely for years.
 
 Expose an API, store data and call other services without surprises.
 
+- [gRPC services](/guides/grpc/): the default API, with tokens, deadlines, honest errors and calls spread across pods.
+- [Protobuf contracts](/guides/protobuf-contracts/): one owner, names and methods that leave room to grow, checked by Buf.
 - [REST APIs, contract first](/guides/rest-apis/): OpenAPI first, then errors, writes, lists and versions done one way.
-- [gRPC services](/guides/grpc/): deadlines, honest errors and calls spread across pods.
 - [The database in production](/guides/database/): pools, timeouts, roles, migrations and tests on PostgreSQL.
 - [JPA and jOOQ](/guides/jpa-and-jooq/): pick Spring Data JDBC, JPA or jOOQ and use it well.
 - [HTTP clients and resilience](/guides/http-clients/): timeouts, safe retries and a limit per downstream service.
@@ -91,3 +92,4 @@ Work fast locally, add services and put a frontend next to them.
 - [Local development](/guides/local-development/): a fast loop with the real database and telemetry next to it.
 - [Monorepos with several services](/guides/monorepo/): many services in one repository without a distributed monolith.
 - [Next.js next to the service](/guides/nextjs/): a production frontend with its own image and Deployment.
+- [gRPC behind a Next.js frontend](/guides/grpc-frontend/): the Next.js server calls gRPC, the browser never does.

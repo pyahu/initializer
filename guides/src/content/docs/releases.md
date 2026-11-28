@@ -42,9 +42,13 @@ several services" section of `CHECKLIST.md`.
 - [Monorepos with several services, step 7](/guides/monorepo/#mono-fast-build): A new step on the configuration cache and a build cache that only builds of `main` save.
 - [Monorepos with several services, step 8](/guides/monorepo/#mono-one-service): Each vertical has its own `AGENTS.md` and its service its own `compose.yaml`.
 - [Monorepos with several services, step 9](/guides/monorepo/#mono-ci): One workflow builds every project with the cache of `main` and runs the convention plugins' tests.
+- [gRPC services, step 1](/guides/grpc/#grpc-when): gRPC is the default API for what your own services and frontends call; REST is added next to it for outside callers. The guide gains steps on tokens (`grpc-auth`) and streams (`grpc-streaming`) and corrects the versions Boot 4.2 manages: Spring gRPC 1.1.2, gRPC Java 1.84.1, Protocol Buffers 4.36.2.
+- [Protobuf contracts, step 1](/guides/protobuf-contracts/#proto-home): A new guide on the `.proto` contract, from who owns it to how it changes without breaking clients.
+- [gRPC behind a Next.js frontend, step 1](/guides/grpc-frontend/#gweb-bff): A new guide on calling gRPC services from the Next.js server, never from the browser.
 
 ### Other changes
 
+- New checklist items for gRPC (GRPC-13 to GRPC-15, PROTO-01 to PROTO-07, GWEB-01 to GWEB-08) and GRPC-01 and GRPC-05 reworded. They apply to projects that serve gRPC, which start.pyahu.io does not generate yet, so a generated `CHECKLIST.md` does not change.
 - A monorepo option on start.pyahu.io and in the API (`layout=monorepo`, `verticals=name:architecture:database,...`), proven by fixtures/monorepo, which is what the generator produces for its options. Each vertical is a folder, `verticals/<name>/`, with its service in `service/` and its contract project in `api/`. Each vertical's `ArchitectureTest` names the packages it may use of the platform: itself, every contract and the libraries.
 - The quality report keeps one report per project, so a build of several projects writes one for each service. A project with one service writes the same report as before.
 

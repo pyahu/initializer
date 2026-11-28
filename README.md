@@ -7,7 +7,7 @@ claim. The other steps rest on the official documentation the guide lists.
 
 - Site: https://initializer.pyahu.io
 - Generator: https://start.pyahu.io (public preview)
-- [The guides](https://initializer.pyahu.io/guides/): 24 guides in six parts (foundations, build the service,
+- [The guides](https://initializer.pyahu.io/guides/): 26 guides in six parts (foundations, build the service,
   events and data, run in production, ship, grow)
 - [Agent Skill](skills/): the same guides as plain Markdown for AI coding tools and team reviews
 - How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md), or [AGENTS.md](AGENTS.md) for the short version

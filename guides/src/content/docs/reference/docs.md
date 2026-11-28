@@ -495,6 +495,10 @@ Baseline **v0.1-b3**. The baseline version is what the examples use. The documen
 - [Postgres module](https://java.testcontainers.org/modules/databases/postgres/)
 - [Community 5.0.4 release notes](https://docs.liquibase.com/community/release-notes/liquibase-community-5-0-4-release-notes)
 
+### [gRPC behind a Next.js frontend](/guides/grpc-frontend/)
+
+- None yet.
+
 ### [gRPC services](/guides/grpc/)
 
 - [Configure liveness/readiness/startup probes (task)](https://v1-36.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
@@ -659,6 +663,10 @@ Baseline **v0.1-b3**. The baseline version is what the examples use. The documen
 - [Micrometer OTLP registry](https://docs.micrometer.io/micrometer/reference/1.18/implementations/otlp.html)
 - [Micrometer Observation](https://docs.micrometer.io/micrometer/reference/observation.html)
 - [Micrometer Tracing reference](https://docs.micrometer.io/tracing/reference/1.8/index.html)
+
+### [Protobuf contracts](/guides/protobuf-contracts/)
+
+- None yet.
 
 ### [RabbitMQ](/guides/rabbitmq/)
 

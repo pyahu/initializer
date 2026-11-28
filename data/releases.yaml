@@ -40,7 +40,20 @@ releases:
         text: Each vertical has its own `AGENTS.md` and its service its own `compose.yaml`.
       - step: monorepo#mono-ci
         text: One workflow builds every project with the cache of `main` and runs the convention plugins' tests.
+      - step: grpc#grpc-when
+        text: >-
+          gRPC is the default API for what your own services and frontends call; REST is added next to it for outside
+          callers. The guide gains steps on tokens (`grpc-auth`) and streams (`grpc-streaming`) and corrects the
+          versions Boot 4.2 manages: Spring gRPC 1.1.2, gRPC Java 1.84.1, Protocol Buffers 4.36.2.
+      - step: protobuf-contracts#proto-home
+        text: A new guide on the `.proto` contract, from who owns it to how it changes without breaking clients.
+      - step: grpc-frontend#gweb-bff
+        text: A new guide on calling gRPC services from the Next.js server, never from the browser.
     changes:
+      - >-
+        New checklist items for gRPC (GRPC-13 to GRPC-15, PROTO-01 to PROTO-07, GWEB-01 to GWEB-08) and GRPC-01 and
+        GRPC-05 reworded. They apply to projects that serve gRPC, which start.pyahu.io does not generate yet, so a
+        generated `CHECKLIST.md` does not change.
       - >-
         A monorepo option on start.pyahu.io and in the API (`layout=monorepo`, `verticals=name:architecture:database,...`),
         proven by fixtures/monorepo, which is what the generator produces for its options. Each vertical is a folder,

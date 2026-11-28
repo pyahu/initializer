@@ -2,125 +2,223 @@
 
 # gRPC services
 
-Serve and call gRPC from Spring Boot 4.2 with a safe contract, deadlines, honest errors and calls spread across pods.
+Serve and call gRPC from Spring Boot 4.2 as the default API, with a checked contract, tokens, deadlines, honest errors and calls spread across pods.
 
 On the web: https://initializer.pyahu.io/guides/grpc/. Written for baseline v0.1-b3: Java 25, Spring Boot 4.2.0.
 
 You moved two internal services from JSON to gRPC and the first week looks great. Then you scale the server to
 four pods and one of them runs hot while three sit idle. A slow call hangs for minutes because nothing told it to
-stop. And a reused field number breaks a client you forgot existed.
+stop. The health check that Kubernetes calls starts failing the day you add login, and the frontend shows users
+`[internal] order 42 not found`.
 
-gRPC is fast and strict but it brings its own failure modes. This guide covers when to use it, how to keep the
-contract safe and how to run it in Kubernetes with Spring Boot 4.2, which supports gRPC out of the box.
+gRPC is fast and strict, and it brings its own failure modes. This guide makes gRPC the default API of a Spring
+Boot 4.2 service and covers what each of those failures needs: the contract, the setup, tokens, deadlines, errors,
+streams and running it in Kubernetes.
 
 ## What you'll learn
 
-1. When is gRPC the right choice?
-2. How do I change the contract without breaking clients?
+1. Should my service speak gRPC or REST?
+2. Where does the contract live and how is it checked?
 3. How do I add gRPC to a Spring Boot service?
-4. How long should a call wait?
-5. Which errors should I return and which calls can be retried?
-6. How does Kubernetes know a gRPC service is healthy?
-7. Why does one pod get all the calls?
-8. How do I see and secure gRPC traffic?
+4. How does the service know who is calling?
+5. How long should a call wait?
+6. Which errors should I return and which calls can be retried?
+7. When should a call stream?
+8. How does Kubernetes know a gRPC service is healthy?
+9. Why does one pod get all the calls?
+10. How do I see and encrypt gRPC traffic?
 
-## 1. When is gRPC the right choice?
+## 1. Should my service speak gRPC or REST?
 
-**In short:** for calls between your own services that need a strict contract, streaming or many small calls. Keep
-REST for browsers, public APIs and partners.
+**In short:** gRPC for every API that your own services and frontends call. Add REST only for callers outside your
+platform that need plain HTTP and JSON.
 
 ### What's going on
 
 gRPC sends Protocol Buffers messages over HTTP/2. You describe the service once in a `.proto` file and generate
-typed clients and servers for many languages. One connection carries many calls at once and a call can stream
-messages in either direction.
+typed clients and servers for many languages. Deadlines, status codes, streaming and health checks are part of the
+protocol, so every service handles them the same way.
 
-That strictness is the point inside a system you control. Outside it, the same strictness hurts: a browser cannot
-call gRPC directly and needs a proxy. Partners expect plain HTTP and JSON they can try with `curl`.
+That strictness pays off when you own both sides: a renamed field breaks the build, not production. Large platforms
+made the same call. Netflix wrote in its CNCF case study that all its new Java development starts with a
+gRPC-enabled application, and Spotify has explained in public talks why it moves its services to gRPC.
+Google designs its APIs in `.proto` files and serves JSON from the same contract.
+
+A browser cannot call a gRPC service by itself. gRPC-Web needs a proxy, its JavaScript library gets no new
+features, and neither gRPC Java nor Spring gRPC speaks it. With a Next.js frontend that does not matter: the
+Next.js server calls the service and the browser only talks to Next.js, as
+[gRPC behind a Next.js frontend](grpc-frontend.md) shows.
 
 ### Do this
 
-1. Use gRPC for service to service calls inside your platform, especially chatty or streaming ones.
-2. Keep public and browser facing APIs on REST, as [REST APIs, contract first](rest-apis.md) shows.
-3. When one service needs both, serve both from the same app (step 3 shows how).
+1. Expose the service's API over gRPC by default.
+2. Let the frontend call it from the Next.js server, never from the browser.
+3. When a partner or a public client needs REST, add a REST adapter next to the gRPC one. Both call the same use
+   case, and the REST side gets its own OpenAPI contract ([REST APIs, contract first](rest-apis.md)).
+4. Do not wait for Spring to serve JSON from the `.proto` file: that request is still open in Spring gRPC, and
+   its lead suggests a controller per method meanwhile.
 
 ### When this is not for you
 
-- Your only callers are browsers or outside partners: stay with REST.
-- Your team has one service and no other consumers yet: the contract tooling costs more than it saves.
+- Your only callers are outside partners: start with REST and skip gRPC.
+- Your gateway is Envoy and you want one contract for both: Envoy's gRPC-JSON transcoder serves REST from
+  `google.api.http` annotations in the `.proto` file. The field names then become a public JSON contract
+  ([Protobuf contracts, step 7](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-breaking)).
+- The callers cannot generate code from a `.proto` file, such as scripts and no-code tools: give them REST.
 
-## 2. How do I change the contract without breaking clients?
+## 2. Where does the contract live and how is it checked?
 
-**In short:** keep the `.proto` files in Git, run `buf lint` and `buf breaking` in CI and never reuse a field
-number.
+**In short:** in a contract project owned by the service, built into one jar with the `.proto` files and the
+generated Java. CI runs `buf lint`, `buf format` and `buf breaking` on it.
 
 ```sh
-buf breaking --against '.git#branch=main'
+buf breaking api --against ".git#ref=$BASE_SHA,subdir=api"
 ```
 
 ### What's going on
 
-In Protocol Buffers a field travels by its number, not its name. Rename a field and old clients keep working. Reuse
-a number or change a field's type and old clients read garbage without any error.
+The `.proto` files are the contract. When every consumer copies them, or compiles a shared folder on its own, the
+copies drift and the same classes get generated in several jars. One project that owns the files and publishes them
+avoids both.
 
-Think of field numbers as the slots in a mailroom: you can relabel a slot but if you hand an old slot to someone
-else, their mail lands with the wrong person.
+A field travels by its number, not its name. Think of field numbers as the slots in a mailroom: you can relabel a
+slot, but if you hand an old slot to someone else, their mail lands with the wrong person. Reuse a number or change
+a field's type and old clients read the wrong value without any error. Buf, the common Protobuf toolchain, checks
+this for you: `buf breaking` compares the contract with the commit the change starts from and fails on a change
+that breaks old clients.
 
 ### Do this
 
-1. Keep the `.proto` files next to the service that owns them, in Git.
-2. Run `buf lint` in CI to keep names and layout consistent.
-3. Run `buf breaking --against` the main branch in CI, so a change that breaks old clients fails the build.
-4. When you delete a field, mark its number and name as `reserved` so nobody reuses them.
-5. Never change a field's type. Add a new field with a new number instead.
+1. Keep the `.proto` files in the owner's contract project, under `src/main/proto`
+   ([Protobuf contracts, step 1](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-home)).
+2. Run `buf lint` and `buf format -d --exit-code` in CI, from the contract project, where `buf.yaml` is.
+3. Run `buf breaking` in CI against the commit the change starts from: the pull request's base, or the commit
+   before the push on `main`, fetched first. Comparing with `main` itself after a push to `main` compares the change
+   with itself ([Protobuf contracts, step 7](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-breaking) shows the commands).
+4. Never change a field's type or reuse a number. Add a new field with a new number instead.
+5. Removing a field fails the check on purpose. Do it only once no client reads it, and approve that change
+   explicitly ([Protobuf contracts, step 7](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-breaking)).
 
 ### When this is not for you
 
 - Clients and server always ship together, in one deployment: breaking checks matter less, though they are cheap.
+- The contract has no release yet and no client: change it freely, and turn the check on with the first release.
 
 ## 3. How do I add gRPC to a Spring Boot service?
 
-**In short:** add `spring-boot-starter-grpc-server`, generate the Java classes from the `.proto` file and mark your
-implementation with `@GrpcService`. It listens on port 9090, next to the web server.
+**In short:** add `spring-boot-starter-grpc-server`, apply the `com.google.protobuf` Gradle plugin and implement
+the generated base class. The server listens on port 9090, next to the web server.
 
 ### What's going on
 
-Spring Boot 4.2 has gRPC support built in, based on the Spring gRPC project. Spring Boot's BOM (bill of materials, its list
-of managed dependency versions) sets Spring gRPC 1.1.1, gRPC Java 1.83.1 and Protocol Buffers 4.35.1.
+Spring Boot 4.2 has gRPC support built in: the auto-configuration lives in Boot, on top of the Spring gRPC library.
+Boot's BOM (bill of materials, its list of managed dependency versions) sets Spring gRPC 1.1.2, gRPC Java 1.84.1
+and Protocol Buffers 4.36.2.
 
 By default the gRPC server runs on its own Netty server, on port 9090, separate from Tomcat on 8080. So one service
-can serve REST and gRPC side by side without either getting in the other's way.
+can serve gRPC, Actuator and, if you add it, REST, side by side.
+
+When the Protobuf plugin is applied, Boot's Gradle plugin sets the `protoc` compiler to the version that matches
+Protocol Buffers on the classpath. Once you declare the `grpc` code generator, it sets that one too and adds it to
+every generation task.
 
 ### Do this
 
 1. Add `spring-boot-starter-grpc-server` to serve and `spring-boot-starter-grpc-client` to call other services.
-2. Add the `com.google.protobuf` Gradle plugin. The Spring Boot Gradle plugin notices it and configures the code
-   generation for you.
-3. Extend the generated base class and mark it with `@GrpcService`:
+   For tests, add `spring-boot-starter-grpc-server-test` and `spring-boot-starter-grpc-client-test`.
+2. Apply the `com.google.protobuf` Gradle plugin and declare the `grpc` generator. Boot fills in both versions:
 
-   ```java
-   @GrpcService
-   class PaymentsService extends PaymentsGrpc.PaymentsImplBase {
+   ```kotlin
+   protobuf {
+       plugins { create("grpc") }
    }
    ```
 
-4. To call another service, name a channel (the connection settings for that server) and import its stub (the
-   generated client class):
+3. Extend the generated base class. `@GrpcService` is optional and lets you add interceptors to one service:
 
    ```java
-   @ImportGrpcClients(target = "payments", types = PaymentsGrpc.PaymentsBlockingStub.class)
+   @GrpcService
+   class OrderGrpcService extends OrderServiceGrpc.OrderServiceImplBase {
+   }
    ```
 
-   and set `spring.grpc.client.channel.payments.target` to the server's address.
+4. To call another service, import its stub (the generated client class) on a named channel, the connection
+   settings for that server:
+
+   ```java
+   @ImportGrpcClients(target = "payments", types = PaymentServiceGrpc.PaymentServiceBlockingStub.class)
+   ```
+
+   and set `spring.grpc.client.channel.payments.target`, as step 9 shows.
 5. Change the port with `spring.grpc.server.port` if 9090 is taken.
-6. Test with `@AutoConfigureTestGrpcTransport` from the test starter, which runs the calls in process.
+6. Test with `@AutoConfigureTestGrpcTransport`, which runs the calls in process with no network.
 
 ### When this is not for you
 
-- You must serve gRPC through Tomcat on one port: Boot can switch to the servlet transport but HTTP/2 must be on.
-  Keep the separate port unless something forces you.
+- You must serve gRPC through Tomcat on one port: Boot can switch to the servlet transport, with HTTP/2 on and
+  `grpc-servlet-jakarta` added. Keep the separate port unless something forces you.
+- You do not use Boot's Gradle plugin, such as in a contract library: set the `protoc` and `protoc-gen-grpc-java`
+  versions yourself ([Protobuf contracts, step 1](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-home)).
 
-## 4. How long should a call wait?
+## 4. How does the service know who is calling?
+
+**In short:** the caller sends its OAuth access token in the `authorization` metadata, and Spring Security
+validates it. Write the rules yourself, deny what they do not name and leave only the health and reflection
+services open.
+
+```java
+requests.methods("grpc.*/*").permitAll();
+requests.allRequests().denyAll();
+```
+
+### What's going on
+
+gRPC metadata are HTTP/2 headers. Spring gRPC reads `authorization: Bearer <token>` and checks the token the same
+way a REST service does ([Security hardening](security.md)).
+
+Boot tries to help: when the app can decode tokens and defines no gRPC rules, Boot adds one rule, every call must
+be authenticated. That includes the health service, and Kubernetes' gRPC probes send no token. The day you add
+login, every probe fails and no pod ever becomes ready.
+
+Between services, a shared secret key is tempting. It makes every caller the same caller, often with every right,
+and the service can no longer tell which user a call is for. A token says who is calling and for whom.
+
+### Do this
+
+1. Configure the token issuer as for REST, with `spring.security.oauth2.resourceserver.jwt.issuer-uri`.
+2. Define the rules as one interceptor bean, so Boot's default stays out:
+
+   ```java
+   @Bean
+   @GlobalServerInterceptor
+   AuthenticationProcessInterceptor grpcSecurity(GrpcSecurity grpc) throws Exception {
+       return grpc
+           .authorizeRequests(requests -> {
+               requests.methods("shop.orders.v1.OrderService/CancelOrder").hasAuthority("SCOPE_orders.write");
+               requests.methods("shop.orders.v1.OrderService/*").authenticated();
+               requests.methods("grpc.*/*").permitAll();
+               requests.allRequests().denyAll();
+           })
+           .oauth2ResourceServer(resourceServer -> resourceServer.jwt(withDefaults()))
+           .build();
+   }
+   ```
+
+3. When a service calls another one for a user, forward the user's token. The receiving service must accept its
+   audience ([Security hardening, step 1](https://initializer.pyahu.io/guides/security/#sec-token-audience)).
+4. When a service calls for itself, such as a scheduled job, get its own token with the client credentials grant
+   and reuse it until it expires. Spring gRPC's `BearerTokenAuthenticationInterceptor` takes a supplier of the
+   token; back it with Spring Security's `OAuth2AuthorizedClientManager`, which caches the token, instead of asking
+   the issuer on every call.
+
+### When this is not for you
+
+- A service mesh gives every pod a certificate with its identity: use that for service to service trust, and keep
+  validating the user's token in the service.
+- The service has no users at all, only other services inside one network policy: tokens still tell you which
+  service called, which logs and audits need.
+
+## 5. How long should a call wait?
 
 **In short:** always set a deadline. gRPC sets none by default, so a call can wait forever.
 
@@ -133,25 +231,30 @@ spring.grpc.client.channel.payments.default.deadline: 2s
 A deadline is the time by which the caller needs an answer. Without one, a stuck server holds the caller's thread
 and connection for as long as it stays stuck and the delay spreads to everyone upstream.
 
-When the deadline passes, the call ends with `DEADLINE_EXCEEDED`. The server can see the deadline too and stop
-working on an answer nobody will read.
+When the deadline passes, the call ends with `DEADLINE_EXCEEDED`. The deadline travels with the call as a timeout,
+so the server sees it too and can stop working on an answer nobody will read. gRPC Java passes the time left on to
+the next call by itself, as long as the gRPC `Context` of the incoming call is current.
 
 ### Do this
 
-1. Set a default deadline per channel with `spring.grpc.client.channel.<name>.default.deadline`.
+1. Set a default deadline per channel with `spring.grpc.client.channel.<name>.default.deadline`. It applies only to
+   calls that set none themselves.
 2. Size it from the slowest normal answer of that service, with a margin, the same way as for HTTP in
    [HTTP clients](http-clients.md).
-3. When a server calls another service, pass on the time left instead of starting a new, longer deadline.
-4. On the server, check whether the call was cancelled before doing expensive work.
+3. When a server calls another service, let the time left flow on instead of starting a new, longer deadline. If
+   you hand work to another thread, wrap it with `Context.current().wrap(...)` so the deadline goes with it.
+4. On the server, check `Context.current().isCancelled()` before expensive work and stop when it is true.
 
 ### When this is not for you
 
-- Long lived streams, such as a subscription: give them no deadline but use keepalive and handle cancellation.
+- Long lived streams, such as a subscription: see step 7.
+- A call the user waits for in a browser: the frontend sets the deadline and the service passes it on
+  ([gRPC behind a Next.js frontend, step 4](https://initializer.pyahu.io/guides/grpc-frontend/#gweb-deadlines)).
 
-## 5. Which errors should I return and which calls can be retried?
+## 6. Which errors should I return and which calls can be retried?
 
-**In short:** return the gRPC status code that tells the client what to do and retry only `UNAVAILABLE` on calls
-that are safe to repeat.
+**In short:** return the status code that tells the client what to do, with an `ErrorInfo` detail that names the
+reason. Retry only `UNAVAILABLE`, and only on calls that are safe to repeat.
 
 ### What's going on
 
@@ -159,23 +262,85 @@ gRPC has a fixed list of status codes. The client reads them to decide its next 
 the request, `NOT_FOUND` means it does not exist, `UNAVAILABLE` means try again. Sending everything as `UNKNOWN` or
 `INTERNAL` leaves the client guessing.
 
-gRPC Java has retries switched on but with no retry policy, so nothing is retried until you configure it.
+The code alone is often not enough. A frontend that parses the message text to tell "order not found" from "order
+already shipped" breaks the day someone rewords it. gRPC's richer error model sends a `google.rpc.Status` with typed
+details: `ErrorInfo` carries a stable reason such as `ORDER_ALREADY_SHIPPED`, and `BadRequest` lists the fields
+that failed. Google's API guidelines require an `ErrorInfo` on every error.
+
+gRPC Java repeats a call by itself only when it knows the server's application code has not processed it, a
+transparent retry. Every other retry needs a retry policy, and there is none by default. Google's guidelines retry
+only `UNAVAILABLE`; `DEADLINE_EXCEEDED` may come back even when the work was done.
 
 ### Do this
 
-1. Map your exceptions to status codes in one place, with a `@GrpcAdvice` class and `@GrpcExceptionHandler`
-   methods.
-2. Use `UNAVAILABLE` only when the client may retry the same call.
-3. Configure retries per method in the channel's `service-config`: a `retry` with `max-attempts`, backoff and
-   `retryable-status-codes`.
-4. Retry only methods that are safe to repeat and keep the attempts inside the deadline.
+1. Map exceptions to statuses in one place: a bean that implements Spring gRPC's `GrpcExceptionHandler`. Return
+   `null` for exceptions it does not know; they end as `UNKNOWN`, without your message.
+
+   ```java
+   @Component
+   class OrderErrors implements GrpcExceptionHandler {
+
+       @Override
+       public @Nullable StatusException handleException(Throwable exception) {
+           if (exception instanceof OrderAlreadyShipped shipped) {
+               return StatusProto.toStatusException(Status.newBuilder()
+                   .setCode(Code.FAILED_PRECONDITION_VALUE)
+                   .setMessage("Order " + shipped.orderId() + " has already shipped")
+                   .addDetails(Any.pack(ErrorInfo.newBuilder()
+                       .setReason("ORDER_ALREADY_SHIPPED")
+                       .setDomain("orders.shop.example.com")
+                       .build()))
+                   .build());
+           }
+           return null;
+       }
+   }
+   ```
+
+2. List the reasons in the contract, next to the methods that return them, so clients can rely on them.
+3. Use `UNAVAILABLE` only when the client may retry the same call.
+4. Configure retries per method in the channel's `service-config`: a `retry` with `max-attempts` (gRPC Java limits
+   it to 5 by default), backoff and `retryable-status-codes: UNAVAILABLE`.
+5. Retry only methods that are safe to repeat and keep the attempts inside the deadline.
 
 ### When this is not for you
 
-- The method changes data and has no idempotency key: do not retry it. See
-  [HTTP clients](http-clients.md) for how to make writes safe to retry.
+- The method changes data and has no idempotency key: do not retry it. A `request_id` field makes it safe
+  ([Protobuf contracts, step 4](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-methods)).
+- A service mesh retries for you: configure retries in one place, the mesh or the channel, never both, or the
+  attempts multiply.
 
-## 6. How does Kubernetes know a gRPC service is healthy?
+## 7. When should a call stream?
+
+**In short:** use unary calls, one request and one response, by default. Stream only when the server pushes updates
+over time, and give every stream an end and a cancel handler.
+
+### What's going on
+
+A stream stays on one connection, and so on one pod, for its whole life: once started it cannot be balanced. It
+holds memory and a handler on both sides. If nobody stops the work when the client goes away, open streams pile up
+until the pod runs out of threads or memory.
+
+Streams also have flow control. If the server writes faster than the client reads, the messages queue up in memory.
+Buf's style guide says to avoid streaming unless you need it.
+
+### Do this
+
+1. Keep request and response calls unary, long lists included: page them instead
+   ([Protobuf contracts, step 4](https://initializer.pyahu.io/guides/protobuf-contracts/#proto-methods)).
+2. Use a server stream for progress, logs and live status.
+3. On the server, register `setOnCancelHandler` on the `ServerCallStreamObserver` and stop the work there.
+4. For a fast producer, write only while `isReady()` is true and resume in `setOnReadyHandler`.
+5. End every stream after a fixed time, for example 30 minutes, and let the client open a new one from the last
+   event it saw. That also moves long clients to new pods.
+
+### When this is not for you
+
+- Both sides send messages at once, such as a chat: a bidirectional stream works between services, but no browser
+  can do it ([gRPC behind a Next.js frontend](grpc-frontend.md)).
+- The client sends one large upload: a client stream of chunks fits, with the same end and cancel handling.
+
+## 8. How does Kubernetes know a gRPC service is healthy?
 
 **In short:** give liveness and readiness separate named gRPC health checks. Never use overall application
 health as liveness.
@@ -187,11 +352,13 @@ Kubernetes asks two questions. Liveness: should it restart the pod? Readiness: s
 gRPC has a standard health check protocol. Boot 4.2 starts its health service as soon as the app has a gRPC
 service and updates it from the app's own health every 5 seconds. The overall check, whose service name is empty,
 includes all health indicators. A failed database can make it fail even when restarting the process cannot help.
-Using that check for liveness restarts every pod during a database outage.
+Using that check for liveness restarts every pod during a database outage. It also reports serving until its first
+update, whatever the app's state.
 
-Kubernetes can call that protocol directly: the `grpc` probe type is stable since Kubernetes 1.27. Server
-reflection is also on by default. It lets tools list your services and methods, which helps when debugging and
-also helps anyone who can reach the port.
+Kubernetes can call that protocol directly: the `grpc` probe type is stable since Kubernetes 1.27. It sends no
+token, so the health service must stay open (step 4). Server reflection is also on by default in Boot, though plain
+gRPC leaves it off. It lets tools list your services and methods, which helps when debugging and also helps anyone
+who can reach the port.
 
 ### Do this
 
@@ -228,10 +395,11 @@ also helps anyone who can reach the port.
 
 - You use reflection with tools like `grpcurl` against production on purpose: keep it and make sure only your
   network can reach port 9090.
-- The gRPC port uses TLS or mTLS: Kubernetes' native gRPC probes do not support TLS or authentication. Use the
-  HTTP probes on an internal HTTP port or a separate health transport instead; keep the application port secure.
+- The gRPC port uses TLS or mTLS: Kubernetes' native gRPC probes are plaintext, and their TLS mode is still alpha
+  and does not check certificates. Use the HTTP probes on an internal HTTP port instead; keep the application port
+  secure.
 
-## 7. Why does one pod get all the calls?
+## 9. Why does one pod get all the calls?
 
 **In short:** a normal Kubernetes Service balances connections and gRPC keeps one connection open. Spread the calls
 in the client, through a headless Service or with a service mesh.
@@ -249,7 +417,8 @@ calls land on whichever pod got that connection.
 > **Diagram:** A cluster IP Service balances connections; gRPC keeps one connection, so balance the calls instead. Two panels. Left, the failure, marked with a cross: a gRPC client opens one HTTP/2 connection to a Kubernetes Service with a cluster IP; the Service picks one pod for that connection, so pod 1 receives every call while pods 2 and 3 stay idle. Right, the recommendation: the client resolves a headless Service through DNS, gets one address per pod, opens a connection to each and uses the round_robin policy, so each of the three pods receives about a third of the calls. A note at the bottom says that a cluster IP balances connections, gRPC keeps one connection open, so calls must be balanced in the client or by a service mesh.
 
 A headless Service, with `clusterIP: None`, returns the address of every pod in DNS. The client opens a connection
-to each one and spreads calls across them. Boot's channels already use the `round_robin` policy.
+to each one and spreads calls across them. Boot's channels already use the `round_robin` policy, where plain gRPC
+Java would pick the first address; it only helps when the target resolves to several addresses.
 
 ### Do this
 
@@ -261,9 +430,12 @@ to each one and spreads calls across them. Boot's channels already use the `roun
 
 ### When this is not for you
 
-- You run a service mesh that balances per call: point the client at the normal Service and let the mesh do it.
+- You run a service mesh that balances per call, such as Linkerd: point the client at the normal Service and let
+  the mesh do it.
+- The server runs one pod: there is nothing to spread yet, but the headless Service costs nothing and is ready for
+  the first scale up.
 
-## 8. How do I see and secure gRPC traffic?
+## 10. How do I see and encrypt gRPC traffic?
 
 **In short:** keep Boot's observations on so gRPC calls show up in traces and metrics like HTTP ones. Encrypt
 traffic with an SSL bundle.
@@ -277,8 +449,9 @@ spring.grpc.server.ssl.bundle: grpc-server
 Boot instruments gRPC servers and clients with Micrometer observations, on by default. Each call becomes a span
 and a timer, so the pipeline from [Observability](observability.md) covers gRPC with no extra work.
 
-For security, gRPC uses the same TLS as HTTPS. Boot reads certificates from an SSL bundle, a named set of
-certificates and keys ([security guide, step 9](https://initializer.pyahu.io/guides/security/#sec-tls)), on the server and on each client channel. With mutual TLS, the server also checks the client's certificate.
+For encryption, gRPC uses the same TLS as HTTPS. Boot reads certificates from an SSL bundle, a named set of
+certificates and keys ([security guide, step 9](https://initializer.pyahu.io/guides/security/#sec-tls)), on the server and on each client
+channel. With mutual TLS, the server also checks the client's certificate.
 
 ### Do this
 
@@ -291,6 +464,7 @@ certificates and keys ([security guide, step 9](https://initializer.pyahu.io/gui
 ### When this is not for you
 
 - A service mesh already encrypts traffic between pods with mutual TLS: you can leave TLS off in the app.
+- Traffic never leaves one node, such as a local test: TLS can stay off there, never in a shared cluster.
 
 ## Put it all together
 
@@ -298,46 +472,69 @@ This is where each step lands.
 
 ### In the build
 
-- `spring-boot-starter-grpc-server` and, to call others, `spring-boot-starter-grpc-client` (step 3).
-- The `com.google.protobuf` Gradle plugin, which Boot configures (step 3).
-- `buf lint` and `buf breaking --against` the main branch as CI checks (step 2).
+- The service's contract project with the `.proto` files, and `buf lint`, `buf format` and `buf breaking` against
+  the commit the change starts from as CI checks (step 2).
+- `spring-boot-starter-grpc-server` and, to call others, `spring-boot-starter-grpc-client`, plus their test
+  starters (step 3).
+- The `com.google.protobuf` Gradle plugin with the `grpc` generator declared, which Boot configures (step 3).
+
+**Check it:** remove a field from a message in a branch and open a pull request: `buf breaking` fails and names the
+field.
+
+### In the code
+
+- One `AuthenticationProcessInterceptor` with a rule per method, health and reflection open and everything else
+  denied (step 4).
+- One `GrpcExceptionHandler` that returns a status with an `ErrorInfo` reason (step 6).
+- A cancel handler on every stream, and an end after a fixed time (step 7).
+
+**Check it:** call a method with `grpcurl` and no token: the answer is `UNAUTHENTICATED`, while
+`grpc.health.v1.Health/Check` still answers. Call a method that fails and read the `ErrorInfo` reason in the details.
 
 ### In application.yaml
 
-- A default deadline and the target for each client channel (steps 4 and 7).
-- A per method retry policy only for methods that are safe to repeat (step 5).
-- Reflection off in production (step 6) and `spring.grpc.server.keepalive.connection.max-age` set (step 7).
-- An SSL bundle on the server and on each channel, unless a mesh already encrypts the traffic (step 8). With
-  TLS on the gRPC port, the probes move to HTTP (step 6).
+- A default deadline and the target for each client channel (steps 5 and 9).
+- A per method retry policy only for methods that are safe to repeat (step 6).
+- Reflection off in production (step 8) and `spring.grpc.server.keepalive.connection.max-age` set (step 9).
+- An SSL bundle on the server and on each channel, unless a mesh already encrypts the traffic (step 10). With
+  TLS on the gRPC port, the probes move to HTTP (step 8).
+
+**Check it:** make the called service sleep longer than the channel's deadline: the call ends with
+`DEADLINE_EXCEEDED` at the deadline, not when the service answers.
 
 ### In the Deployment
 
 - Port 9090 declared, with named `liveness` and `readiness` checks on a plaintext port or internal HTTP probes
-  when the gRPC port uses TLS (step 6).
-- A headless Service for gRPC clients or a mesh that balances per call (step 7).
+  when the gRPC port uses TLS (step 8).
+- A headless Service for gRPC clients or a mesh that balances per call (step 9).
+
+**Check it:** scale the server to three pods and watch the call count per pod: it should be about even.
 
 ## Checklist
 
 ### Generated configuration
 
-- **GRPC-01** buf lint and buf breaking against the main branch run in CI for every .proto change. (step 2; when api: grpc)
+- **GRPC-01** buf lint, buf format and buf breaking against the main branch run in CI for every .proto change. (step 2; when api: grpc)
 - **GRPC-03** gRPC is served by spring-boot-starter-grpc-server on its own port (9090 by default), apart from the HTTP port. (step 3; when api: grpc)
-- **GRPC-04** Every gRPC client channel sets default.deadline. (step 4; when api: grpc)
-- **GRPC-06** Retry policies only on methods that are safe to repeat, with every attempt inside the deadline. (step 5; when api: grpc)
-- **GRPC-08** Server reflection is off in production unless the team relies on it there. (step 6; when api: grpc)
-- **GRPC-10** spring.grpc.server.keepalive.connection.max-age is set so clients reconnect and spread over new pods. (step 7; when api: grpc)
-- **GRPC-11** gRPC observations stay enabled on the server and on every client channel. (step 8; when api: grpc)
+- **GRPC-04** Every gRPC client channel sets default.deadline. (step 5; when api: grpc)
+- **GRPC-06** Retry policies only on methods that are safe to repeat, with every attempt inside the deadline. (step 6; when api: grpc)
+- **GRPC-08** Server reflection is off in production unless the team relies on it there. (step 8; when api: grpc)
+- **GRPC-10** spring.grpc.server.keepalive.connection.max-age is set so clients reconnect and spread over new pods. (step 9; when api: grpc)
+- **GRPC-11** gRPC observations stay enabled on the server and on every client channel. (step 10; when api: grpc)
+- **GRPC-13** One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call. (step 4; when api: grpc)
 
 ### Verified behaviour
 
 - **GRPC-02** Deleted fields have their numbers and names reserved; no field number is reused or changes type. (step 2; when api: grpc)
-- **GRPC-05** Exceptions map to specific status codes in one @GrpcAdvice; UNAVAILABLE only when the client may retry. (step 5; when api: grpc)
+- **GRPC-05** Exceptions map to specific status codes with an ErrorInfo reason in one GrpcExceptionHandler; UNAVAILABLE only when the client may retry. (step 6; when api: grpc)
+- **GRPC-14** Calls between services carry the user's token or the caller's own client credentials token, cached until it expires; no shared static key. (step 4; when api: grpc)
+- **GRPC-15** Every streaming method stops its work on cancellation and ends after a fixed time; request and response calls are unary. (step 7; when api: grpc)
 
 ### Deployment prerequisites
 
-- **GRPC-07** gRPC probes select separate livenessState and readinessState checks; native probes use a plaintext health transport, never a TLS-only port or overall health for liveness. (step 6; when api: grpc)
-- **GRPC-09** Clients reach gRPC servers through a headless Service with a dns target or through a mesh that balances per call. (step 7; when api: grpc)
-- **GRPC-12** gRPC traffic uses TLS from an SSL bundle or mesh mutual TLS; bypass-certificate-validation is never set outside tests. (step 8; when api: grpc)
+- **GRPC-07** gRPC probes select separate livenessState and readinessState checks; native probes use a plaintext health transport, never a TLS-only port or overall health for liveness. (step 8; when api: grpc)
+- **GRPC-09** Clients reach gRPC servers through a headless Service with a dns target or through a mesh that balances per call. (step 9; when api: grpc)
+- **GRPC-12** gRPC traffic uses TLS from an SSL bundle or mesh mutual TLS; bypass-certificate-validation is never set outside tests. (step 10; when api: grpc)
 
 ## References
 
@@ -347,6 +544,31 @@ This is where each step lands.
 - [Spring Boot 4.2 gRPC (first-party since Boot 4.1)](https://docs.spring.io/spring-boot/4.2/reference/io/grpc.html) (not in the baseline yet)
 - [gRPC Java docs](https://grpc.io/docs/languages/java/) (not in the baseline yet)
 - [gRPC Java basics tutorial](https://grpc.io/docs/languages/java/basics/) (not in the baseline yet)
-- [grpc-api javadoc 1.83.1](https://javadoc.io/doc/io.grpc/grpc-api/1.83.1/index.html) (not in the baseline yet)
-- [Proto3 language guide](https://protobuf.dev/programming-guides/proto3/) (not in the baseline yet)
-- [Proto best practices (dos and don'ts)](https://protobuf.dev/best-practices/dos-donts/) (not in the baseline yet)
+- [grpc-api javadoc 1.84.1](https://javadoc.io/doc/io.grpc/grpc-api/1.84.1/index.html) (not in the baseline yet): grpc-api javadoc 1.84.1, the version Spring Boot 4.2.0 manages.
+- [Proto3 language guide](https://protobuf.dev/programming-guides/proto3/) (not in the baseline yet): Proto3 language guide: field numbers, reserved, enums, deprecated fields.
+- [Proto best practices (dos and don'ts)](https://protobuf.dev/best-practices/dos-donts/) (not in the baseline yet): Proto best practices (dos and don'ts): never reuse a tag, reserve deleted fields, UNSPECIFIED zero values.
+- [CNCF case study: Netflix](https://www.cncf.io/case-studies/netflix/) (not in the baseline yet): Netflix on gRPC for internal calls: all new Java development starts with a gRPC-enabled application.
+- [Spotify: why we migrate to gRPC (LeadDev talk)](https://leaddev.com/technical-direction/updated-story-why-we-migrate-grpc-and-how-we-go-about-it) (not in the baseline yet): Spotify on moving its services to gRPC: interceptors, load balancing and traffic management.
+- [Google API design guide](https://docs.cloud.google.com/apis/design/) (not in the baseline yet): How Google designs APIs in Protocol Buffers and serves JSON over HTTP from the same contract.
+- [AIP-127: HTTP and gRPC transcoding](https://google.aip.dev/127) (not in the baseline yet): The google.api.http annotation that maps a gRPC method to an HTTP path and method.
+- [Spring gRPC issue 339: gRPC-JSON transcoding](https://github.com/spring-projects/spring-grpc/issues/339) (not in the baseline yet): Open request for JSON transcoding in Spring gRPC; the lead suggests a REST controller per method meanwhile.
+- [gRPC-Web roadmap](https://github.com/grpc/grpc-web/blob/master/doc/roadmap.md) (not in the baseline yet): gRPC-Web plans no new features; why browsers need another path to gRPC services.
+- [Envoy gRPC-JSON transcoder filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/grpc_json_transcoder_filter) (not in the baseline yet): Serve REST and JSON from google.api.http annotations in front of a gRPC service.
+- [Spring gRPC server and security](https://docs.spring.io/spring-grpc/reference/server.html) (not in the baseline yet): GrpcSecurity, AuthenticationProcessInterceptor, method rules and exception handlers on the gRPC server.
+- [Spring Boot Gradle plugin: reacting to the Protobuf plugin](https://docs.spring.io/spring-boot/4.2/gradle-plugin/reacting.html) (not in the baseline yet): How the Boot plugin sets protoc and protoc-gen-grpc-java to the versions on the classpath.
+- [Spring Boot 4.2 managed dependency coordinates](https://docs.spring.io/spring-boot/4.2/appendix/dependency-versions/coordinates.html) (not in the baseline yet): The versions Boot 4.2 manages: gRPC Java 1.84.1, Protocol Buffers 4.36.2, Spring gRPC 1.1.2.
+- [gRPC deadlines](https://grpc.io/docs/guides/deadlines/) (not in the baseline yet): No deadline by default; how deadlines propagate and how the server sees cancellation.
+- [gRPC error handling and the richer error model](https://grpc.io/docs/guides/error/) (not in the baseline yet): Status codes plus google.rpc.Status details sent in trailing metadata.
+- [gRPC status codes](https://grpc.io/docs/guides/status-codes/) (not in the baseline yet): What each status code means and which ones a client may retry.
+- [AIP-193: errors](https://google.aip.dev/193) (not in the baseline yet): Errors as google.rpc.Status with an ErrorInfo reason and domain on every error.
+- [AIP-194: automatic retry configuration](https://google.aip.dev/194) (not in the baseline yet): Only UNAVAILABLE is retried automatically; DEADLINE_EXCEEDED and the others are not.
+- [gRPC retry](https://grpc.io/docs/guides/retry/) (not in the baseline yet): Retries are enabled but there is no default retry policy; configure one per method.
+- [gRPC proposal A6: client retries](https://github.com/grpc/proposal/blob/master/A6-client-retries.md) (not in the baseline yet): Retry and hedging policies, the cap of 5 attempts and server pushback.
+- [gRPC performance best practices](https://grpc.io/docs/guides/performance/) (not in the baseline yet): Reuse channels; streams cannot be load balanced once started.
+- [gRPC flow control](https://grpc.io/docs/guides/flow-control/) (not in the baseline yet): How flow control limits buffered messages on streams and why fast writers must check readiness.
+- [Buf style guide](https://buf.build/docs/best-practices/style-guide/) (not in the baseline yet): Package versions, folder layout, one request and response per method, no Empty, avoid streaming.
+- [gRPC server reflection](https://grpc.io/docs/guides/reflection/) (not in the baseline yet): What reflection exposes, why public servers may not want it and that plain gRPC leaves it off.
+- [gRPC load balancing on Kubernetes without tears](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/) (not in the baseline yet): Why a cluster IP Service pins gRPC calls to one pod and how clients or a mesh spread them.
+- [gRPC proposal A9: server-side connection management](https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md) (not in the baseline yet): MAX_CONNECTION_AGE makes clients reconnect so new pods get calls.
+- [Linkerd load balancing](https://linkerd.io/2-edge/features/load-balancing/) (not in the baseline yet): A mesh that balances each gRPC request across pods with no client configuration.
+- [Buf breaking change rules](https://buf.build/docs/breaking/rules/) (not in the baseline yet): FILE, PACKAGE, WIRE_JSON and WIRE, and which to use when JSON is read.

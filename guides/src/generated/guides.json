@@ -2992,21 +2992,21 @@
       "title": "gRPC services",
       "state": "draft",
       "baseline": "v0.1-b3",
-      "coverage": "1 of 8 steps is tested here (1 tested claim: 1 reproduced)",
+      "coverage": "1 of 10 steps is tested here (1 tested claim: 1 reproduced)",
       "draft": false,
       "sources": [],
       "questions": [
         {
           "id": "GRPC-Q1",
-          "text": "When is gRPC the right choice?",
+          "text": "Should my service speak gRPC or REST?",
           "answeredIn": "grpc-when",
-          "cardTitle": "1. When is gRPC the right choice?"
+          "cardTitle": "1. Should my service speak gRPC or REST?"
         },
         {
           "id": "GRPC-Q2",
-          "text": "How do I change the contract without breaking clients?",
+          "text": "Where does the contract live and how is it checked?",
           "answeredIn": "grpc-contract",
-          "cardTitle": "2. How do I change the contract without breaking clients?"
+          "cardTitle": "2. Where does the contract live and how is it checked?"
         },
         {
           "id": "GRPC-Q3",
@@ -3015,54 +3015,71 @@
           "cardTitle": "3. How do I add gRPC to a Spring Boot service?"
         },
         {
+          "id": "GRPC-Q9",
+          "text": "How does the service know who is calling?",
+          "answeredIn": "grpc-auth",
+          "cardTitle": "4. How does the service know who is calling?"
+        },
+        {
           "id": "GRPC-Q4",
           "text": "How long should a call wait?",
           "answeredIn": "grpc-deadlines",
-          "cardTitle": "4. How long should a call wait?"
+          "cardTitle": "5. How long should a call wait?"
         },
         {
           "id": "GRPC-Q5",
           "text": "Which errors should I return and which calls can be retried?",
           "answeredIn": "grpc-status",
-          "cardTitle": "5. Which errors should I return and which calls can be retried?"
+          "cardTitle": "6. Which errors should I return and which calls can be retried?"
+        },
+        {
+          "id": "GRPC-Q10",
+          "text": "When should a call stream?",
+          "answeredIn": "grpc-streaming",
+          "cardTitle": "7. When should a call stream?"
         },
         {
           "id": "GRPC-Q6",
           "text": "How does Kubernetes know a gRPC service is healthy?",
           "answeredIn": "grpc-health",
-          "cardTitle": "6. How does Kubernetes know a gRPC service is healthy?"
+          "cardTitle": "8. How does Kubernetes know a gRPC service is healthy?"
         },
         {
           "id": "GRPC-Q7",
           "text": "Why does one pod get all the calls?",
           "answeredIn": "grpc-load-balancing",
-          "cardTitle": "7. Why does one pod get all the calls?"
+          "cardTitle": "9. Why does one pod get all the calls?"
         },
         {
           "id": "GRPC-Q8",
-          "text": "How do I see and secure gRPC traffic?",
+          "text": "How do I see and encrypt gRPC traffic?",
           "answeredIn": "grpc-observe-secure",
-          "cardTitle": "8. How do I see and secure gRPC traffic?"
+          "cardTitle": "10. How do I see and encrypt gRPC traffic?"
         }
       ],
       "cards": {
+        "grpc-auth": {
+          "title": "4. How does the service know who is calling?",
+          "coverage": "not tested here",
+          "records": []
+        },
         "grpc-boot-setup": {
           "title": "3. How do I add gRPC to a Spring Boot service?",
           "coverage": "not tested here",
           "records": []
         },
         "grpc-contract": {
-          "title": "2. How do I change the contract without breaking clients?",
+          "title": "2. Where does the contract live and how is it checked?",
           "coverage": "not tested here",
           "records": []
         },
         "grpc-deadlines": {
-          "title": "4. How long should a call wait?",
+          "title": "5. How long should a call wait?",
           "coverage": "not tested here",
           "records": []
         },
         "grpc-health": {
-          "title": "6. How does Kubernetes know a gRPC service is healthy?",
+          "title": "8. How does Kubernetes know a gRPC service is healthy?",
           "coverage": "1 tested claim: 1 reproduced",
           "records": [
             {
@@ -3074,22 +3091,27 @@
           ]
         },
         "grpc-load-balancing": {
-          "title": "7. Why does one pod get all the calls?",
+          "title": "9. Why does one pod get all the calls?",
           "coverage": "not tested here",
           "records": []
         },
         "grpc-observe-secure": {
-          "title": "8. How do I see and secure gRPC traffic?",
+          "title": "10. How do I see and encrypt gRPC traffic?",
           "coverage": "not tested here",
           "records": []
         },
         "grpc-status": {
-          "title": "5. Which errors should I return and which calls can be retried?",
+          "title": "6. Which errors should I return and which calls can be retried?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "grpc-streaming": {
+          "title": "7. When should a call stream?",
           "coverage": "not tested here",
           "records": []
         },
         "grpc-when": {
-          "title": "1. When is gRPC the right choice?",
+          "title": "1. Should my service speak gRPC or REST?",
           "coverage": "not tested here",
           "records": []
         }
@@ -3097,35 +3119,43 @@
       "contents": [
         {
           "id": "grpc-when",
-          "title": "1. When is gRPC the right choice?"
+          "title": "1. Should my service speak gRPC or REST?"
         },
         {
           "id": "grpc-contract",
-          "title": "2. How do I change the contract without breaking clients?"
+          "title": "2. Where does the contract live and how is it checked?"
         },
         {
           "id": "grpc-boot-setup",
           "title": "3. How do I add gRPC to a Spring Boot service?"
         },
         {
+          "id": "grpc-auth",
+          "title": "4. How does the service know who is calling?"
+        },
+        {
           "id": "grpc-deadlines",
-          "title": "4. How long should a call wait?"
+          "title": "5. How long should a call wait?"
         },
         {
           "id": "grpc-status",
-          "title": "5. Which errors should I return and which calls can be retried?"
+          "title": "6. Which errors should I return and which calls can be retried?"
+        },
+        {
+          "id": "grpc-streaming",
+          "title": "7. When should a call stream?"
         },
         {
           "id": "grpc-health",
-          "title": "6. How does Kubernetes know a gRPC service is healthy?"
+          "title": "8. How does Kubernetes know a gRPC service is healthy?"
         },
         {
           "id": "grpc-load-balancing",
-          "title": "7. Why does one pod get all the calls?"
+          "title": "9. Why does one pod get all the calls?"
         },
         {
           "id": "grpc-observe-secure",
-          "title": "8. How do I see and secure gRPC traffic?"
+          "title": "10. How do I see and encrypt gRPC traffic?"
         }
       ],
       "checklist": [
@@ -3133,7 +3163,7 @@
           "id": "GRPC-01",
           "type": "generated-config",
           "card": "grpc-contract",
-          "text": "buf lint and buf breaking against the main branch run in CI for every .proto change.",
+          "text": "buf lint, buf format and buf breaking against the main branch run in CI for every .proto change.",
           "tags": [
             "api: grpc"
           ]
@@ -3169,7 +3199,7 @@
           "id": "GRPC-05",
           "type": "verified-behaviour",
           "card": "grpc-status",
-          "text": "Exceptions map to specific status codes in one @GrpcAdvice; UNAVAILABLE only when the client may retry.",
+          "text": "Exceptions map to specific status codes with an ErrorInfo reason in one GrpcExceptionHandler; UNAVAILABLE only when the client may retry.",
           "tags": [
             "api: grpc"
           ]
@@ -3233,6 +3263,33 @@
           "type": "deployment-prerequisite",
           "card": "grpc-observe-secure",
           "text": "gRPC traffic uses TLS from an SSL bundle or mesh mutual TLS; bypass-certificate-validation is never set outside tests.",
+          "tags": [
+            "api: grpc"
+          ]
+        },
+        {
+          "id": "GRPC-13",
+          "type": "generated-config",
+          "card": "grpc-auth",
+          "text": "One AuthenticationProcessInterceptor names the rule of every method, leaves only the grpc.* services open and denies every other call.",
+          "tags": [
+            "api: grpc"
+          ]
+        },
+        {
+          "id": "GRPC-14",
+          "type": "verified-behaviour",
+          "card": "grpc-auth",
+          "text": "Calls between services carry the user's token or the caller's own client credentials token, cached until it expires; no shared static key.",
+          "tags": [
+            "api: grpc"
+          ]
+        },
+        {
+          "id": "GRPC-15",
+          "type": "verified-behaviour",
+          "card": "grpc-streaming",
+          "text": "Every streaming method stops its work on cancellation and ends after a fixed time; request and response calls are unary.",
           "tags": [
             "api: grpc"
           ]
@@ -3300,13 +3357,13 @@
           "later": true
         },
         {
-          "id": "api-grpc-api-javadoc-1-83-1",
-          "title": "grpc-api javadoc 1.83.1",
-          "url": "https://javadoc.io/doc/io.grpc/grpc-api/1.83.1/index.html",
+          "id": "api-grpc-api-javadoc-1-84-1",
+          "title": "grpc-api javadoc 1.84.1",
+          "url": "https://javadoc.io/doc/io.grpc/grpc-api/1.84.1/index.html",
           "version": "",
           "docVersion": "",
           "pinned": false,
-          "purpose": "grpc-api javadoc 1.83.1.",
+          "purpose": "grpc-api javadoc 1.84.1, the version Spring Boot 4.2.0 manages.",
           "later": true
         },
         {
@@ -3316,7 +3373,7 @@
           "version": "",
           "docVersion": "",
           "pinned": false,
-          "purpose": "Proto3 language guide.",
+          "purpose": "Proto3 language guide: field numbers, reserved, enums, deprecated fields.",
           "later": true
         },
         {
@@ -3326,7 +3383,766 @@
           "version": "",
           "docVersion": "",
           "pinned": false,
-          "purpose": "Proto best practices (dos and don'ts).",
+          "purpose": "Proto best practices (dos and don'ts): never reuse a tag, reserve deleted fields, UNSPECIFIED zero values.",
+          "later": true
+        },
+        {
+          "id": "architecture-netflix-grpc-case-study",
+          "title": "CNCF case study: Netflix",
+          "url": "https://www.cncf.io/case-studies/netflix/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Netflix on gRPC for internal calls: all new Java development starts with a gRPC-enabled application.",
+          "later": true
+        },
+        {
+          "id": "architecture-spotify-grpc-migration",
+          "title": "Spotify: why we migrate to gRPC (LeadDev talk)",
+          "url": "https://leaddev.com/technical-direction/updated-story-why-we-migrate-grpc-and-how-we-go-about-it",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Spotify on moving its services to gRPC: interceptors, load balancing and traffic management.",
+          "later": true
+        },
+        {
+          "id": "api-google-api-design-guide",
+          "title": "Google API design guide",
+          "url": "https://docs.cloud.google.com/apis/design/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "How Google designs APIs in Protocol Buffers and serves JSON over HTTP from the same contract.",
+          "later": true
+        },
+        {
+          "id": "api-aip-127-http-transcoding",
+          "title": "AIP-127: HTTP and gRPC transcoding",
+          "url": "https://google.aip.dev/127",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The google.api.http annotation that maps a gRPC method to an HTTP path and method.",
+          "later": true
+        },
+        {
+          "id": "api-spring-grpc-json-transcoding-issue",
+          "title": "Spring gRPC issue 339: gRPC-JSON transcoding",
+          "url": "https://github.com/spring-projects/spring-grpc/issues/339",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Open request for JSON transcoding in Spring gRPC; the lead suggests a REST controller per method meanwhile.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-web-roadmap",
+          "title": "gRPC-Web roadmap",
+          "url": "https://github.com/grpc/grpc-web/blob/master/doc/roadmap.md",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "gRPC-Web plans no new features; why browsers need another path to gRPC services.",
+          "later": true
+        },
+        {
+          "id": "api-envoy-grpc-json-transcoder",
+          "title": "Envoy gRPC-JSON transcoder filter",
+          "url": "https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/grpc_json_transcoder_filter",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Serve REST and JSON from google.api.http annotations in front of a gRPC service.",
+          "later": true
+        },
+        {
+          "id": "api-spring-grpc-server",
+          "title": "Spring gRPC server and security",
+          "url": "https://docs.spring.io/spring-grpc/reference/server.html",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "GrpcSecurity, AuthenticationProcessInterceptor, method rules and exception handlers on the gRPC server.",
+          "later": true
+        },
+        {
+          "id": "build-spring-boot-gradle-protobuf",
+          "title": "Spring Boot Gradle plugin: reacting to the Protobuf plugin",
+          "url": "https://docs.spring.io/spring-boot/4.2/gradle-plugin/reacting.html",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "How the Boot plugin sets protoc and protoc-gen-grpc-java to the versions on the classpath.",
+          "later": true
+        },
+        {
+          "id": "dependencies-spring-boot-4-2-coordinates",
+          "title": "Spring Boot 4.2 managed dependency coordinates",
+          "url": "https://docs.spring.io/spring-boot/4.2/appendix/dependency-versions/coordinates.html",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The versions Boot 4.2 manages: gRPC Java 1.84.1, Protocol Buffers 4.36.2, Spring gRPC 1.1.2.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-deadlines",
+          "title": "gRPC deadlines",
+          "url": "https://grpc.io/docs/guides/deadlines/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "No deadline by default; how deadlines propagate and how the server sees cancellation.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-error-model",
+          "title": "gRPC error handling and the richer error model",
+          "url": "https://grpc.io/docs/guides/error/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Status codes plus google.rpc.Status details sent in trailing metadata.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-status-codes",
+          "title": "gRPC status codes",
+          "url": "https://grpc.io/docs/guides/status-codes/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "What each status code means and which ones a client may retry.",
+          "later": true
+        },
+        {
+          "id": "api-aip-193-errors",
+          "title": "AIP-193: errors",
+          "url": "https://google.aip.dev/193",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Errors as google.rpc.Status with an ErrorInfo reason and domain on every error.",
+          "later": true
+        },
+        {
+          "id": "api-aip-194-retries",
+          "title": "AIP-194: automatic retry configuration",
+          "url": "https://google.aip.dev/194",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Only UNAVAILABLE is retried automatically; DEADLINE_EXCEEDED and the others are not.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-retry",
+          "title": "gRPC retry",
+          "url": "https://grpc.io/docs/guides/retry/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Retries are enabled but there is no default retry policy; configure one per method.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-a6-client-retries",
+          "title": "gRPC proposal A6: client retries",
+          "url": "https://github.com/grpc/proposal/blob/master/A6-client-retries.md",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Retry and hedging policies, the cap of 5 attempts and server pushback.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-performance",
+          "title": "gRPC performance best practices",
+          "url": "https://grpc.io/docs/guides/performance/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Reuse channels; streams cannot be load balanced once started.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-flow-control",
+          "title": "gRPC flow control",
+          "url": "https://grpc.io/docs/guides/flow-control/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "How flow control limits buffered messages on streams and why fast writers must check readiness.",
+          "later": true
+        },
+        {
+          "id": "api-buf-style-guide",
+          "title": "Buf style guide",
+          "url": "https://buf.build/docs/best-practices/style-guide/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Package versions, folder layout, one request and response per method, no Empty, avoid streaming.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-reflection",
+          "title": "gRPC server reflection",
+          "url": "https://grpc.io/docs/guides/reflection/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "What reflection exposes, why public servers may not want it and that plain gRPC leaves it off.",
+          "later": true
+        },
+        {
+          "id": "kubernetes-grpc-load-balancing-blog",
+          "title": "gRPC load balancing on Kubernetes without tears",
+          "url": "https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Why a cluster IP Service pins gRPC calls to one pod and how clients or a mesh spread them.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-a9-connection-management",
+          "title": "gRPC proposal A9: server-side connection management",
+          "url": "https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "MAX_CONNECTION_AGE makes clients reconnect so new pods get calls.",
+          "later": true
+        },
+        {
+          "id": "kubernetes-linkerd-load-balancing",
+          "title": "Linkerd load balancing",
+          "url": "https://linkerd.io/2-edge/features/load-balancing/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "A mesh that balances each gRPC request across pods with no client configuration.",
+          "later": true
+        },
+        {
+          "id": "api-buf-breaking-rules",
+          "title": "Buf breaking change rules",
+          "url": "https://buf.build/docs/breaking/rules/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "FILE, PACKAGE, WIRE_JSON and WIRE, and which to use when JSON is read.",
+          "later": true
+        }
+      ]
+    },
+    "grpc-frontend": {
+      "id": "grpc-frontend",
+      "title": "gRPC behind a Next.js frontend",
+      "state": "draft",
+      "baseline": "v0.1-b3",
+      "coverage": "None of its 8 steps is tested here yet",
+      "draft": true,
+      "sources": [],
+      "questions": [
+        {
+          "id": "GWEB-Q1",
+          "text": "Why does the browser not call the gRPC service?",
+          "answeredIn": "gweb-bff",
+          "cardTitle": "1. Why does the browser not call the gRPC service?"
+        },
+        {
+          "id": "GWEB-Q2",
+          "text": "How does the frontend get typed clients?",
+          "answeredIn": "gweb-codegen",
+          "cardTitle": "2. How does the frontend get typed clients?"
+        },
+        {
+          "id": "GWEB-Q3",
+          "text": "Where is the client created and how does it carry the token?",
+          "answeredIn": "gweb-client",
+          "cardTitle": "3. Where is the client created and how does it carry the token?"
+        },
+        {
+          "id": "GWEB-Q4",
+          "text": "How long does a page wait for the service?",
+          "answeredIn": "gweb-deadlines",
+          "cardTitle": "4. How long does a page wait for the service?"
+        },
+        {
+          "id": "GWEB-Q5",
+          "text": "How do I show a gRPC error to the user?",
+          "answeredIn": "gweb-errors",
+          "cardTitle": "5. How do I show a gRPC error to the user?"
+        },
+        {
+          "id": "GWEB-Q6",
+          "text": "How do I push live updates to the browser?",
+          "answeredIn": "gweb-streaming",
+          "cardTitle": "6. How do I push live updates to the browser?"
+        },
+        {
+          "id": "GWEB-Q7",
+          "text": "Why do the frontend's calls land on one pod?",
+          "answeredIn": "gweb-balancing",
+          "cardTitle": "7. Why do the frontend's calls land on one pod?"
+        },
+        {
+          "id": "GWEB-Q8",
+          "text": "How do I follow a page into the service's trace?",
+          "answeredIn": "gweb-tracing",
+          "cardTitle": "8. How do I follow a page into the service's trace?"
+        }
+      ],
+      "cards": {
+        "gweb-balancing": {
+          "title": "7. Why do the frontend's calls land on one pod?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "gweb-bff": {
+          "title": "1. Why does the browser not call the gRPC service?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "gweb-client": {
+          "title": "3. Where is the client created and how does it carry the token?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "gweb-codegen": {
+          "title": "2. How does the frontend get typed clients?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "gweb-deadlines": {
+          "title": "4. How long does a page wait for the service?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "gweb-errors": {
+          "title": "5. How do I show a gRPC error to the user?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "gweb-streaming": {
+          "title": "6. How do I push live updates to the browser?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "gweb-tracing": {
+          "title": "8. How do I follow a page into the service's trace?",
+          "coverage": "not tested here",
+          "records": []
+        }
+      },
+      "contents": [
+        {
+          "id": "gweb-bff",
+          "title": "1. Why does the browser not call the gRPC service?"
+        },
+        {
+          "id": "gweb-codegen",
+          "title": "2. How does the frontend get typed clients?"
+        },
+        {
+          "id": "gweb-client",
+          "title": "3. Where is the client created and how does it carry the token?"
+        },
+        {
+          "id": "gweb-deadlines",
+          "title": "4. How long does a page wait for the service?"
+        },
+        {
+          "id": "gweb-errors",
+          "title": "5. How do I show a gRPC error to the user?"
+        },
+        {
+          "id": "gweb-streaming",
+          "title": "6. How do I push live updates to the browser?"
+        },
+        {
+          "id": "gweb-balancing",
+          "title": "7. Why do the frontend's calls land on one pod?"
+        },
+        {
+          "id": "gweb-tracing",
+          "title": "8. How do I follow a page into the service's trace?"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "GWEB-01",
+          "type": "deployment-prerequisite",
+          "card": "gweb-bff",
+          "text": "The browser never calls a gRPC service; only Next.js server code does, and the services have no public route.",
+          "tags": [
+            "api: grpc",
+            "frontend: nextjs"
+          ]
+        },
+        {
+          "id": "GWEB-02",
+          "type": "generated-config",
+          "card": "gweb-codegen",
+          "text": "TypeScript clients come from buf generate with a pinned protoc-gen-es; CI fails when the committed output is stale.",
+          "tags": [
+            "api: grpc",
+            "frontend: nextjs"
+          ]
+        },
+        {
+          "id": "GWEB-03",
+          "type": "generated-config",
+          "card": "gweb-client",
+          "text": "One transport per service lives in a server-only module; the user's token is passed with each call, never stored in the transport.",
+          "tags": [
+            "api: grpc",
+            "frontend: nextjs"
+          ]
+        },
+        {
+          "id": "GWEB-04",
+          "type": "generated-config",
+          "card": "gweb-deadlines",
+          "text": "Every transport sets defaultTimeoutMs; Route Handlers pass request.signal to their calls.",
+          "tags": [
+            "api: grpc",
+            "frontend: nextjs"
+          ]
+        },
+        {
+          "id": "GWEB-05",
+          "type": "verified-behaviour",
+          "card": "gweb-errors",
+          "text": "Server Actions return expected gRPC errors as values, matched on code and ErrorInfo reason; users never see a raw error message.",
+          "tags": [
+            "api: grpc",
+            "frontend: nextjs"
+          ]
+        },
+        {
+          "id": "GWEB-06",
+          "type": "deployment-prerequisite",
+          "card": "gweb-streaming",
+          "text": "Server streams reach the browser as server-sent events with the request signal passed, a heartbeat and a longer route timeout on the gateway.",
+          "tags": [
+            "api: grpc",
+            "frontend: nextjs"
+          ]
+        },
+        {
+          "id": "GWEB-07",
+          "type": "deployment-prerequisite",
+          "card": "gweb-balancing",
+          "text": "Frontend calls are balanced per request by a mesh, or the services set keepalive.connection.max-age.",
+          "tags": [
+            "api: grpc",
+            "frontend: nextjs"
+          ]
+        },
+        {
+          "id": "GWEB-08",
+          "type": "generated-config",
+          "card": "gweb-tracing",
+          "text": "Every transport has an interceptor that injects the trace context into the call headers.",
+          "tags": [
+            "api: grpc",
+            "frontend: nextjs"
+          ]
+        }
+      ],
+      "references": [
+        {
+          "id": "api-grpc-web-roadmap",
+          "title": "gRPC-Web roadmap",
+          "url": "https://github.com/grpc/grpc-web/blob/master/doc/roadmap.md",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "gRPC-Web plans no new features; why browsers need another path to gRPC services.",
+          "later": true
+        },
+        {
+          "id": "kubernetes-grpc-load-balancing-blog",
+          "title": "gRPC load balancing on Kubernetes without tears",
+          "url": "https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Why a cluster IP Service pins gRPC calls to one pod and how clients or a mesh spread them.",
+          "later": true
+        },
+        {
+          "id": "api-grpc-a9-connection-management",
+          "title": "gRPC proposal A9: server-side connection management",
+          "url": "https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "MAX_CONNECTION_AGE makes clients reconnect so new pods get calls.",
+          "later": true
+        },
+        {
+          "id": "kubernetes-linkerd-load-balancing",
+          "title": "Linkerd load balancing",
+          "url": "https://linkerd.io/2-edge/features/load-balancing/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "A mesh that balances each gRPC request across pods with no client configuration.",
+          "later": true
+        },
+        {
+          "id": "identity-rfc-10017-browser-based-apps",
+          "title": "RFC 10017: OAuth 2.0 for browser-based applications",
+          "url": "https://www.rfc-editor.org/rfc/rfc10017.html",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The IETF best practice that ranks a backend for frontend first, with no token in the browser.",
+          "later": true
+        },
+        {
+          "id": "architecture-bff-pattern",
+          "title": "Sam Newman: backends for frontends",
+          "url": "https://samnewman.io/patterns/architectural/bff/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The original description of the backend for frontend pattern.",
+          "later": true
+        },
+        {
+          "id": "frontend-nextjs-backend-for-frontend",
+          "title": "Next.js: backend for frontend",
+          "url": "https://nextjs.org/docs/app/guides/backend-for-frontend",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "How Next.js serves as a backend for frontend: Server Components read, Server Actions write.",
+          "later": true
+        },
+        {
+          "id": "frontend-nextjs-data-security",
+          "title": "Next.js: data security",
+          "url": "https://nextjs.org/docs/app/guides/data-security",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The server-only data access layer that checks the session and returns plain data.",
+          "later": true
+        },
+        {
+          "id": "frontend-nextjs-error-handling",
+          "title": "Next.js: error handling",
+          "url": "https://nextjs.org/docs/app/getting-started/error-handling",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Expected errors returned as values from Server Actions; uncaught ones go to the error page.",
+          "later": true
+        },
+        {
+          "id": "frontend-nextjs-route-handlers",
+          "title": "Next.js: route.js",
+          "url": "https://nextjs.org/docs/app/api-reference/file-conventions/route",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Route Handlers, including streaming responses.",
+          "later": true
+        },
+        {
+          "id": "frontend-nextjs-self-hosting",
+          "title": "Next.js: self-hosting",
+          "url": "https://nextjs.org/docs/app/guides/self-hosting",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Streaming behind a proxy and the X-Accel-Buffering header.",
+          "later": true
+        },
+        {
+          "id": "frontend-nextjs-route-segment-config",
+          "title": "Next.js: route segment config",
+          "url": "https://nextjs.org/docs/app/api-reference/file-conventions/route-segment-config",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The runtime option and its Node.js default.",
+          "later": true
+        },
+        {
+          "id": "frontend-nextjs-opentelemetry",
+          "title": "Next.js: OpenTelemetry",
+          "url": "https://nextjs.org/docs/app/guides/open-telemetry",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The spans Next.js creates on its own, fetch included.",
+          "later": true
+        },
+        {
+          "id": "frontend-connect-node-clients",
+          "title": "Connect for Node.js: using clients",
+          "url": "https://connectrpc.com/docs/node/using-clients/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "createGrpcTransport, which speaks gRPC over HTTP/2 from Node.js.",
+          "later": true
+        },
+        {
+          "id": "frontend-connect-choosing-protocol",
+          "title": "Connect: choosing a protocol",
+          "url": "https://connectrpc.com/docs/web/choosing-a-protocol/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Connect, gRPC and gRPC-Web transports and when each one fits.",
+          "later": true
+        },
+        {
+          "id": "frontend-connect-protocol",
+          "title": "Connect protocol reference",
+          "url": "https://connectrpc.com/docs/protocol/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The Connect protocol: JSON over POST and GET for methods without side effects.",
+          "later": true
+        },
+        {
+          "id": "frontend-connect-generating-code",
+          "title": "Connect: generating code",
+          "url": "https://connectrpc.com/docs/web/generating-code/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "buf generate with the protoc-gen-es plugin for TypeScript.",
+          "later": true
+        },
+        {
+          "id": "frontend-connect-errors",
+          "title": "Connect: errors",
+          "url": "https://connectrpc.com/docs/web/errors/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "ConnectError, its code and findDetails for google.rpc error details.",
+          "later": true
+        },
+        {
+          "id": "frontend-connect-interceptors",
+          "title": "Connect: interceptors",
+          "url": "https://connectrpc.com/docs/web/interceptors/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Interceptors that add headers to every call.",
+          "later": true
+        },
+        {
+          "id": "frontend-connect-timeouts",
+          "title": "Connect: cancellation and timeouts",
+          "url": "https://connectrpc.com/docs/web/cancellation-and-timeouts/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Timeouts sent as the gRPC deadline and cancellation with an AbortSignal.",
+          "later": true
+        },
+        {
+          "id": "frontend-connect-es-transport-connections",
+          "title": "connect-es issue 1276: transports and connections",
+          "url": "https://github.com/connectrpc/connect-es/issues/1276",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Maintainers on how the Node transport holds its HTTP/2 connection.",
+          "later": true
+        },
+        {
+          "id": "frontend-connect-es-opentelemetry-issue",
+          "title": "connect-es issue 523: OpenTelemetry support",
+          "url": "https://github.com/connectrpc/connect-es/issues/523",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Open request for an official OpenTelemetry integration.",
+          "later": true
+        },
+        {
+          "id": "frontend-protobuf-es",
+          "title": "Protobuf-ES",
+          "url": "https://github.com/bufbuild/protobuf-es",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The TypeScript Protocol Buffers runtime and the protoc-gen-es plugin.",
+          "later": true
+        },
+        {
+          "id": "api-buf-gen-yaml-v2",
+          "title": "buf.gen.yaml v2 configuration",
+          "url": "https://buf.build/docs/configuration/v2/buf-gen-yaml/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Inputs, local plugins, include_imports and clean for buf generate.",
+          "later": true
+        },
+        {
+          "id": "api-spring-grpc-grpc-web-issue",
+          "title": "Spring gRPC issue 427: gRPC-Web",
+          "url": "https://github.com/spring-projects/spring-grpc/issues/427",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Open request for gRPC-Web in Spring gRPC; grpc-java has no support for it.",
+          "later": true
+        },
+        {
+          "id": "api-envoy-connect-grpc-bridge",
+          "title": "Envoy Connect-gRPC bridge filter",
+          "url": "https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/connect_grpc_bridge_filter",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Lets a Connect client, such as a browser, call a gRPC server through Envoy.",
+          "later": true
+        },
+        {
+          "id": "kubernetes-envoy-gateway-timeouts",
+          "title": "Envoy Gateway: HTTP request timeouts",
+          "url": "https://gateway.envoyproxy.io/docs/tasks/traffic/http-timeouts/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The 15 second default route timeout and how to change it per route.",
+          "later": true
+        },
+        {
+          "id": "kubernetes-istio-protocol-selection",
+          "title": "Istio: protocol selection",
+          "url": "https://istio.io/latest/docs/ops/configuration/traffic-management/protocol-selection/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Mark a port with appProtocol grpc so Istio balances per request.",
+          "later": true
+        },
+        {
+          "id": "frontend-mdn-server-sent-events",
+          "title": "MDN: using server-sent events",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The event stream format, comments as heartbeats and EventSource reconnects.",
           "later": true
         }
       ]
@@ -7489,6 +8305,503 @@
           "docVersion": "",
           "pinned": false,
           "purpose": "Semconv messaging spans.",
+          "later": true
+        }
+      ]
+    },
+    "protobuf-contracts": {
+      "id": "protobuf-contracts",
+      "title": "Protobuf contracts",
+      "state": "draft",
+      "baseline": "v0.1-b3",
+      "coverage": "None of its 7 steps is tested here yet",
+      "draft": true,
+      "sources": [],
+      "questions": [
+        {
+          "id": "PROTO-Q1",
+          "text": "Where do the .proto files live and who compiles them?",
+          "answeredIn": "proto-home",
+          "cardTitle": "1. Where do the .proto files live and who compiles them?"
+        },
+        {
+          "id": "PROTO-Q2",
+          "text": "How should I name packages, services and messages?",
+          "answeredIn": "proto-naming",
+          "cardTitle": "2. How should I name packages, services and messages?"
+        },
+        {
+          "id": "PROTO-Q3",
+          "text": "How do I declare fields that can change later?",
+          "answeredIn": "proto-fields",
+          "cardTitle": "3. How do I declare fields that can change later?"
+        },
+        {
+          "id": "PROTO-Q4",
+          "text": "How do I shape list, update and create methods?",
+          "answeredIn": "proto-methods",
+          "cardTitle": "4. How do I shape list, update and create methods?"
+        },
+        {
+          "id": "PROTO-Q5",
+          "text": "How do I reject bad input?",
+          "answeredIn": "proto-validate",
+          "cardTitle": "5. How do I reject bad input?"
+        },
+        {
+          "id": "PROTO-Q6",
+          "text": "How does a client know which errors to expect?",
+          "answeredIn": "proto-errors",
+          "cardTitle": "6. How does a client know which errors to expect?"
+        },
+        {
+          "id": "PROTO-Q7",
+          "text": "How do I change the contract without breaking clients?",
+          "answeredIn": "proto-breaking",
+          "cardTitle": "7. How do I change the contract without breaking clients?"
+        }
+      ],
+      "cards": {
+        "proto-breaking": {
+          "title": "7. How do I change the contract without breaking clients?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "proto-errors": {
+          "title": "6. How does a client know which errors to expect?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "proto-fields": {
+          "title": "3. How do I declare fields that can change later?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "proto-home": {
+          "title": "1. Where do the .proto files live and who compiles them?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "proto-methods": {
+          "title": "4. How do I shape list, update and create methods?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "proto-naming": {
+          "title": "2. How should I name packages, services and messages?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "proto-validate": {
+          "title": "5. How do I reject bad input?",
+          "coverage": "not tested here",
+          "records": []
+        }
+      },
+      "contents": [
+        {
+          "id": "proto-home",
+          "title": "1. Where do the .proto files live and who compiles them?"
+        },
+        {
+          "id": "proto-naming",
+          "title": "2. How should I name packages, services and messages?"
+        },
+        {
+          "id": "proto-fields",
+          "title": "3. How do I declare fields that can change later?"
+        },
+        {
+          "id": "proto-methods",
+          "title": "4. How do I shape list, update and create methods?"
+        },
+        {
+          "id": "proto-validate",
+          "title": "5. How do I reject bad input?"
+        },
+        {
+          "id": "proto-errors",
+          "title": "6. How does a client know which errors to expect?"
+        },
+        {
+          "id": "proto-breaking",
+          "title": "7. How do I change the contract without breaking clients?"
+        }
+      ],
+      "checklist": [
+        {
+          "id": "PROTO-01",
+          "type": "generated-config",
+          "card": "proto-home",
+          "text": "The .proto files live in one contract project owned by the service; consumers depend on its jar and never copy the files.",
+          "tags": [
+            "api: grpc"
+          ]
+        },
+        {
+          "id": "PROTO-02",
+          "type": "generated-config",
+          "card": "proto-naming",
+          "text": "Packages end in a version such as v1, folders match them, and every method has its own request and response message.",
+          "tags": [
+            "api: grpc"
+          ]
+        },
+        {
+          "id": "PROTO-03",
+          "type": "verified-behaviour",
+          "card": "proto-fields",
+          "text": "Every enum starts with an _UNSPECIFIED value; fields whose zero is a valid answer are optional; time uses Timestamp and Duration.",
+          "tags": [
+            "api: grpc"
+          ]
+        },
+        {
+          "id": "PROTO-04",
+          "type": "verified-behaviour",
+          "card": "proto-methods",
+          "text": "Every list is paged with page_size and page_token, every update takes an update_mask and every create a request_id.",
+          "tags": [
+            "api: grpc"
+          ]
+        },
+        {
+          "id": "PROTO-05",
+          "type": "generated-config",
+          "card": "proto-validate",
+          "text": "Field rules are protovalidate annotations, checked by one server interceptor that answers INVALID_ARGUMENT with the violations.",
+          "tags": [
+            "api: grpc"
+          ]
+        },
+        {
+          "id": "PROTO-06",
+          "type": "verified-behaviour",
+          "card": "proto-errors",
+          "text": "Each method's comment lists the status codes and ErrorInfo reasons it returns; no published reason is renamed or reused.",
+          "tags": [
+            "api: grpc"
+          ]
+        },
+        {
+          "id": "PROTO-07",
+          "type": "verified-behaviour",
+          "card": "proto-breaking",
+          "text": "Deleted fields have their numbers and names reserved; a breaking change goes into a new versioned package served next to the old one.",
+          "tags": [
+            "api: grpc"
+          ]
+        }
+      ],
+      "references": [
+        {
+          "id": "api-proto3-language-guide",
+          "title": "Proto3 language guide",
+          "url": "https://protobuf.dev/programming-guides/proto3/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Proto3 language guide: field numbers, reserved, enums, deprecated fields.",
+          "later": true
+        },
+        {
+          "id": "api-proto-best-practices",
+          "title": "Proto best practices (dos and don'ts)",
+          "url": "https://protobuf.dev/best-practices/dos-donts/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Proto best practices (dos and don'ts): never reuse a tag, reserve deleted fields, UNSPECIFIED zero values.",
+          "later": true
+        },
+        {
+          "id": "api-google-api-design-guide",
+          "title": "Google API design guide",
+          "url": "https://docs.cloud.google.com/apis/design/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "How Google designs APIs in Protocol Buffers and serves JSON over HTTP from the same contract.",
+          "later": true
+        },
+        {
+          "id": "build-spring-boot-gradle-protobuf",
+          "title": "Spring Boot Gradle plugin: reacting to the Protobuf plugin",
+          "url": "https://docs.spring.io/spring-boot/4.2/gradle-plugin/reacting.html",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "How the Boot plugin sets protoc and protoc-gen-grpc-java to the versions on the classpath.",
+          "later": true
+        },
+        {
+          "id": "dependencies-spring-boot-4-2-coordinates",
+          "title": "Spring Boot 4.2 managed dependency coordinates",
+          "url": "https://docs.spring.io/spring-boot/4.2/appendix/dependency-versions/coordinates.html",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The versions Boot 4.2 manages: gRPC Java 1.84.1, Protocol Buffers 4.36.2, Spring gRPC 1.1.2.",
+          "later": true
+        },
+        {
+          "id": "api-aip-193-errors",
+          "title": "AIP-193: errors",
+          "url": "https://google.aip.dev/193",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Errors as google.rpc.Status with an ErrorInfo reason and domain on every error.",
+          "later": true
+        },
+        {
+          "id": "api-buf-style-guide",
+          "title": "Buf style guide",
+          "url": "https://buf.build/docs/best-practices/style-guide/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Package versions, folder layout, one request and response per method, no Empty, avoid streaming.",
+          "later": true
+        },
+        {
+          "id": "api-buf-lint-rules",
+          "title": "Buf lint rules and categories",
+          "url": "https://buf.build/docs/lint/rules/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "What the STANDARD lint category enforces, rule by rule.",
+          "later": true
+        },
+        {
+          "id": "api-buf-breaking-rules",
+          "title": "Buf breaking change rules",
+          "url": "https://buf.build/docs/breaking/rules/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "FILE, PACKAGE, WIRE_JSON and WIRE, and which to use when JSON is read.",
+          "later": true
+        },
+        {
+          "id": "api-buf-yaml-v2",
+          "title": "buf.yaml v2 configuration",
+          "url": "https://buf.build/docs/configuration/v2/buf-yaml/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Modules, deps, lint and breaking settings of a Buf workspace.",
+          "later": true
+        },
+        {
+          "id": "api-buf-format",
+          "title": "buf format",
+          "url": "https://buf.build/docs/format/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The fixed Protobuf format and how to check it in CI.",
+          "later": true
+        },
+        {
+          "id": "ci-buf-action",
+          "title": "Buf GitHub Action",
+          "url": "https://buf.build/docs/bsr/ci-cd/github-actions/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "bufbuild/buf-action: lint, format and breaking checks against the pull request base.",
+          "later": true
+        },
+        {
+          "id": "api-buf-inputs",
+          "title": "Buf inputs",
+          "url": "https://buf.build/docs/reference/inputs/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The .git#branch=main,subdir=... input used to compare with the main branch.",
+          "later": true
+        },
+        {
+          "id": "build-protobuf-gradle-plugin",
+          "title": "Protobuf Gradle plugin",
+          "url": "https://github.com/google/protobuf-gradle-plugin",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Code generation in Gradle; .proto files packaged in the jar and imported, not compiled, by consumers.",
+          "later": true
+        },
+        {
+          "id": "api-protobuf-field-presence",
+          "title": "Protobuf field presence",
+          "url": "https://protobuf.dev/programming-guides/field_presence/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Why proto3 fields cannot tell zero from unset and when to use optional.",
+          "later": true
+        },
+        {
+          "id": "api-protobuf-editions-overview",
+          "title": "Protobuf editions overview",
+          "url": "https://protobuf.dev/editions/overview/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Editions, the successor of proto2 and proto3, and the latest released edition.",
+          "later": true
+        },
+        {
+          "id": "api-buf-editions-blog",
+          "title": "Buf: Protobuf editions are here",
+          "url": "https://buf.build/blog/protobuf-editions-are-here",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Buf on editions and on staying with proto3 for now (2024).",
+          "later": true
+        },
+        {
+          "id": "api-protobuf-style-guide",
+          "title": "Protobuf style guide",
+          "url": "https://protobuf.dev/programming-guides/style/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Naming of files, messages, fields and enums from the Protocol Buffers team.",
+          "later": true
+        },
+        {
+          "id": "api-protobuf-json-mapping",
+          "title": "ProtoJSON format",
+          "url": "https://protobuf.dev/programming-guides/json/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "How messages map to JSON: field names, int64 as strings, enum names.",
+          "later": true
+        },
+        {
+          "id": "api-aip-191-file-layout",
+          "title": "AIP-191: file and directory structure",
+          "url": "https://google.aip.dev/191",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "proto3 syntax, versioned packages, matching folders and the Java options.",
+          "later": true
+        },
+        {
+          "id": "api-aip-121-resource-design",
+          "title": "AIP-121: resource-oriented design",
+          "url": "https://google.aip.dev/121",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Standard methods before custom ones.",
+          "later": true
+        },
+        {
+          "id": "api-aip-131-get",
+          "title": "AIP-131: standard methods, Get",
+          "url": "https://google.aip.dev/131",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Google returns the resource itself from Get; the contract guide explains why it follows Buf instead.",
+          "later": true
+        },
+        {
+          "id": "api-aip-158-pagination",
+          "title": "AIP-158: pagination",
+          "url": "https://google.aip.dev/158",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "page_size, page_token and next_page_token, and why adding paging later breaks clients.",
+          "later": true
+        },
+        {
+          "id": "api-aip-134-update",
+          "title": "AIP-134: standard methods, Update",
+          "url": "https://google.aip.dev/134",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Updates with a FieldMask update_mask.",
+          "later": true
+        },
+        {
+          "id": "api-aip-155-request-id",
+          "title": "AIP-155: request identification",
+          "url": "https://google.aip.dev/155",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "A client-chosen request_id that makes a create safe to retry.",
+          "later": true
+        },
+        {
+          "id": "api-aip-151-long-running",
+          "title": "AIP-151: long-running operations",
+          "url": "https://google.aip.dev/151",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Return an Operation for work that takes more than a few seconds.",
+          "later": true
+        },
+        {
+          "id": "api-aip-180-compatibility",
+          "title": "AIP-180: backwards compatibility",
+          "url": "https://google.aip.dev/180",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "What breaks a client inside one major version: removing, renaming, changing types.",
+          "later": true
+        },
+        {
+          "id": "api-aip-185-versioning",
+          "title": "AIP-185: API versioning",
+          "url": "https://google.aip.dev/185",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The major version in the package, and v2 next to v1 for a breaking change.",
+          "later": true
+        },
+        {
+          "id": "api-protovalidate-java",
+          "title": "protovalidate-java",
+          "url": "https://github.com/bufbuild/protovalidate-java",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The Java protovalidate library, build.buf:protovalidate.",
+          "later": true
+        },
+        {
+          "id": "api-protovalidate-grpc-java-quickstart",
+          "title": "protovalidate quickstart for gRPC Java",
+          "url": "https://protovalidate.com/quickstart/grpc-java/",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "Annotations, the buf.yaml dependency and Buf's sample validating ServerInterceptor.",
+          "later": true
+        },
+        {
+          "id": "api-protoc-gen-validate",
+          "title": "protoc-gen-validate (archived)",
+          "url": "https://github.com/bufbuild/protoc-gen-validate",
+          "version": "",
+          "docVersion": "",
+          "pinned": false,
+          "purpose": "The archived predecessor of protovalidate.",
           "later": true
         }
       ]

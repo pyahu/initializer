@@ -102,6 +102,8 @@ compiling instead of failing at run time. `openapi-typescript` turns OpenAPI 3.0
 
 - Public, cacheable reads that many sites use: a browser call to a public API can be fine, without a token.
 - You may prefer another generator, such as Hey API. Keep the rule: types come from the contract.
+- The service speaks gRPC: generate the client from its `.proto` files and call it over gRPC from the server with
+  Connect's Node.js client, as [gRPC behind a Next.js frontend](grpc-frontend.md) shows.
 
 ## 3. How does the user log in and where does the token live?
 

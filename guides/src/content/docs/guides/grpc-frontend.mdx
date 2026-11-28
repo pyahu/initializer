@@ -1,0 +1,428 @@
+---
+title: gRPC behind a Next.js frontend
+description: Let the Next.js server call your gRPC services with typed clients, the user's token, deadlines, readable errors and live updates, while the browser never speaks gRPC.
+tableOfContents: { maxHeadingLevel: 2 }
+guide:
+  id: grpc-frontend
+  prefix: GWEB
+  state: draft
+  questions:
+    - id: GWEB-Q1
+      text: "Why does the browser not call the gRPC service?"
+      answeredIn: gweb-bff
+    - id: GWEB-Q2
+      text: "How does the frontend get typed clients?"
+      answeredIn: gweb-codegen
+    - id: GWEB-Q3
+      text: "Where is the client created and how does it carry the token?"
+      answeredIn: gweb-client
+    - id: GWEB-Q4
+      text: "How long does a page wait for the service?"
+      answeredIn: gweb-deadlines
+    - id: GWEB-Q5
+      text: "How do I show a gRPC error to the user?"
+      answeredIn: gweb-errors
+    - id: GWEB-Q6
+      text: "How do I push live updates to the browser?"
+      answeredIn: gweb-streaming
+    - id: GWEB-Q7
+      text: "Why do the frontend's calls land on one pod?"
+      answeredIn: gweb-balancing
+    - id: GWEB-Q8
+      text: "How do I follow a page into the service's trace?"
+      answeredIn: gweb-tracing
+---
+import GuideStatus from '../../../components/GuideStatus.astro';
+import Checklist from '../../../components/Checklist.astro';
+import GuideReferences from '../../../components/GuideReferences.astro';
+
+The orders service speaks gRPC and the frontend team wants to call it from the browser. They add a proxy, open
+CORS, put the access token in JavaScript and copy the generated TypeScript into three apps. A month later one copy
+is stale, a live order page leaks a stream every time someone closes the tab, and users see
+`[internal] order 42 not found` when a call fails.
+
+This guide puts the Next.js server between the browser and the services. The browser talks to Next.js; only the
+Next.js server speaks gRPC, with generated clients, the user's token, a deadline on every call and errors turned
+into messages a person can read. It builds on [Next.js next to the service](/guides/nextjs/) and
+[gRPC services](/guides/grpc/).
+
+<GuideStatus guide="grpc-frontend" />
+
+<a id="gweb-bff"></a>
+
+## 1. Why does the browser not call the gRPC service?
+
+**In short:** because the Next.js server can do it better. It calls the services over gRPC and keeps the tokens;
+the browser only talks to Next.js, which is the backend for frontend pattern.
+
+### What's going on
+
+A browser cannot send gRPC itself. gRPC-Web and the Connect protocol work around that, but both need something in
+front of a Spring service: neither gRPC Java nor Spring gRPC speaks them, so an Envoy filter or a different server
+has to translate. Browsers also cannot stream from the client, and the gRPC-Web JavaScript library gets no new
+features.
+
+The bigger reason is the token. A browser that calls the service must hold the access token where scripts can read
+it. The IETF's guidance for browser-based apps, RFC 10017, ranks a backend for frontend first, because then no
+token is in the browser at all. Next.js supports this pattern directly: Server Components read data, Server Actions
+change it and both run on the server.
+
+### Do this
+
+1. Call the services only from server code: Server Components, Server Actions and Route Handlers.
+2. Keep the session in an `httpOnly` cookie and the tokens on the server
+   ([Next.js next to the service, step 3](/guides/nextjs/#next-auth)).
+3. Reach the services by their cluster names. They need no public route, no CORS and no gRPC-Web proxy.
+
+### When this is not for you
+
+- A public, read-only API that a CDN should cache, with no user token: the Connect protocol can serve it to the
+  browser as plain HTTP GET through Envoy's Connect bridge.
+- A frontend without a server, such as a static site: it has to call through a gateway that translates, and the
+  token lives in the browser. Prefer adding a server.
+
+<a id="gweb-codegen"></a>
+
+## 2. How does the frontend get typed clients?
+
+**In short:** generate TypeScript from the service's `.proto` files with `buf` and `protoc-gen-es`, pinned in
+`package.json`, and let CI fail when the generated files are stale.
+
+```sh
+npx buf generate
+```
+
+### What's going on
+
+`protoc-gen-es`, from Protobuf-ES, writes the message types and the service descriptions; Connect's client uses
+them directly. In version 2 there is no separate Connect generator any more.
+
+Copying the generated files from one app to the next, or generating them with a plugin version nobody pinned, gives
+you copies that drift. The first sign is a field that is always empty.
+
+### Do this
+
+1. Add `@bufbuild/buf` and `@bufbuild/protoc-gen-es` as exact dev dependencies, and `@bufbuild/protobuf`,
+   `@connectrpc/connect` and `@connectrpc/connect-node` as dependencies.
+2. Add a `buf.gen.yaml` to the frontend that reads the contract project in the same repository, here the
+   vertical's `api/` next to its `web/` ([Monorepos, step 2](/guides/monorepo/#mono-layout)):
+
+   ```yaml
+   version: v2
+   inputs:
+     - directory: ../api
+   plugins:
+     - local: protoc-gen-es
+       out: src/gen
+       opt: target=ts
+       include_imports: true
+   clean: true
+   ```
+
+   `include_imports` also generates the files the contract imports, such as protovalidate's.
+3. Commit `src/gen`. In CI, run `npx buf generate` and fail when
+   `git status --porcelain --untracked-files=all -- src/gen` prints anything, so a stale or missing file fails the
+   build, the same rule as for OpenAPI types
+   ([Next.js next to the service, step 2](/guides/nextjs/#next-typed-client)).
+4. Do not set `import_extension=js`: Next.js does not resolve a `.js` import to a `.ts` file.
+
+### When this is not for you
+
+- The contract is published to the Buf Schema Registry: install the generated npm package from there instead of
+  generating it yourself.
+- The frontend lives in another repository: generate from a tagged version of the contract, never from a copy.
+
+<a id="gweb-client"></a>
+
+## 3. Where is the client created and how does it carry the token?
+
+**In short:** create one transport per service, once, in a `server-only` module, and pass the user's token with
+each call.
+
+```ts
+const transport = createGrpcTransport({ baseUrl: process.env.ORDERS_URL!, defaultTimeoutMs: 2000 });
+```
+
+### What's going on
+
+`createGrpcTransport`, from `@connectrpc/connect-node`, speaks plain gRPC over HTTP/2 to the service. Each transport
+opens and keeps one connection. A transport created inside every request pays a new connection for every call,
+and the old ones stay open until they time out.
+
+The transport is shared by every user, so the token cannot live in it. It belongs to the call.
+
+### Do this
+
+1. Put the clients in a `server-only` module, so importing it from a Client Component fails the build:
+
+   ```ts
+   import 'server-only';
+   import { createClient } from '@connectrpc/connect';
+   import { createGrpcTransport } from '@connectrpc/connect-node';
+   import { OrderService } from '@/gen/shop/orders/v1/order_service_pb';
+   import { accessToken } from './session';
+
+   const orders = createClient(OrderService, createGrpcTransport({
+     baseUrl: process.env.ORDERS_URL ?? 'http://localhost:9090',
+     defaultTimeoutMs: 2000,
+   }));
+
+   export async function getOrder(orderId: string) {
+     const headers = { authorization: `Bearer ${await accessToken()}` };
+     const { order } = await orders.getOrder({ orderId }, { headers });
+     return order;
+   }
+   ```
+
+2. Export functions like `getOrder` that check the session and return plain data, the data access layer Next.js
+   recommends. Pages and actions call those, never the client.
+3. Read the service URL from a server environment variable at run time, never a `NEXT_PUBLIC_` one
+   ([Next.js next to the service, step 4](/guides/nextjs/#next-env)).
+4. Keep the default Node.js runtime: the transport needs `node:http2`, which the Edge runtime does not have.
+
+### When this is not for you
+
+- A page calls a service without a user, such as a public catalogue: leave out the token, and let the service
+  allow that method without one.
+- A call the Next.js server makes for itself, such as warming a cache at start: use its own client credentials
+  token, not a user's.
+
+<a id="gweb-deadlines"></a>
+
+## 4. How long does a page wait for the service?
+
+**In short:** set `defaultTimeoutMs` on every transport. It reaches the service as the gRPC deadline, so both sides
+stop at the same time.
+
+### What's going on
+
+Without a timeout, a page waits as long as the service does. The user sees a spinner, the Next.js server holds the
+request, and the service may still be working on an answer nobody will read.
+
+Connect sends the timeout as the `grpc-timeout` header, so the Java service sees it as the call's deadline and
+passes the time left to the services it calls ([gRPC services, step 5](/guides/grpc/#grpc-deadlines)). A call can
+also be cancelled with an `AbortSignal`.
+
+### Do this
+
+1. Set `defaultTimeoutMs` on each transport from the slowest normal answer of that service, with a margin.
+2. Give a slower method its own `timeoutMs` on the call instead of raising the default for all.
+3. Keep the timeout below the time the user will wait: a page that times out can still show what it has.
+4. In a Route Handler, pass `request.signal` as the call's `signal`, so a closed tab cancels the call.
+
+### When this is not for you
+
+- A stream that stays open on purpose: see step 6.
+- A call that starts work the user does not wait for, such as an export: return at once and let the page poll or
+  stream its progress.
+
+<a id="gweb-errors"></a>
+
+## 5. How do I show a gRPC error to the user?
+
+**In short:** read the status code and the `ErrorInfo` reason from the `ConnectError`, turn the expected ones into a
+message, and return it from Server Actions as a value. Never show the raw message.
+
+### What's going on
+
+A failed call throws a `ConnectError` with a `code`, a `rawMessage` and the error details the service sent. Its
+`message` starts with the code in brackets, like `[not_found] ...`, which is why users end up seeing it.
+
+Next.js hides the message of errors thrown in Server Components in production and shows the nearest error page.
+For Server Actions, its docs say to return expected errors as values instead of throwing them, and to read them
+with `useActionState`.
+
+### Do this
+
+1. Generate the `google.rpc` error types once, from Buf's `googleapis` module, so `findDetails` can read them.
+2. In each Server Action, catch the call, match on the reason and return a message for the user:
+
+   ```ts
+   'use server';
+
+   export async function cancelOrder(_: State, form: FormData): Promise<State> {
+     try {
+       await cancel(String(form.get('orderId')));
+       return { error: null };
+     } catch (cause) {
+       const error = ConnectError.from(cause);
+       const reason = error.findDetails(ErrorInfoSchema)[0]?.reason;
+       if (reason === 'ORDER_ALREADY_SHIPPED') return { error: 'This order has already shipped.' };
+       if (error.code === Code.NotFound) return { error: 'This order no longer exists.' };
+       throw cause;
+     }
+   }
+   ```
+
+3. Let unexpected errors reach the error page; log them on the server with the trace ID.
+4. On `Unauthenticated`, send the user to the login page. Call `redirect()` outside the `try`, because it works by
+   throwing.
+
+### When this is not for you
+
+- A Server Component that cannot show anything useful without the data: let the error page handle it.
+- Validation errors from protovalidate: read the violations from the details and show each one next to its field.
+
+<a id="gweb-streaming"></a>
+
+## 6. How do I push live updates to the browser?
+
+**In short:** read the gRPC server stream in a Route Handler and send it on as server-sent events, one event at a
+time as the browser reads them. Pass the request's signal and raise the gateway's route timeout for that path.
+
+### What's going on
+
+The browser opens an `EventSource` to the Route Handler, and the Route Handler holds a server stream to the service.
+When the user closes the tab, the request's signal fires; if nobody passes it on, the gRPC stream keeps running and
+streams pile up until a pod runs out of threads or memory.
+
+A browser on a slow connection reads more slowly than the service writes. If the Route Handler keeps reading the
+gRPC stream anyway, the events queue up in the Next.js server's memory. Reading the next event only when the
+browser asks for one keeps gRPC's flow control working end to end.
+
+Gateways close requests that take too long. Envoy's default route timeout is 15 seconds, so a live page that
+works locally disconnects every 15 seconds in production, and every reconnect opens a new stream.
+
+### Do this
+
+1. Stream from a Route Handler, read one event per `pull` and pass `request.signal`:
+
+   ```ts
+   export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+     const { id } = await params;
+     const headers = { authorization: `Bearer ${await accessToken()}` };
+     const stop = new AbortController();
+     const signal = AbortSignal.any([request.signal, stop.signal]);
+     const events = orders.watchOrder({ orderId: id }, { headers, signal, timeoutMs: 0 })[Symbol.asyncIterator]();
+     const encoder = new TextEncoder();
+     const body = new ReadableStream({
+       async pull(controller) {
+         const { value, done } = await events.next();
+         if (done) return controller.close();
+         controller.enqueue(encoder.encode(`data: ${JSON.stringify(toJson(WatchOrderResponseSchema, value))}\n\n`));
+       },
+       cancel() {
+         stop.abort();
+       },
+     });
+     return new Response(body, {
+       headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no' },
+     });
+   }
+   ```
+
+   `timeoutMs: 0` turns off the default deadline for this call; the service ends the stream after a fixed time
+   ([gRPC services, step 7](/guides/grpc/#grpc-streaming)).
+2. When events can be minutes apart, let the service send a heartbeat message on the stream and forward it as a
+   comment line, `: ping`, so idle timers along the way do not close the connection.
+3. Set a request timeout for the stream's route on the gateway, such as `timeouts.request` on the Gateway API
+   `HTTPRoute`, longer than the stream lives.
+4. In the browser, reconnect with a growing, random delay, and start from the last event the page saw.
+
+### When this is not for you
+
+- The page can live with data a few seconds old: poll with a Server Component refresh instead of streaming.
+- The browser must send messages too, such as a chat: use a WebSocket, since no browser can stream gRPC to the
+  server.
+
+<a id="gweb-balancing"></a>
+
+## 7. Why do the frontend's calls land on one pod?
+
+**In short:** each transport keeps one HTTP/2 connection, so every Next.js pod sends all its calls to one service
+pod. Balance per request with a service mesh, or make the service close old connections.
+
+### What's going on
+
+The Kubernetes Service balances connections, not calls, the same problem as between Java services
+([gRPC services, step 9](/guides/grpc/#grpc-load-balancing)). The Java client fixes it with `round_robin` over a
+headless Service. The Connect transport cannot: it has no name resolver or load balancer, so it opens one
+connection to one address.
+
+When the service sends a GOAWAY because a connection reached its maximum age, the transport finishes the calls in
+flight and opens a new connection, which may land on another pod. That spreads the load over time, not per call.
+
+### Do this
+
+1. In a service mesh such as Linkerd, or Istio with a sidecar or a waypoint, let the mesh balance each request. In
+   Istio, mark the port with `appProtocol: grpc`.
+2. Without a mesh, set `spring.grpc.server.keepalive.connection.max-age` on the service, for example to a few
+   minutes, so connections move between pods.
+3. Run more than one Next.js pod. Each one has its own connection.
+4. Watch the call count per service pod: it should be even.
+
+### When this is not for you
+
+- The service runs one pod: there is nothing to balance yet. Set `max-age` anyway, so the first scale up works.
+- Istio in ambient mode without a waypoint: its node proxy works on connections only, so calls stay pinned like
+  with a plain Service.
+
+<a id="gweb-tracing"></a>
+
+## 8. How do I follow a page into the service's trace?
+
+**In short:** add an interceptor that writes the current trace context into the call's headers. Connect has no
+official OpenTelemetry package, the usual HTTP instrumentation does not see HTTP/2 calls and a mesh cannot do it
+for you.
+
+```ts
+const tracing: Interceptor = (next) => (req) => {
+  propagation.inject(context.active(), req.header, { set: (header, key, value) => header.set(key, value) });
+  return next(req);
+};
+```
+
+### What's going on
+
+The Next.js server starts a trace for each request
+([Next.js next to the service, step 8](/guides/nextjs/#next-tracing)). Its built-in spans cover `fetch`. The
+Connect transport uses Node's `http2` module, which the OpenTelemetry HTTP instrumentation does not patch, so the
+call leaves without a `traceparent` header and the service starts a new, unrelated trace. A service mesh does not
+fix this: its proxy sees the call leave but cannot tell which incoming request caused it, so the application has to
+pass the context on.
+
+### Do this
+
+1. Add the interceptor above to every transport with `interceptors: [tracing]`.
+2. Check in your tracing backend that a page view and the service's spans share one trace ID.
+
+### When this is not for you
+
+- The app already has instrumentation that covers Node's `http2` module: check that the trace is joined before
+  adding the interceptor, so the headers are not written twice.
+- You do not collect traces yet: add the interceptor anyway; it costs nothing until a tracer is configured.
+
+## Put it all together
+
+This is where each step lands.
+
+### In the frontend
+
+- `buf.gen.yaml` pointing at the contract, `protoc-gen-es` and `buf` pinned, `src/gen` committed and checked in CI
+  (step 2).
+- One `server-only` module per service with one transport, `defaultTimeoutMs` and the tracing interceptor, and
+  functions that pass the user's token per call (steps 3, 4 and 8).
+- Server Actions that return expected errors as values, matched on the `ErrorInfo` reason (step 5).
+- Route Handlers that turn server streams into server-sent events, one event per read, with the request's signal
+  (step 6).
+
+**Check it:** make a service method sleep longer than `defaultTimeoutMs` and load its page: the call fails with
+`DeadlineExceeded` at the timeout, and the service sees the deadline on the incoming call. Close a live page: the
+service's stream handler sees the cancel at once.
+
+### In the cluster
+
+- No public route to the gRPC services (step 1).
+- A longer route timeout for the streaming paths on the gateway (step 6).
+- A mesh that balances per request, or `max-age` on the services (step 7).
+
+**Check it:** `kubectl get httproute,grpcroute -A` lists no route to a gRPC service's port; only the frontend has
+one.
+
+## Checklist
+
+<Checklist guide="grpc-frontend" />
+
+## References
+
+<GuideReferences guide="grpc-frontend" />

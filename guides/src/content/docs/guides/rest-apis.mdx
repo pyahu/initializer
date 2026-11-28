@@ -77,7 +77,8 @@ against it, reviewers see every change to the promise in one file and the server
 
 - A throwaway prototype with a single consumer you sit next to: code first is faster and you can extract the
   contract later.
-- Internal calls between your own services where gRPC fits better: the contract is then a `.proto` file.
+- An API that only your own services and frontends call: gRPC is the default there and the contract is a `.proto`
+  file ([gRPC services, step 1](/guides/grpc/#grpc-when)). Add REST next to it when an outside caller needs it.
 
 <a id="rest-generate"></a>
 

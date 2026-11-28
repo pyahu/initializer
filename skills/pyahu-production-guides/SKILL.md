@@ -90,6 +90,29 @@ Set up a service you can change safely for years.
 
 Expose an API, store data and call other services without surprises.
 
+**[gRPC services](guides/grpc.md)**: Serve and call gRPC from Spring Boot 4.2 as the default API, with a checked contract, tokens, deadlines, honest errors and calls spread across pods.
+
+1. Should my service speak gRPC or REST?
+2. Where does the contract live and how is it checked?
+3. How do I add gRPC to a Spring Boot service?
+4. How does the service know who is calling?
+5. How long should a call wait?
+6. Which errors should I return and which calls can be retried?
+7. When should a call stream?
+8. How does Kubernetes know a gRPC service is healthy?
+9. Why does one pod get all the calls?
+10. How do I see and encrypt gRPC traffic?
+
+**[Protobuf contracts](guides/protobuf-contracts.md)** (Draft): Write the .proto contract of a gRPC service so it stays readable, validates its input and can change for years without breaking a client.
+
+1. Where do the .proto files live and who compiles them?
+2. How should I name packages, services and messages?
+3. How do I declare fields that can change later?
+4. How do I shape list, update and create methods?
+5. How do I reject bad input?
+6. How does a client know which errors to expect?
+7. How do I change the contract without breaking clients?
+
 **[REST APIs, contract first](guides/rest-apis.md)**: Write the OpenAPI contract first, generate the Spring interfaces from it and serve errors, writes, lists and new versions the same way everywhere.
 
 1. Why write the contract before the code?
@@ -100,17 +123,6 @@ Expose an API, store data and call other services without surprises.
 6. How do I return a long list?
 7. How do I change an API without breaking its clients?
 8. How do I keep the code and the contract in sync?
-
-**[gRPC services](guides/grpc.md)**: Serve and call gRPC from Spring Boot 4.2 with a safe contract, deadlines, honest errors and calls spread across pods.
-
-1. When is gRPC the right choice?
-2. How do I change the contract without breaking clients?
-3. How do I add gRPC to a Spring Boot service?
-4. How long should a call wait?
-5. Which errors should I return and which calls can be retried?
-6. How does Kubernetes know a gRPC service is healthy?
-7. Why does one pod get all the calls?
-8. How do I see and secure gRPC traffic?
 
 **[The database in production](guides/database.md)**: Connection pools, timeouts, roles, migrations and tests for a Spring Boot service on PostgreSQL.
 
@@ -331,3 +343,14 @@ Work fast locally, add services and put a frontend next to them.
 6. How do I run the frontend in Kubernetes?
 7. Which security headers does the frontend need?
 8. How do I follow a click into the service's trace?
+
+**[gRPC behind a Next.js frontend](guides/grpc-frontend.md)** (Draft): Let the Next.js server call your gRPC services with typed clients, the user's token, deadlines, readable errors and live updates, while the browser never speaks gRPC.
+
+1. Why does the browser not call the gRPC service?
+2. How does the frontend get typed clients?
+3. Where is the client created and how does it carry the token?
+4. How long does a page wait for the service?
+5. How do I show a gRPC error to the user?
+6. How do I push live updates to the browser?
+7. Why do the frontend's calls land on one pod?
+8. How do I follow a page into the service's trace?

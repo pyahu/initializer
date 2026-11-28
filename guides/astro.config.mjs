@@ -43,8 +43,9 @@ export default defineConfig({
         {
           label: "2. Build the service",
           items: [
-            { label: "REST APIs, contract first", slug: "guides/rest-apis" },
             { label: "gRPC services", slug: "guides/grpc" },
+            { label: "Protobuf contracts", slug: "guides/protobuf-contracts" },
+            { label: "REST APIs, contract first", slug: "guides/rest-apis" },
             { label: "The database in production", slug: "guides/database" },
             { label: "JPA and jOOQ", slug: "guides/jpa-and-jooq" },
             { label: "HTTP clients and resilience", slug: "guides/http-clients" },
@@ -83,6 +84,7 @@ export default defineConfig({
             { label: "Local development", slug: "guides/local-development" },
             { label: "Monorepos with several services", slug: "guides/monorepo" },
             { label: "Next.js next to the service", slug: "guides/nextjs" },
+            { label: "gRPC behind a Next.js frontend", slug: "guides/grpc-frontend" },
           ],
         },
         {

@@ -2969,7 +2969,7 @@ entries:
   - id: api-grpc-java-docs
     title: "gRPC Java docs"
     component: null
-    docVersion: "1.83.1 (Boot)"
+    docVersion: "1.84.1 (Boot)"
     match: "none"
     kind: "reference"
     area: "api"
@@ -2990,16 +2990,16 @@ entries:
     purpose: "gRPC Java basics tutorial."
     guides: [ "grpc" ]
     baselines: []
-  - id: api-grpc-api-javadoc-1-83-1
-    title: "grpc-api javadoc 1.83.1"
+  - id: api-grpc-api-javadoc-1-84-1
+    title: "grpc-api javadoc 1.84.1"
     component: null
-    docVersion: "1.83.1"
+    docVersion: "1.84.1"
     match: "none"
     kind: "api"
     area: "api"
-    url: "https://javadoc.io/doc/io.grpc/grpc-api/1.83.1/index.html"
+    url: "https://javadoc.io/doc/io.grpc/grpc-api/1.84.1/index.html"
     pinned: true
-    purpose: "grpc-api javadoc 1.83.1."
+    purpose: "grpc-api javadoc 1.84.1, the version Spring Boot 4.2.0 manages."
     guides: [ "grpc" ]
     baselines: []
   - id: api-proto3-language-guide
@@ -3011,8 +3011,8 @@ entries:
     area: "api"
     url: "https://protobuf.dev/programming-guides/proto3/"
     pinned: false
-    purpose: "Proto3 language guide."
-    guides: [ "grpc" ]
+    purpose: "Proto3 language guide: field numbers, reserved, enums, deprecated fields."
+    guides: [ "grpc", "protobuf-contracts" ]
     baselines: []
   - id: api-proto-best-practices
     title: "Proto best practices (dos and don'ts)"
@@ -3023,8 +3023,884 @@ entries:
     area: "api"
     url: "https://protobuf.dev/best-practices/dos-donts/"
     pinned: false
-    purpose: "Proto best practices (dos and don'ts)."
+    purpose: "Proto best practices (dos and don'ts): never reuse a tag, reserve deleted fields, UNSPECIFIED zero values."
+    guides: [ "grpc", "protobuf-contracts" ]
+    baselines: []
+  - id: architecture-netflix-grpc-case-study
+    title: "CNCF case study: Netflix"
+    component: null
+    docVersion: "2018"
+    match: "none"
+    kind: "guide"
+    area: "architecture"
+    url: "https://www.cncf.io/case-studies/netflix/"
+    pinned: false
+    purpose: "Netflix on gRPC for internal calls: all new Java development starts with a gRPC-enabled application."
     guides: [ "grpc" ]
+    baselines: []
+  - id: architecture-spotify-grpc-migration
+    title: "Spotify: why we migrate to gRPC (LeadDev talk)"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "architecture"
+    url: "https://leaddev.com/technical-direction/updated-story-why-we-migrate-grpc-and-how-we-go-about-it"
+    pinned: false
+    purpose: "Spotify on moving its services to gRPC: interceptors, load balancing and traffic management."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-google-api-design-guide
+    title: "Google API design guide"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://docs.cloud.google.com/apis/design/"
+    pinned: false
+    purpose: "How Google designs APIs in Protocol Buffers and serves JSON over HTTP from the same contract."
+    guides: [ "grpc", "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-127-http-transcoding
+    title: "AIP-127: HTTP and gRPC transcoding"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/127"
+    pinned: false
+    purpose: "The google.api.http annotation that maps a gRPC method to an HTTP path and method."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-spring-grpc-json-transcoding-issue
+    title: "Spring gRPC issue 339: gRPC-JSON transcoding"
+    component: null
+    docVersion: "open"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://github.com/spring-projects/spring-grpc/issues/339"
+    pinned: false
+    purpose: "Open request for JSON transcoding in Spring gRPC; the lead suggests a REST controller per method meanwhile."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-grpc-web-roadmap
+    title: "gRPC-Web roadmap"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://github.com/grpc/grpc-web/blob/master/doc/roadmap.md"
+    pinned: false
+    purpose: "gRPC-Web plans no new features; why browsers need another path to gRPC services."
+    guides: [ "grpc", "grpc-frontend" ]
+    baselines: []
+  - id: api-envoy-grpc-json-transcoder
+    title: "Envoy gRPC-JSON transcoder filter"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/grpc_json_transcoder_filter"
+    pinned: false
+    purpose: "Serve REST and JSON from google.api.http annotations in front of a gRPC service."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-spring-grpc-server
+    title: "Spring gRPC server and security"
+    component: null
+    docVersion: "1.1.x"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://docs.spring.io/spring-grpc/reference/server.html"
+    pinned: false
+    purpose: "GrpcSecurity, AuthenticationProcessInterceptor, method rules and exception handlers on the gRPC server."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: build-spring-boot-gradle-protobuf
+    title: "Spring Boot Gradle plugin: reacting to the Protobuf plugin"
+    component: null
+    docVersion: "4.2.0"
+    match: "none"
+    kind: "reference"
+    area: "build"
+    url: "https://docs.spring.io/spring-boot/4.2/gradle-plugin/reacting.html"
+    pinned: true
+    purpose: "How the Boot plugin sets protoc and protoc-gen-grpc-java to the versions on the classpath."
+    guides: [ "grpc", "protobuf-contracts" ]
+    baselines: []
+  - id: dependencies-spring-boot-4-2-coordinates
+    title: "Spring Boot 4.2 managed dependency coordinates"
+    component: null
+    docVersion: "4.2.0"
+    match: "none"
+    kind: "reference"
+    area: "dependencies"
+    url: "https://docs.spring.io/spring-boot/4.2/appendix/dependency-versions/coordinates.html"
+    pinned: true
+    purpose: "The versions Boot 4.2 manages: gRPC Java 1.84.1, Protocol Buffers 4.36.2, Spring gRPC 1.1.2."
+    guides: [ "grpc", "protobuf-contracts" ]
+    baselines: []
+  - id: api-grpc-deadlines
+    title: "gRPC deadlines"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://grpc.io/docs/guides/deadlines/"
+    pinned: false
+    purpose: "No deadline by default; how deadlines propagate and how the server sees cancellation."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-grpc-error-model
+    title: "gRPC error handling and the richer error model"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://grpc.io/docs/guides/error/"
+    pinned: false
+    purpose: "Status codes plus google.rpc.Status details sent in trailing metadata."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-grpc-status-codes
+    title: "gRPC status codes"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://grpc.io/docs/guides/status-codes/"
+    pinned: false
+    purpose: "What each status code means and which ones a client may retry."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-aip-193-errors
+    title: "AIP-193: errors"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/193"
+    pinned: false
+    purpose: "Errors as google.rpc.Status with an ErrorInfo reason and domain on every error."
+    guides: [ "grpc", "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-194-retries
+    title: "AIP-194: automatic retry configuration"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/194"
+    pinned: false
+    purpose: "Only UNAVAILABLE is retried automatically; DEADLINE_EXCEEDED and the others are not."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-grpc-retry
+    title: "gRPC retry"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://grpc.io/docs/guides/retry/"
+    pinned: false
+    purpose: "Retries are enabled but there is no default retry policy; configure one per method."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-grpc-a6-client-retries
+    title: "gRPC proposal A6: client retries"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://github.com/grpc/proposal/blob/master/A6-client-retries.md"
+    pinned: false
+    purpose: "Retry and hedging policies, the cap of 5 attempts and server pushback."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-grpc-performance
+    title: "gRPC performance best practices"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://grpc.io/docs/guides/performance/"
+    pinned: false
+    purpose: "Reuse channels; streams cannot be load balanced once started."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-grpc-flow-control
+    title: "gRPC flow control"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://grpc.io/docs/guides/flow-control/"
+    pinned: false
+    purpose: "How flow control limits buffered messages on streams and why fast writers must check readiness."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: api-buf-style-guide
+    title: "Buf style guide"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://buf.build/docs/best-practices/style-guide/"
+    pinned: false
+    purpose: "Package versions, folder layout, one request and response per method, no Empty, avoid streaming."
+    guides: [ "grpc", "protobuf-contracts" ]
+    baselines: []
+  - id: api-grpc-reflection
+    title: "gRPC server reflection"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://grpc.io/docs/guides/reflection/"
+    pinned: false
+    purpose: "What reflection exposes, why public servers may not want it and that plain gRPC leaves it off."
+    guides: [ "grpc" ]
+    baselines: []
+  - id: kubernetes-grpc-load-balancing-blog
+    title: "gRPC load balancing on Kubernetes without tears"
+    component: null
+    docVersion: "2018"
+    match: "none"
+    kind: "guide"
+    area: "kubernetes"
+    url: "https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/"
+    pinned: false
+    purpose: "Why a cluster IP Service pins gRPC calls to one pod and how clients or a mesh spread them."
+    guides: [ "grpc", "grpc-frontend" ]
+    baselines: []
+  - id: api-grpc-a9-connection-management
+    title: "gRPC proposal A9: server-side connection management"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md"
+    pinned: false
+    purpose: "MAX_CONNECTION_AGE makes clients reconnect so new pods get calls."
+    guides: [ "grpc", "grpc-frontend" ]
+    baselines: []
+  - id: kubernetes-linkerd-load-balancing
+    title: "Linkerd load balancing"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "kubernetes"
+    url: "https://linkerd.io/2-edge/features/load-balancing/"
+    pinned: false
+    purpose: "A mesh that balances each gRPC request across pods with no client configuration."
+    guides: [ "grpc", "grpc-frontend" ]
+    baselines: []
+  - id: api-buf-lint-rules
+    title: "Buf lint rules and categories"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://buf.build/docs/lint/rules/"
+    pinned: false
+    purpose: "What the STANDARD lint category enforces, rule by rule."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-buf-breaking-rules
+    title: "Buf breaking change rules"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://buf.build/docs/breaking/rules/"
+    pinned: false
+    purpose: "FILE, PACKAGE, WIRE_JSON and WIRE, and which to use when JSON is read."
+    guides: [ "protobuf-contracts", "grpc" ]
+    baselines: []
+  - id: api-buf-yaml-v2
+    title: "buf.yaml v2 configuration"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://buf.build/docs/configuration/v2/buf-yaml/"
+    pinned: false
+    purpose: "Modules, deps, lint and breaking settings of a Buf workspace."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-buf-format
+    title: "buf format"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://buf.build/docs/format/"
+    pinned: false
+    purpose: "The fixed Protobuf format and how to check it in CI."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: ci-buf-action
+    title: "Buf GitHub Action"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "ci"
+    url: "https://buf.build/docs/bsr/ci-cd/github-actions/"
+    pinned: false
+    purpose: "bufbuild/buf-action: lint, format and breaking checks against the pull request base."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-buf-inputs
+    title: "Buf inputs"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://buf.build/docs/reference/inputs/"
+    pinned: false
+    purpose: "The .git#branch=main,subdir=... input used to compare with the main branch."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: build-protobuf-gradle-plugin
+    title: "Protobuf Gradle plugin"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "build"
+    url: "https://github.com/google/protobuf-gradle-plugin"
+    pinned: false
+    purpose: "Code generation in Gradle; .proto files packaged in the jar and imported, not compiled, by consumers."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-protobuf-field-presence
+    title: "Protobuf field presence"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://protobuf.dev/programming-guides/field_presence/"
+    pinned: false
+    purpose: "Why proto3 fields cannot tell zero from unset and when to use optional."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-protobuf-editions-overview
+    title: "Protobuf editions overview"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://protobuf.dev/editions/overview/"
+    pinned: false
+    purpose: "Editions, the successor of proto2 and proto3, and the latest released edition."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-buf-editions-blog
+    title: "Buf: Protobuf editions are here"
+    component: null
+    docVersion: "2024"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://buf.build/blog/protobuf-editions-are-here"
+    pinned: false
+    purpose: "Buf on editions and on staying with proto3 for now (2024)."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-protobuf-style-guide
+    title: "Protobuf style guide"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://protobuf.dev/programming-guides/style/"
+    pinned: false
+    purpose: "Naming of files, messages, fields and enums from the Protocol Buffers team."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-protobuf-json-mapping
+    title: "ProtoJSON format"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://protobuf.dev/programming-guides/json/"
+    pinned: false
+    purpose: "How messages map to JSON: field names, int64 as strings, enum names."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-191-file-layout
+    title: "AIP-191: file and directory structure"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/191"
+    pinned: false
+    purpose: "proto3 syntax, versioned packages, matching folders and the Java options."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-121-resource-design
+    title: "AIP-121: resource-oriented design"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/121"
+    pinned: false
+    purpose: "Standard methods before custom ones."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-131-get
+    title: "AIP-131: standard methods, Get"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/131"
+    pinned: false
+    purpose: "Google returns the resource itself from Get; the contract guide explains why it follows Buf instead."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-158-pagination
+    title: "AIP-158: pagination"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/158"
+    pinned: false
+    purpose: "page_size, page_token and next_page_token, and why adding paging later breaks clients."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-134-update
+    title: "AIP-134: standard methods, Update"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/134"
+    pinned: false
+    purpose: "Updates with a FieldMask update_mask."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-155-request-id
+    title: "AIP-155: request identification"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/155"
+    pinned: false
+    purpose: "A client-chosen request_id that makes a create safe to retry."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-151-long-running
+    title: "AIP-151: long-running operations"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/151"
+    pinned: false
+    purpose: "Return an Operation for work that takes more than a few seconds."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-180-compatibility
+    title: "AIP-180: backwards compatibility"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/180"
+    pinned: false
+    purpose: "What breaks a client inside one major version: removing, renaming, changing types."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-aip-185-versioning
+    title: "AIP-185: API versioning"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "api"
+    url: "https://google.aip.dev/185"
+    pinned: false
+    purpose: "The major version in the package, and v2 next to v1 for a breaking change."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-protovalidate-java
+    title: "protovalidate-java"
+    component: null
+    docVersion: "1.3.0"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://github.com/bufbuild/protovalidate-java"
+    pinned: false
+    purpose: "The Java protovalidate library, build.buf:protovalidate."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-protovalidate-grpc-java-quickstart
+    title: "protovalidate quickstart for gRPC Java"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "api"
+    url: "https://protovalidate.com/quickstart/grpc-java/"
+    pinned: false
+    purpose: "Annotations, the buf.yaml dependency and Buf's sample validating ServerInterceptor."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: api-protoc-gen-validate
+    title: "protoc-gen-validate (archived)"
+    component: null
+    docVersion: "archived"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://github.com/bufbuild/protoc-gen-validate"
+    pinned: false
+    purpose: "The archived predecessor of protovalidate."
+    guides: [ "protobuf-contracts" ]
+    baselines: []
+  - id: identity-rfc-10017-browser-based-apps
+    title: "RFC 10017: OAuth 2.0 for browser-based applications"
+    component: null
+    docVersion: "BCP 212"
+    match: "none"
+    kind: "spec"
+    area: "identity"
+    url: "https://www.rfc-editor.org/rfc/rfc10017.html"
+    pinned: false
+    purpose: "The IETF best practice that ranks a backend for frontend first, with no token in the browser."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: architecture-bff-pattern
+    title: "Sam Newman: backends for frontends"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "architecture"
+    url: "https://samnewman.io/patterns/architectural/bff/"
+    pinned: false
+    purpose: "The original description of the backend for frontend pattern."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-nextjs-backend-for-frontend
+    title: "Next.js: backend for frontend"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://nextjs.org/docs/app/guides/backend-for-frontend"
+    pinned: false
+    purpose: "How Next.js serves as a backend for frontend: Server Components read, Server Actions write."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-nextjs-data-security
+    title: "Next.js: data security"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://nextjs.org/docs/app/guides/data-security"
+    pinned: false
+    purpose: "The server-only data access layer that checks the session and returns plain data."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-nextjs-error-handling
+    title: "Next.js: error handling"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://nextjs.org/docs/app/getting-started/error-handling"
+    pinned: false
+    purpose: "Expected errors returned as values from Server Actions; uncaught ones go to the error page."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-nextjs-route-handlers
+    title: "Next.js: route.js"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "frontend"
+    url: "https://nextjs.org/docs/app/api-reference/file-conventions/route"
+    pinned: false
+    purpose: "Route Handlers, including streaming responses."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-nextjs-self-hosting
+    title: "Next.js: self-hosting"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://nextjs.org/docs/app/guides/self-hosting"
+    pinned: false
+    purpose: "Streaming behind a proxy and the X-Accel-Buffering header."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-nextjs-route-segment-config
+    title: "Next.js: route segment config"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "frontend"
+    url: "https://nextjs.org/docs/app/api-reference/file-conventions/route-segment-config"
+    pinned: false
+    purpose: "The runtime option and its Node.js default."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-nextjs-opentelemetry
+    title: "Next.js: OpenTelemetry"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://nextjs.org/docs/app/guides/open-telemetry"
+    pinned: false
+    purpose: "The spans Next.js creates on its own, fetch included."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-connect-node-clients
+    title: "Connect for Node.js: using clients"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://connectrpc.com/docs/node/using-clients/"
+    pinned: false
+    purpose: "createGrpcTransport, which speaks gRPC over HTTP/2 from Node.js."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-connect-choosing-protocol
+    title: "Connect: choosing a protocol"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://connectrpc.com/docs/web/choosing-a-protocol/"
+    pinned: false
+    purpose: "Connect, gRPC and gRPC-Web transports and when each one fits."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-connect-protocol
+    title: "Connect protocol reference"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "spec"
+    area: "frontend"
+    url: "https://connectrpc.com/docs/protocol/"
+    pinned: false
+    purpose: "The Connect protocol: JSON over POST and GET for methods without side effects."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-connect-generating-code
+    title: "Connect: generating code"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://connectrpc.com/docs/web/generating-code/"
+    pinned: false
+    purpose: "buf generate with the protoc-gen-es plugin for TypeScript."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-connect-errors
+    title: "Connect: errors"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://connectrpc.com/docs/web/errors/"
+    pinned: false
+    purpose: "ConnectError, its code and findDetails for google.rpc error details."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-connect-interceptors
+    title: "Connect: interceptors"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://connectrpc.com/docs/web/interceptors/"
+    pinned: false
+    purpose: "Interceptors that add headers to every call."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-connect-timeouts
+    title: "Connect: cancellation and timeouts"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "frontend"
+    url: "https://connectrpc.com/docs/web/cancellation-and-timeouts/"
+    pinned: false
+    purpose: "Timeouts sent as the gRPC deadline and cancellation with an AbortSignal."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-connect-es-transport-connections
+    title: "connect-es issue 1276: transports and connections"
+    component: null
+    docVersion: "open"
+    match: "none"
+    kind: "reference"
+    area: "frontend"
+    url: "https://github.com/connectrpc/connect-es/issues/1276"
+    pinned: false
+    purpose: "Maintainers on how the Node transport holds its HTTP/2 connection."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-connect-es-opentelemetry-issue
+    title: "connect-es issue 523: OpenTelemetry support"
+    component: null
+    docVersion: "open"
+    match: "none"
+    kind: "reference"
+    area: "frontend"
+    url: "https://github.com/connectrpc/connect-es/issues/523"
+    pinned: false
+    purpose: "Open request for an official OpenTelemetry integration."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-protobuf-es
+    title: "Protobuf-ES"
+    component: null
+    docVersion: "2.17.0"
+    match: "none"
+    kind: "reference"
+    area: "frontend"
+    url: "https://github.com/bufbuild/protobuf-es"
+    pinned: false
+    purpose: "The TypeScript Protocol Buffers runtime and the protoc-gen-es plugin."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: api-buf-gen-yaml-v2
+    title: "buf.gen.yaml v2 configuration"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://buf.build/docs/configuration/v2/buf-gen-yaml/"
+    pinned: false
+    purpose: "Inputs, local plugins, include_imports and clean for buf generate."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: api-spring-grpc-grpc-web-issue
+    title: "Spring gRPC issue 427: gRPC-Web"
+    component: null
+    docVersion: "open"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://github.com/spring-projects/spring-grpc/issues/427"
+    pinned: false
+    purpose: "Open request for gRPC-Web in Spring gRPC; grpc-java has no support for it."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: api-envoy-connect-grpc-bridge
+    title: "Envoy Connect-gRPC bridge filter"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "api"
+    url: "https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/connect_grpc_bridge_filter"
+    pinned: false
+    purpose: "Lets a Connect client, such as a browser, call a gRPC server through Envoy."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: kubernetes-envoy-gateway-timeouts
+    title: "Envoy Gateway: HTTP request timeouts"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "guide"
+    area: "kubernetes"
+    url: "https://gateway.envoyproxy.io/docs/tasks/traffic/http-timeouts/"
+    pinned: false
+    purpose: "The 15 second default route timeout and how to change it per route."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: kubernetes-istio-protocol-selection
+    title: "Istio: protocol selection"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "kubernetes"
+    url: "https://istio.io/latest/docs/ops/configuration/traffic-management/protocol-selection/"
+    pinned: false
+    purpose: "Mark a port with appProtocol grpc so Istio balances per request."
+    guides: [ "grpc-frontend" ]
+    baselines: []
+  - id: frontend-mdn-server-sent-events
+    title: "MDN: using server-sent events"
+    component: null
+    docVersion: "latest"
+    match: "none"
+    kind: "reference"
+    area: "frontend"
+    url: "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+    pinned: false
+    purpose: "The event stream format, comments as heartbeats and EventSource reconnects."
+    guides: [ "grpc-frontend" ]
     baselines: []
   - id: messaging-apache-kafka-4-2-docs
     title: "Apache Kafka 4.2 docs"
