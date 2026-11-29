@@ -411,7 +411,8 @@ jobs:
           mise trust .
           # Job control gives mise its own process group, which receives the Ctrl-C below as a terminal would send it.
           set -m
-          mise run dev > dev.log 2>&1 &
+          # Without color, each line starts with its task's name, so the checks below can find it.
+          NO_COLOR=1 mise run dev > dev.log 2>&1 &
           loop=$!
           for _ in $(seq 1 300); do
             if curl -sf localhost:8080/readyz && curl -sf localhost:3001/livez; then break; fi
