@@ -25,7 +25,8 @@ public record ProjectField(
 
     public static final ProjectField NAME = text(
             "name",
-            "Lowercase words joined by hyphens, such as orders or order-history.",
+            "Lowercase words joined by hyphens, such as orders or order-history. At most 48 characters with the Pyahu"
+                    + " CLI, which names the local cluster after it.",
             "demo",
             "[a-z][a-z0-9]*(-[a-z0-9]+)*",
             50);
