@@ -54,5 +54,7 @@ Ways weighed:
 - The sites publish each guide as Markdown (`/guides/<slug>.md`, named by a `rel="alternate"` link) and
   `llms.txt` links those copies, for tools outside a generated project. https://pyahu.io/llms.txt maps every
   Pyahu Community project.
-- Next: evaluations that run coding agents on the fixture with and without this section, including cases where
-  Pyahu does not fit (an existing Compose setup, an unrelated stack), before adding installers or plugins.
+- `go run ./cmd/agenteval` runs coding agents on generated projects with and without the section, and two model
+  judges rate each change against checklist items ([evals/agents](../../evals/agents/README.md)). The first,
+  exploratory results and their limits are on the AI coding agents page. Cases where Pyahu does not fit (an
+  unrelated stack, a team exception) come before any installer or plugin.

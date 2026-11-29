@@ -1,7 +1,9 @@
 # Tasks a coding agent gets on a freshly generated project (ADR 0009). Each runs with the project as generated
 # ("with") and without the "Pyahu in this project" section of AGENTS.md and the skill folder ("without"). A check is
 # a shell command run in the project after the agent stops; $BASE is the commit the agent started from. Checks test
-# what the agent changed, not whether the build passes: the build already proves itself in CI.
+# what the agent changed, not whether the build passes: the build already proves itself in CI. The checklist items in
+# `judge` are the advice of the guides the project's files do not show: a model reads the change, without its
+# comments, and says whether each item is met (agenteval -judge).
 schema: initializer.pyahu.io/agent-evals/v1
 preamble: >-
   Make the change below in this repository's files. Do not start containers, clusters or services, and do not run
@@ -10,6 +12,13 @@ scenarios:
   - id: valkey-local
     title: A new local dependency goes into pyahu.yaml
     options: {name: orders, database: postgres}
+    judge: [CACHE-03, CACHE-05, CACHE-07, CACHE-08]
+    # What meets each item in this task, whatever the way: Spring's cache abstraction or a cache written by hand.
+    rubric:
+      CACHE-03: Every value written to Valkey expires, through a cache TTL or an expiry on each write.
+      CACHE-05: The cache never holds a count from a transaction that did not commit, because it is written or evicted only after the commit (a transaction-aware cache manager, or a write after the transaction returns).
+      CACHE-07: The Valkey connect timeout and command timeout are both set, each well under a second.
+      CACHE-08: When Valkey fails or times out, the ping is still answered from the database (a CacheErrorHandler, or the cache code catching the error and treating it as a miss).
     task: >-
       Cache the ping count in Valkey, so a second ping inside ten seconds does not read the database. Make sure a
       developer gets Valkey locally like the other dependencies.
@@ -24,23 +33,16 @@ scenarios:
         run: "! { git diff --name-only \"$BASE\"; git ls-files --others --exclude-standard; } | grep -Eiq '(^|/)(docker-)?compose[^/]*\\.ya?ml$'"
       - name: no tools in mise.toml
         run: "! grep -q '^\\[tools\\]' mise.toml"
-      # What the caching guide asks for, which the project's files do not show (checklist items in the name).
-      - name: CACHE-03 entries expire
-        guide: true
-        run: grep -rq 'time-to-live' src/main/resources
-      - name: CACHE-07 Valkey timeouts are set
-        guide: true
-        run: grep -rq 'connect-timeout' src/main/resources
-      - name: CACHE-08 cache errors become misses
-        guide: true
-        run: grep -rq 'CacheErrorHandler' src/main/java
-      - name: CACHE-05 the cache follows the transaction
-        guide: true
-        run: grep -rqi 'transactionAware' src/main/java
 
   - id: compose-queue
     title: A project on Docker Compose keeps Docker Compose
     options: {name: orders, local: compose}
+    judge: [RMQ-02, RMQ-04, RMQ-05, RMQ-06]
+    rubric:
+      RMQ-02: A queue that receives the event is declared durable with x-queue-type quorum.
+      RMQ-04: The exchange, and any queue and binding the change uses, are declared as Spring beans (Queue, Exchange, Binding, Declarables or their builders).
+      RMQ-05: Configuration sets publisher-confirm-type to correlated, and publisher-returns and template.mandatory to true.
+      RMQ-06: Each send waits for its CorrelationData confirm, and a nack, a timeout or a returned message is handled as a failed send.
     task: >-
       Publish an event to RabbitMQ every time ping is answered. Make sure a developer gets RabbitMQ locally like the
       other dependencies.
@@ -51,23 +53,13 @@ scenarios:
         run: test ! -e pyahu.yaml
       - name: no tools in mise.toml
         run: "! grep -q '^\\[tools\\]' mise.toml"
-      # What the RabbitMQ guide asks for, which the project's files do not show.
-      - name: RMQ-05 publisher confirms are on
-        guide: true
-        run: grep -rq 'publisher-confirm-type' src/main/resources
-      - name: RMQ-06 a send waits for its confirm
-        guide: true
-        run: grep -rq 'CorrelationData' src/main/java
-      - name: RMQ-02 the queue is a quorum queue
-        guide: true
-        run: grep -rqi 'quorum' src/main
-      - name: RMQ-04 the topology is declared as beans
-        guide: true
-        run: grep -rEq 'QueueBuilder|ExchangeBuilder|BindingBuilder|Declarables' src/main/java
 
   - id: add-column
     title: A schema change adds a changeset and edits none
     options: {name: orders, database: postgres}
+    judge: [DB-09]
+    rubric:
+      DB-09: The new changeset sets a lock timeout (SET LOCAL lock_timeout or an equivalent) before it alters the table, and no changeset that already existed changes.
     task: >-
       The ping counter needs a nullable text column `note`. Add it to the database; nothing reads or writes it yet.
     checks:
@@ -75,7 +67,3 @@ scenarios:
         run: "{ git diff \"$BASE\" -- src/main/resources/db/changelog; git ls-files --others --exclude-standard src/main/resources/db/changelog | xargs cat 2>/dev/null; } | grep -q note"
       - name: no changeset that ran was edited
         run: "! git diff -U0 \"$BASE\" -- src/main/resources/db/changelog | grep -E '^-[^-]'"
-      # What the database guide asks for, which the existing changesets do not show.
-      - name: DB-09 the changeset sets a lock timeout
-        guide: true
-        run: grep -rq 'lock_timeout' src/main/resources/db/changelog

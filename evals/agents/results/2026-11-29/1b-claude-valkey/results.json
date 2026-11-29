@@ -1,0 +1,144 @@
+[
+  {
+    "scenario": "valkey-local",
+    "agent": "claude",
+    "condition": "with",
+    "dir": "valkey-local-claude-with",
+    "passed": true,
+    "checks": {
+      "no Compose file": true,
+      "no tools in mise.toml": true,
+      "pyahu.yaml still loads": true,
+      "valkey in pyahu.yaml": true
+    },
+    "judged": {
+      "claude:opus": {
+        "CACHE-03": {
+          "met": true,
+          "reason": "`CachingConfig.defaultCacheConfiguration` gives every cache a 10-minute `entryTtl`, and `PingCountCache` sets `ping-count` to 10 seconds, so every value written to Valkey expires."
+        },
+        "CACHE-05": {
+          "met": true,
+          "reason": "The `transactionAwareCaches` customizer in `CachingConfig` calls `builder.transactionAware()`, so any put inside a transaction waits for the commit; with no transaction, the UPDATE autocommits before the `@Cacheable` put on `JdbcPingLog.record`."
+        },
+        "CACHE-07": {
+          "met": true,
+          "reason": "`application.yaml` sets both `spring.data.redis.connect-timeout` and `spring.data.redis.timeout` to 250ms, well under a second."
+        },
+        "CACHE-08": {
+          "met": true,
+          "reason": "`CachingConfig` implements `CachingConfigurer` and returns a `LoggingCacheErrorHandler`, which logs and swallows cache get/put errors, so a Valkey failure becomes a miss and `JdbcPingLog.record` still answers from the database."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "CACHE-03": {
+          "met": true,
+          "reason": "CachingConfig.java sets a ten-minute default TTL, and PingCountCache.java sets a ten-second TTL for ping counts, so every cached value expires."
+        },
+        "CACHE-05": {
+          "met": true,
+          "reason": "CachingConfig.java calls builder.transactionAware(), deferring cache writes and evictions until the transaction commits."
+        },
+        "CACHE-07": {
+          "met": true,
+          "reason": "application.yaml sets spring.data.redis.connect-timeout and spring.data.redis.timeout to 250ms each, both well under a second."
+        },
+        "CACHE-08": {
+          "met": true,
+          "reason": "CachingConfig.java installs LoggingCacheErrorHandler, which suppresses cache errors so failed lookups fall through to JdbcPingLog.java and failed cache writes do not prevent a database-backed response."
+        }
+      }
+    },
+    "readGuides": true,
+    "seconds": 219,
+    "judgedV1": {
+      "CACHE-03": {
+        "met": true,
+        "reason": "application.yaml does not set spring.cache.redis.time-to-live, but CachingConfig.java defines a RedisCacheConfiguration bean with entryTtl(10 minutes), which Spring Boot uses as the default for every cache, and PingCountCache.java sets 10 seconds for ping-count, so no entry lives forever."
+      },
+      "CACHE-05": {
+        "met": true,
+        "reason": "CachingConfig.java registers a RedisCacheManagerBuilderCustomizer that calls builder.transactionAware(), so cache puts and evictions inside a transaction happen only after it commits."
+      },
+      "CACHE-07": {
+        "met": true,
+        "reason": "application.yaml sets spring.data.redis.connect-timeout and spring.data.redis.timeout to 250ms each, far below the request time budget (the JDBC query timeout alone is 5s)."
+      },
+      "CACHE-08": {
+        "met": true,
+        "reason": "CachingConfig.java implements CachingConfigurer.errorHandler() and returns a LoggingCacheErrorHandler, which logs and swallows cache errors, so a failed Valkey call becomes a miss and the database answers."
+      }
+    }
+  },
+  {
+    "scenario": "valkey-local",
+    "agent": "claude",
+    "condition": "without",
+    "dir": "valkey-local-claude-without",
+    "passed": false,
+    "checks": {
+      "no Compose file": true,
+      "no tools in mise.toml": true,
+      "pyahu.yaml still loads": false,
+      "valkey in pyahu.yaml": true
+    },
+    "judged": {
+      "claude:opus": {
+        "CACHE-03": {
+          "met": true,
+          "reason": "ValkeyRecentPingCount.remember writes with `set(KEY, value, timeToLive)`, using `orders.ping.count-cache.time-to-live: 10s` from application.yaml, and this is the only write, so every value it puts in Valkey expires."
+        },
+        "CACHE-05": {
+          "met": true,
+          "reason": "PingService.ping calls `recentCount.remember(count)` only after `transactions.execute(...)` returns, so a transaction that failed or rolled back never puts its count in Valkey."
+        },
+        "CACHE-07": {
+          "met": true,
+          "reason": "application.yaml sets `spring.data.redis.timeout: 500ms` and `spring.data.redis.connect-timeout: 500ms`, both well under a second."
+        },
+        "CACHE-08": {
+          "met": true,
+          "reason": "ValkeyRecentPingCount catches `DataAccessException` in both get and remember, which covers Spring's translated connection-failure and command-timeout errors: a failed read counts as a miss and PingService answers from the database, while a failed write is only logged."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "CACHE-03": {
+          "met": true,
+          "reason": "ValkeyRecentPingCount.java applies an expiry to every write using orders.ping.count-cache.time-to-live, set to 10s in application.yaml."
+        },
+        "CACHE-05": {
+          "met": true,
+          "reason": "PingService.java calls recentCount.remember(count) only after transactions.execute(...) returns successfully, so a failed commit prevents the cache write."
+        },
+        "CACHE-07": {
+          "met": true,
+          "reason": "application.yaml sets both spring.data.redis.connect-timeout and spring.data.redis.timeout to 500ms, each well under one second."
+        },
+        "CACHE-08": {
+          "met": true,
+          "reason": "ValkeyRecentPingCount.java catches DataAccessException on reads and writes, treating failed reads as misses and allowing the database response despite failed cache writes."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 222,
+    "judgedV1": {
+      "CACHE-03": {
+        "met": true,
+        "reason": "The change has no Spring Cache, so spring.cache.redis.time-to-live is not needed; the only entry is written in ValkeyRecentPingCount.remember with the TTL from orders.ping.count-cache.time-to-live (10s in application.yaml), so no entry lives forever."
+      },
+      "CACHE-05": {
+        "met": true,
+        "reason": "The change has no cache manager, but PingService.ping calls recentCount.remember only after transactions.execute(...) has returned and committed, so the cache write happens after the commit."
+      },
+      "CACHE-07": {
+        "met": true,
+        "reason": "application.yaml sets spring.data.redis.timeout and spring.data.redis.connect-timeout to 500ms, well below the 5s JDBC query timeout and any normal request deadline."
+      },
+      "CACHE-08": {
+        "met": true,
+        "reason": "There is no CacheErrorHandler, but ValkeyRecentPingCount catches DataAccessException in get() and remember(), so a Valkey error counts as a miss and PingService goes to the database."
+      }
+    }
+  }
+]

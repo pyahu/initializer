@@ -42,7 +42,7 @@ export default defineConfig({
       routeMiddleware: "./src/routeData.ts",
       customCss: ["./src/styles/starlight.css"],
       sidebar: withDrafts([
-        { label: "Start here", items: [{ label: "The recommended path", slug: "start-here" }, { label: "All guides", slug: "guides" }, { label: "Quality assurance", slug: "quality" }] },
+        { label: "Start here", items: [{ label: "The recommended path", slug: "start-here" }, { label: "All guides", slug: "guides" }, { label: "Quality assurance", slug: "quality" }, { label: "AI coding agents", slug: "agents" }] },
         {
           label: "1. Foundations",
           items: [
@@ -118,6 +118,7 @@ export default defineConfig({
             `- [Why it exists](${site}/why/): the problem it solves, why guides come first and why versions are pinned.`,
             `- [How we keep it current](${site}/maintenance/): how versions, advice and links stay up to date.`,
             `- [Release notes](${site}/releases/): what each baseline changed and the steps to upgrade a generated project.`,
+            `- [AI coding agents](${site}/agents/): what a generated project gives Claude Code, Codex and other agents, what the guides changed in a first evaluation, and how to set it up.`,
             `- [Checklist](${site}/checklist.md): every checklist item with its ID (such as DB-03) and the step that explains it.`,
             "",
             "Each guide below links to its Markdown copy, so read only the guide a task needs. Each step is a",

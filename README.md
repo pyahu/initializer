@@ -10,6 +10,8 @@ claim. The other steps rest on the official documentation the guide lists.
 - [The guides](https://initializer.pyahu.io/guides/): 26 guides in six parts (foundations, build the service,
   events and data, run in production, ship, grow)
 - [Agent Skill](skills/): the same guides as plain Markdown for AI coding tools and team reviews
+- [AI coding agents](https://initializer.pyahu.io/agents/): how a generated project sets up Claude Code and other
+  agents, and what the guides changed in a first evaluation ([evals/agents](evals/agents/))
 - How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md), or [AGENTS.md](AGENTS.md) for the short version
 - Why the scope is what it is: [ADR 0002](docs/adr/0002-a-smaller-scope.md)
 - Part of the Pyahu Community, with [Pyahu Toolchain](https://toolchain.pyahu.io) for your machine, the

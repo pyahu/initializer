@@ -1,0 +1,23 @@
+diff --git a/src/main/resources/db/changelog/db.changelog-master.yaml b/src/main/resources/db/changelog/db.changelog-master.yaml
+index e603c60..b22d63c 100644
+--- a/src/main/resources/db/changelog/db.changelog-master.yaml
++++ b/src/main/resources/db/changelog/db.changelog-master.yaml
+@@ -37,3 +37,18 @@ databaseChangeLog:
+               - column:
+                   name: answered
+                   valueNumeric: 0
++  # Database guide, steps 5 and 7: expand with a new changeset and bound lock waits.
++  - changeSet:
++      id: 2-ping-counter-note
++      author: orders
++      changes:
++        - sql:
++            sql: SET LOCAL lock_timeout = '5s'
++        - addColumn:
++            tableName: ping_counter
++            columns:
++              - column:
++                  name: note
++                  type: text
++                  constraints:
++                    nullable: true

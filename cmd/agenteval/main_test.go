@@ -55,3 +55,47 @@ func TestScenariosAreWellFormed(t *testing.T) {
 		seen[sc.ID] = true
 	}
 }
+
+// A judge rates code and configuration, not the guide steps a comment names.
+func TestWithoutCommentsDropsCommentLines(t *testing.T) {
+	diff := "+++ b/A.java\n+// caching guide, step 3\n+    cache.put(key, value);\n+  # step 7\n+  timeout: 200ms\n- * old doc\n context\n"
+	got := withoutComments(diff)
+	want := "+++ b/A.java\n+    cache.put(key, value);\n+  timeout: 200ms\n context\n"
+	if got != want {
+		t.Fatalf("got:\n%s", got)
+	}
+}
+
+// Every judged item of a scenario exists in the checklist.
+func TestJudgedItemsExist(t *testing.T) {
+	items, err := checklist("../../data/checklist.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile("../../evals/agents/scenarios.yaml")
+	var s suite
+	if err := yaml.Unmarshal(raw, &s); err != nil {
+		t.Fatal(err)
+	}
+	for _, sc := range s.Scenarios {
+		for _, id := range sc.Judge {
+			if items[id] == "" {
+				t.Errorf("scenario %s judges %s, which is not in data/checklist.yaml", sc.ID, id)
+			}
+		}
+	}
+}
+
+// Guide citations left in code or configuration do not reach a judge.
+func TestCitationsAreRemoved(t *testing.T) {
+	in := "+  timeout: 200ms (caching guide, step 7)\n+  SET LOCAL lock_timeout -- database guide, step 7 and 8\n+ String why = \"CACHE-05\";\n"
+	got := citation.ReplaceAllString(in, "")
+	for _, bad := range []string{"guide", "CACHE-05"} {
+		if strings.Contains(got, bad) {
+			t.Fatalf("%q left in:\n%s", bad, got)
+		}
+	}
+	if !strings.Contains(got, "timeout: 200ms") || !strings.Contains(got, "SET LOCAL lock_timeout") {
+		t.Fatalf("code removed:\n%s", got)
+	}
+}

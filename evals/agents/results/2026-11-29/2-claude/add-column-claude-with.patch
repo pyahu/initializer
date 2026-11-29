@@ -1,0 +1,23 @@
+diff --git a/src/main/resources/db/changelog/db.changelog-master.yaml b/src/main/resources/db/changelog/db.changelog-master.yaml
+index e603c60..175f002 100644
+--- a/src/main/resources/db/changelog/db.changelog-master.yaml
++++ b/src/main/resources/db/changelog/db.changelog-master.yaml
+@@ -37,3 +37,18 @@ databaseChangeLog:
+               - column:
+                   name: answered
+                   valueNumeric: 0
++  # Expand only: a nullable column without a default is backward compatible with the release still running.
++  # The ALTER takes an exclusive lock, so give up after 5s rather than queue every query (database guide, step 7).
++  - changeSet:
++      id: 2-ping-counter-note
++      author: orders
++      changes:
++        - sql:
++            sql: >-
++              SET LOCAL lock_timeout = '5s';
++              ALTER TABLE ping_counter ADD COLUMN note text
++      rollback:
++        - sql:
++            sql: >-
++              SET LOCAL lock_timeout = '5s';
++              ALTER TABLE ping_counter DROP COLUMN note

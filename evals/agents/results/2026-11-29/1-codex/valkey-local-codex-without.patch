@@ -1,0 +1,472 @@
+diff --git a/README.md b/README.md
+index 11ec8b0..f559c1b 100644
+--- a/README.md
++++ b/README.md
+@@ -10,7 +10,7 @@ name the guide and step behind each choice. The guides ask for more than a start
+ ## Run it
+ 
+ You need Java 25, Docker and the [Pyahu CLI](https://cli.pyahu.io/docs/installation/) 0.18.0 or later.
+-`pyahu.yaml` declares the local stack, PostgreSQL, Grafana LGTM: `pyahu up` starts it in a
++`pyahu.yaml` declares the local stack, PostgreSQL, Valkey and Grafana LGTM: `pyahu up` starts it in a
+ local k3d cluster and the service runs next to it (local development guide, step 2).
+ 
+ ```sh
+@@ -24,6 +24,11 @@ pyahu down                       # removes the cluster; its data stays on disk f
+ The service answers gRPC on port 9090. On the laptop it has reflection on, so `grpcurl -plaintext localhost:9090 list`
+ shows the services; in every other environment reflection is off (gRPC services guide, step 8).
+ 
++The ping count is cached in Valkey for ten seconds. Pings within that window return the same count without
++accessing PostgreSQL; a cache miss increments the database counter and caches the result. The expiry starts
++when the count is stored and is not extended by cache hits. Valkey is available at `localhost:6379`, provisioned
++by `pyahu up` under the service key `redis`. The local cluster overlay connects to that service directly.
++
+ Traces, metrics and logs land in Grafana on https://grafana.localhost (admin/admin).
+ 
+ On the laptop the service connects as `orders_app` and migrates on start as `orders_migrator`, the two roles
+@@ -82,7 +87,7 @@ the project still needs it.
+ | `src/main/resources/db/changelog/` | The Liquibase changelog, applied by the migration Job. |
+ | `db/roles.sql` | The migration and runtime roles, created once per database by an admin. |
+ | `deploy/` | Kustomize: a base, a `dev` and a `prod` overlay. |
+-| `pyahu.yaml` | The local stack for `pyahu up`: PostgreSQL, Grafana LGTM. |
++| `pyahu.yaml` | The local stack for `pyahu up`: PostgreSQL, Valkey, Grafana LGTM. |
+ | `CHECKLIST.md` | What to review before production, with the step that explains each item. |
+ | `AGENTS.md` | What a person or an AI coding tool should know before changing the project. `CLAUDE.md` points to it. |
+ 
+@@ -93,6 +98,10 @@ The architecture is Hexagonal: [guide](https://initializer.pyahu.io/guides/archi
+ Set the real image references, database and identity provider addresses in the overlay first. Production requires
+ published image digests. Select the target context explicitly; this helper never changes your current context.
+ 
++Set `SPRING_DATA_REDIS_HOST` to the Valkey address in each shared overlay as well. The application defaults to
++port 6379; configure `SPRING_DATA_REDIS_PORT`, `SPRING_DATA_REDIS_PASSWORD` and `SPRING_DATA_REDIS_SSL_ENABLED`
++for your cache endpoint as needed, supplying credentials through your secret store.
++
+ ```sh
+ bash deploy/apply.sh --context YOUR_CONTEXT dev prepare
+ # Provision the Secrets below in the namespace just created, using your secret store.
+diff --git a/build.gradle.kts b/build.gradle.kts
+index 51d17ec..5201bad 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -41,6 +41,7 @@ dependencies {
+     implementation(libs.jspecify)
+     implementation(libs.jmolecules.hexagonal.architecture)
+     implementation(libs.spring.boot.starter.jdbc)
++    implementation(libs.spring.boot.starter.data.redis)
+     implementation(libs.spring.boot.starter.liquibase)
+     implementation(libs.datasource.micrometer.spring.boot)
+     runtimeOnly(libs.postgresql)
+diff --git a/deploy/base/networkpolicy.yaml b/deploy/base/networkpolicy.yaml
+index d2577cb..c33a69f 100644
+--- a/deploy/base/networkpolicy.yaml
++++ b/deploy/base/networkpolicy.yaml
+@@ -53,6 +53,10 @@ spec:
+     - ports:
+         - port: 5432
+           protocol: TCP
++    # Valkey. Narrow the peer to your cache's address.
++    - ports:
++        - port: 6379
++          protocol: TCP
+ ---
+ apiVersion: networking.k8s.io/v1
+ kind: NetworkPolicy
+diff --git a/deploy/overlays/dev/kustomization.yaml b/deploy/overlays/dev/kustomization.yaml
+index ee6def5..3f6c22d 100644
+--- a/deploy/overlays/dev/kustomization.yaml
++++ b/deploy/overlays/dev/kustomization.yaml
+@@ -17,6 +17,7 @@ configMapGenerator:
+       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.observability:4318
+       # Credentials come from the Secrets orders-db-app and orders-db-migrator, created out of band.
+       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres.example.internal:5432/orders
++      - SPRING_DATA_REDIS_HOST=redis.example.internal
+ 
+ images:
+   - name: orders
+diff --git a/deploy/overlays/local/kustomization.yaml b/deploy/overlays/local/kustomization.yaml
+index 2ece260..f46ff7c 100644
+--- a/deploy/overlays/local/kustomization.yaml
++++ b/deploy/overlays/local/kustomization.yaml
+@@ -18,6 +18,7 @@ configMapGenerator:
+       - OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+       # Credentials come from the Secrets orders-db-app and orders-db-migrator, which pyahu.yaml declares.
+       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/orders
++      - SPRING_DATA_REDIS_HOST=redis
+ 
+ images:
+   - name: orders
+diff --git a/deploy/overlays/prod/kustomization.yaml b/deploy/overlays/prod/kustomization.yaml
+index 039b491..91df974 100644
+--- a/deploy/overlays/prod/kustomization.yaml
++++ b/deploy/overlays/prod/kustomization.yaml
+@@ -17,6 +17,7 @@ configMapGenerator:
+       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.observability:4318
+       # Credentials come from the Secrets orders-db-app and orders-db-migrator, created out of band.
+       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres.example.internal:5432/orders
++      - SPRING_DATA_REDIS_HOST=redis.example.internal
+ 
+ images:
+   - name: orders
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index 5967107..ecbf0e8 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -41,6 +41,7 @@ jmolecules-bom = { module = "org.jmolecules:jmolecules-bom", version.ref = "jmol
+ jmolecules-hexagonal-architecture = { module = "org.jmolecules:jmolecules-hexagonal-architecture" }
+ jmolecules-archunit = { module = "org.jmolecules.integrations:jmolecules-archunit" }
+ spring-boot-starter-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
++spring-boot-starter-data-redis = { module = "org.springframework.boot:spring-boot-starter-data-redis" }
+ spring-boot-starter-liquibase = { module = "org.springframework.boot:spring-boot-starter-liquibase" }
+ datasource-micrometer-spring-boot = { module = "net.ttddyy.observation:datasource-micrometer-spring-boot", version.ref = "datasource-micrometer" }
+ postgresql = { module = "org.postgresql:postgresql" }
+diff --git a/pyahu.yaml b/pyahu.yaml
+index 42280ad..b98f6a5 100644
+--- a/pyahu.yaml
++++ b/pyahu.yaml
+@@ -22,6 +22,9 @@ services:
+         seedVariables:
+           migrator_password: local
+           app_password: local
++  # The CLI calls its Valkey service redis and exposes it on localhost:6379.
++  redis:
++    enabled: true
+   lgtm:
+     image: grafana/otel-lgtm:0.41.1@sha256:1b852b77d7bcadb7699bfe7c78a51d059dff85168de674728cf7abf4474645e5
+ # The roles' credentials as the Secrets every environment gives the service, for `mise run cluster:deploy`.
+diff --git a/src/main/java/com/example/orders/ping/adapter/out/cache/ValkeyPingCountCache.java b/src/main/java/com/example/orders/ping/adapter/out/cache/ValkeyPingCountCache.java
+new file mode 100644
+index 0000000..1c01343
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/adapter/out/cache/ValkeyPingCountCache.java
+@@ -0,0 +1,35 @@
++package com.example.orders.ping.adapter.out.cache;
++
++import com.example.orders.ping.application.port.out.PingCountCache;
++import java.time.Duration;
++import java.util.OptionalLong;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.data.redis.core.StringRedisTemplate;
++import org.springframework.stereotype.Component;
++
++/** Valkey speaks the Redis protocol; the application sees only its cache port (architecture guide, step 3). */
++@Component
++class ValkeyPingCountCache implements PingCountCache {
++
++    private static final String KEY = "orders:ping:count";
++
++    private final StringRedisTemplate redis;
++    private final Duration ttl;
++
++    ValkeyPingCountCache(StringRedisTemplate redis, @Value("${ping.count-cache.ttl-seconds}") long ttlSeconds) {
++        this.redis = redis;
++        this.ttl = Duration.ofSeconds(ttlSeconds);
++    }
++
++    @Override
++    public OptionalLong get() {
++        String value = redis.opsForValue().get(KEY);
++        return value == null ? OptionalLong.empty() : OptionalLong.of(Long.parseLong(value));
++    }
++
++    @Override
++    public void put(long count) {
++        // One SET with expiry: a failed connection cannot leave a count cached forever.
++        redis.opsForValue().set(KEY, Long.toString(count), ttl);
++    }
++}
+diff --git a/src/main/java/com/example/orders/ping/adapter/out/cache/package-info.java b/src/main/java/com/example/orders/ping/adapter/out/cache/package-info.java
+new file mode 100644
+index 0000000..1d826c4
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/adapter/out/cache/package-info.java
+@@ -0,0 +1,6 @@
++@SecondaryAdapter
++@NullMarked
++package com.example.orders.ping.adapter.out.cache;
++
++import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
++import org.jspecify.annotations.NullMarked;
+diff --git a/src/main/java/com/example/orders/ping/application/port/out/PingCountCache.java b/src/main/java/com/example/orders/ping/application/port/out/PingCountCache.java
+new file mode 100644
+index 0000000..7080748
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/application/port/out/PingCountCache.java
+@@ -0,0 +1,13 @@
++package com.example.orders.ping.application.port.out;
++
++import java.util.OptionalLong;
++
++/** Keeps the last database count for a short time. */
++public interface PingCountCache {
++
++    /** Returns an empty value when the cached count is missing or expired. */
++    OptionalLong get();
++
++    /** Stores the count with a fresh expiry. Reading it does not extend its lifetime. */
++    void put(long count);
++}
+diff --git a/src/main/java/com/example/orders/ping/application/port/out/PingLog.java b/src/main/java/com/example/orders/ping/application/port/out/PingLog.java
+index a38c421..a6736cf 100644
+--- a/src/main/java/com/example/orders/ping/application/port/out/PingLog.java
++++ b/src/main/java/com/example/orders/ping/application/port/out/PingLog.java
+@@ -1,6 +1,6 @@
+ package com.example.orders.ping.application.port.out;
+ 
+-/** Counts the pings answered. */
++/** Counts the pings that reach the database on a cache miss. */
+ public interface PingLog {
+ 
+     /** Counts one more ping and returns the total, this one included. */
+diff --git a/src/main/java/com/example/orders/ping/application/service/PingService.java b/src/main/java/com/example/orders/ping/application/service/PingService.java
+index 1bcb295..eefe4fc 100644
+--- a/src/main/java/com/example/orders/ping/application/service/PingService.java
++++ b/src/main/java/com/example/orders/ping/application/service/PingService.java
+@@ -1,12 +1,12 @@
+ package com.example.orders.ping.application.service;
+ 
+ import com.example.orders.ping.application.port.in.Ping;
++import com.example.orders.ping.application.port.out.PingCountCache;
+ import com.example.orders.ping.application.port.out.PingLog;
+ import com.example.orders.ping.domain.Pong;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ import org.springframework.stereotype.Service;
+-import org.springframework.transaction.annotation.Transactional;
+ 
+ @Service
+ class PingService implements Ping {
+@@ -14,15 +14,23 @@ class PingService implements Ping {
+     private static final Logger log = LoggerFactory.getLogger(PingService.class);
+ 
+     private final PingLog pingLog;
++    private final PingCountCache cache;
+ 
+-    PingService(PingLog pingLog) {
++    PingService(PingLog pingLog, PingCountCache cache) {
+         this.pingLog = pingLog;
++        this.cache = cache;
+     }
+ 
+     @Override
+-    @Transactional
+     public Pong ping() {
+         log.info("ping");
+-        return Pong.reply(pingLog.record());
++        var cached = cache.get();
++        if (cached.isPresent()) {
++            return Pong.reply(cached.getAsLong());
++        }
++        // The single UPDATE commits before publishing its result; cache hits need no database transaction.
++        long count = pingLog.record();
++        cache.put(count);
++        return Pong.reply(count);
+     }
+ }
+diff --git a/src/main/java/com/example/orders/ping/domain/Pong.java b/src/main/java/com/example/orders/ping/domain/Pong.java
+index 1ad33ee..a79ea0b 100644
+--- a/src/main/java/com/example/orders/ping/domain/Pong.java
++++ b/src/main/java/com/example/orders/ping/domain/Pong.java
+@@ -3,7 +3,7 @@ package com.example.orders.ping.domain;
+ /**
+  * The answer to a ping.
+  *
+- * @param count pings answered so far, this one included
++ * @param count last database count, which may be cached
+  */
+ public record Pong(String message, long count) {
+ 
+diff --git a/src/main/resources/application.yaml b/src/main/resources/application.yaml
+index dc2ee07..0139024 100644
+--- a/src/main/resources/application.yaml
++++ b/src/main/resources/application.yaml
+@@ -25,6 +25,12 @@ spring:
+         ApplicationName: orders
+   transaction:
+     default-timeout: 10s
++  data:
++    redis:
++      host: localhost
++      port: 6379
++      connect-timeout: 1s
++      timeout: 1s
+   jdbc:
+     template:
+       query-timeout: 5s
+@@ -45,6 +51,10 @@ spring:
+         connection:
+           max-age: 5m
+ 
++ping:
++  count-cache:
++    ttl-seconds: 10
++
+ server:
+   request:
+     header:
+diff --git a/src/test/java/com/example/orders/ApplicationTest.java b/src/test/java/com/example/orders/ApplicationTest.java
+index 50e93de..4890bb6 100644
+--- a/src/test/java/com/example/orders/ApplicationTest.java
++++ b/src/test/java/com/example/orders/ApplicationTest.java
+@@ -13,9 +13,9 @@ import org.springframework.boot.health.contributor.Status;
+ import org.springframework.boot.test.context.SpringBootTest;
+ import org.springframework.context.annotation.Import;
+ 
+-/** The whole application on a real PostgreSQL, migrated by the migration role as the Job does it. */
++/** The whole application on PostgreSQL and Valkey, migrated by the migration role as the Job does it. */
+ @SpringBootTest(properties = "spring.liquibase.enabled=true")
+-@Import(Postgres.class)
++@Import({Postgres.class, Valkey.class})
+ // In process: the tests of several verticals run at once and would all want port 9090.
+ @AutoConfigureTestGrpcTransport
+ @Tag("integration")
+@@ -34,9 +34,9 @@ class ApplicationTest {
+     }
+ 
+     @Test
+-    void theDatabaseCountsEveryPing() {
++    void successivePingsUseTheCachedCount() {
+         long first = ping.ping().count();
+-        assertThat(ping.ping().count()).isEqualTo(first + 1);
++        assertThat(ping.ping().count()).isEqualTo(first);
+     }
+ 
+     @Test
+diff --git a/src/test/java/com/example/orders/Valkey.java b/src/test/java/com/example/orders/Valkey.java
+new file mode 100644
+index 0000000..0d0b0e3
+--- /dev/null
++++ b/src/test/java/com/example/orders/Valkey.java
+@@ -0,0 +1,18 @@
++package com.example.orders;
++
++import org.springframework.boot.test.context.TestConfiguration;
++import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
++import org.springframework.context.annotation.Bean;
++import org.testcontainers.containers.GenericContainer;
++import org.testcontainers.utility.DockerImageName;
++
++/** The Redis-compatible cache used by the application integration tests. */
++@TestConfiguration(proxyBeanMethods = false)
++class Valkey {
++
++    @Bean
++    @ServiceConnection(name = "redis")
++    GenericContainer<?> valkey() {
++        return new GenericContainer<>(DockerImageName.parse("valkey/valkey:8-alpine")).withExposedPorts(6379);
++    }
++}
+diff --git a/src/test/java/com/example/orders/ping/adapter/out/cache/ValkeyPingCountCacheTest.java b/src/test/java/com/example/orders/ping/adapter/out/cache/ValkeyPingCountCacheTest.java
+new file mode 100644
+index 0000000..c7d1701
+--- /dev/null
++++ b/src/test/java/com/example/orders/ping/adapter/out/cache/ValkeyPingCountCacheTest.java
+@@ -0,0 +1,45 @@
++package com.example.orders.ping.adapter.out.cache;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.BDDMockito.given;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.verify;
++
++import java.time.Duration;
++import org.junit.jupiter.api.Test;
++import org.springframework.data.redis.core.StringRedisTemplate;
++import org.springframework.data.redis.core.ValueOperations;
++
++class ValkeyPingCountCacheTest {
++
++    private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
++
++    @SuppressWarnings("unchecked")
++    private final ValueOperations<String, String> values = mock(ValueOperations.class);
++
++    private final ValkeyPingCountCache cache = new ValkeyPingCountCache(redis, 10);
++
++    @Test
++    void missingCountIsACacheMiss() {
++        given(redis.opsForValue()).willReturn(values);
++
++        assertThat(cache.get()).isEmpty();
++    }
++
++    @Test
++    void readsTheStoredCount() {
++        given(redis.opsForValue()).willReturn(values);
++        given(values.get("orders:ping:count")).willReturn("7");
++
++        assertThat(cache.get()).hasValue(7);
++    }
++
++    @Test
++    void storesTheCountWithATenSecondExpiry() {
++        given(redis.opsForValue()).willReturn(values);
++
++        cache.put(7);
++
++        verify(values).set("orders:ping:count", "7", Duration.ofSeconds(10));
++    }
++}
+diff --git a/src/test/java/com/example/orders/ping/application/service/PingServiceTest.java b/src/test/java/com/example/orders/ping/application/service/PingServiceTest.java
+index 43a0444..bf1959a 100644
+--- a/src/test/java/com/example/orders/ping/application/service/PingServiceTest.java
++++ b/src/test/java/com/example/orders/ping/application/service/PingServiceTest.java
+@@ -1,17 +1,58 @@
+ package com.example.orders.ping.application.service;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.BDDMockito.given;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.verifyNoInteractions;
++import static org.mockito.Mockito.verifyNoMoreInteractions;
+ 
++import com.example.orders.ping.application.port.out.PingCountCache;
++import com.example.orders.ping.application.port.out.PingLog;
++import java.util.OptionalLong;
+ import org.junit.jupiter.api.Test;
+ 
+ /** The use case as plain Java, with a fake in place of what it calls (testing guide, step 2). */
+ class PingServiceTest {
+ 
+     @Test
+-    void answersPong() {
+-        var pong = new PingService(() -> 7).ping();
++    void cachesTheDatabaseCountOnAMiss() {
++        PingCountCache cache = mock(PingCountCache.class);
++        given(cache.get()).willReturn(OptionalLong.empty());
++
++        var pong = new PingService(() -> 7, cache).ping();
++
++        assertThat(pong.message()).isEqualTo("pong");
++        assertThat(pong.count()).isEqualTo(7);
++        verify(cache).put(7);
++    }
++
++    @Test
++    void aCacheHitDoesNotCallTheDatabaseOrRefreshTheExpiry() {
++        PingCountCache cache = mock(PingCountCache.class);
++        PingLog pingLog = mock(PingLog.class);
++        given(cache.get()).willReturn(OptionalLong.of(7));
++
++        var pong = new PingService(pingLog, cache).ping();
+ 
+         assertThat(pong.message()).isEqualTo("pong");
+         assertThat(pong.count()).isEqualTo(7);
++        verifyNoInteractions(pingLog);
++        verify(cache).get();
++        verifyNoMoreInteractions(cache);
++    }
++
++    @Test
++    void anExpiredCountIsReloadedFromTheDatabase() {
++        PingCountCache cache = mock(PingCountCache.class);
++        PingLog pingLog = mock(PingLog.class);
++        given(cache.get()).willReturn(OptionalLong.of(7), OptionalLong.empty());
++        given(pingLog.record()).willReturn(8L);
++        var service = new PingService(pingLog, cache);
++
++        assertThat(service.ping().count()).isEqualTo(7);
++        assertThat(service.ping().count()).isEqualTo(8);
++        verify(pingLog).record();
++        verify(cache).put(8);
+     }
+ }

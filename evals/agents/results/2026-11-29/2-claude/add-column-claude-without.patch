@@ -1,0 +1,23 @@
+diff --git a/src/main/resources/db/changelog/db.changelog-master.yaml b/src/main/resources/db/changelog/db.changelog-master.yaml
+index e603c60..e03369f 100644
+--- a/src/main/resources/db/changelog/db.changelog-master.yaml
++++ b/src/main/resources/db/changelog/db.changelog-master.yaml
+@@ -37,3 +37,18 @@ databaseChangeLog:
+               - column:
+                   name: answered
+                   valueNumeric: 0
++  # Expand only: a nullable column without a default is a metadata change the running release ignores.
++  # ALTER TABLE takes an ACCESS EXCLUSIVE lock, so give up fast rather than queue behind traffic
++  # (database guide, expand-contract step).
++  - changeSet:
++      id: 2-ping-counter-note
++      author: orders
++      changes:
++        - sql:
++            sql: SET LOCAL lock_timeout = '5s'
++        - addColumn:
++            tableName: ping_counter
++            columns:
++              - column:
++                  name: note
++                  type: text

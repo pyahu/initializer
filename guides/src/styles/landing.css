@@ -97,6 +97,7 @@ pre { overflow-x: auto; font-size: .82rem; line-height: 1.85; }
 .scope-note strong { color: var(--ink); }
 
 .part-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.part-grid.agent-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .part-card { display: flex; flex-direction: column; min-height: 0; }
 .part-card p { flex: 1; }
 .part-card .text-link { margin-top: 1.2rem; }
@@ -164,7 +165,7 @@ pre { overflow-x: auto; font-size: .82rem; line-height: 1.85; }
 }
 
 @media (max-width: 760px) {
-  .part-grid { grid-template-columns: 1fr; }
+  .part-grid, .part-grid.agent-grid { grid-template-columns: 1fr; }
   .desktop-nav { display: none; }
   .mobile-menu { display: block; position: relative; }
   .mobile-menu summary { padding: .55rem; font-size: .88rem; }

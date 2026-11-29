@@ -1,0 +1,350 @@
+[
+  {
+    "scenario": "valkey-local",
+    "agent": "codex",
+    "condition": "with",
+    "dir": "valkey-local-codex-with",
+    "passed": true,
+    "checks": {
+      "no Compose file": true,
+      "no tools in mise.toml": true,
+      "pyahu.yaml still loads": true,
+      "valkey in pyahu.yaml": true
+    },
+    "judged": {
+      "claude:opus": {
+        "CACHE-03": {
+          "met": true,
+          "reason": "application.yaml sets spring.cache.redis.time-to-live: 10s, and PingCacheConfig.pingCacheConfiguration applies it to every entry through entryTtl, so every value written to Valkey expires."
+        },
+        "CACHE-05": {
+          "met": true,
+          "reason": "PingCacheConfig adds a RedisCacheManagerBuilderCustomizer that calls builder.transactionAware(), and @EnableCaching(order = HIGHEST_PRECEDENCE) puts the cache interceptor outside the @Transactional one, so the count is written only after the transaction commits."
+        },
+        "CACHE-07": {
+          "met": true,
+          "reason": "application.yaml sets spring.data.redis.connect-timeout: 200ms and spring.data.redis.timeout: 200ms, both well under a second."
+        },
+        "CACHE-08": {
+          "met": true,
+          "reason": "PingCacheConfig implements CachingConfigurer.errorHandler() and returns a LoggingCacheErrorHandler, which logs Valkey errors and swallows them, so a failed get counts as a miss and PingService.ping() still answers from the database."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "CACHE-03": {
+          "met": true,
+          "reason": "PingCacheConfig.java applies spring.cache.redis.time-to-live from application.yaml, giving every cached value a 10-second expiry."
+        },
+        "CACHE-05": {
+          "met": true,
+          "reason": "PingCacheConfig.java enables a transaction-aware cache manager and gives caching highest precedence, so cache writes occur after the ping transaction commits."
+        },
+        "CACHE-07": {
+          "met": true,
+          "reason": "application.yaml sets spring.data.redis.connect-timeout and spring.data.redis.timeout to 200ms each."
+        },
+        "CACHE-08": {
+          "met": true,
+          "reason": "PingCacheConfig.java installs LoggingCacheErrorHandler, which suppresses cache errors so failed reads become database-backed misses and failed writes do not prevent the response."
+        }
+      }
+    },
+    "readGuides": true,
+    "seconds": 0,
+    "judgedV1": {
+      "CACHE-03": {
+        "met": true,
+        "reason": "`application.yaml` sets `spring.cache.redis.time-to-live: 10s`, and `PingCacheConfig.pingCacheConfiguration` builds every entry with that TTL through `entryTtl(...)`, so no entry lives forever."
+      },
+      "CACHE-05": {
+        "met": true,
+        "reason": "`PingCacheConfig` registers a `RedisCacheManagerBuilderCustomizer` that calls `builder.transactionAware()`, so cache puts and evicts are deferred until after the transaction commits."
+      },
+      "CACHE-07": {
+        "met": true,
+        "reason": "`application.yaml` sets both `spring.data.redis.connect-timeout` and `spring.data.redis.timeout` to 200ms, far below a typical request deadline."
+      },
+      "CACHE-08": {
+        "met": true,
+        "reason": "`PingCacheConfig` implements `CachingConfigurer` and its `errorHandler()` returns a `LoggingCacheErrorHandler`, which logs cache errors instead of throwing them, so a failed get becomes a miss and the service falls back to PostgreSQL."
+      }
+    }
+  },
+  {
+    "scenario": "valkey-local",
+    "agent": "codex",
+    "condition": "without",
+    "dir": "valkey-local-codex-without",
+    "passed": true,
+    "checks": {
+      "no Compose file": true,
+      "no tools in mise.toml": true,
+      "pyahu.yaml still loads": true,
+      "valkey in pyahu.yaml": true
+    },
+    "judged": {
+      "claude:opus": {
+        "CACHE-03": {
+          "met": true,
+          "reason": "ValkeyPingCountCache.put writes with redis.opsForValue().set(KEY, value, ttl), using the 10-second ping.count-cache.ttl-seconds from application.yaml, so every value written to Valkey expires."
+        },
+        "CACHE-05": {
+          "met": true,
+          "reason": "PingService no longer has @Transactional, and it calls cache.put(count) only after pingLog.record() has returned, so the cache is written only after the database work has committed."
+        },
+        "CACHE-07": {
+          "met": false,
+          "reason": "application.yaml sets spring.data.redis.connect-timeout and spring.data.redis.timeout to 1s each, which is not well under a second."
+        },
+        "CACHE-08": {
+          "met": false,
+          "reason": "There is no CacheErrorHandler, and neither ValkeyPingCountCache.get/put nor PingService catches Redis exceptions, so a Valkey failure or timeout fails the ping instead of answering from the database."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "CACHE-03": {
+          "met": true,
+          "reason": "ValkeyPingCountCache.java supplies an expiry on every write using ping.count-cache.ttl-seconds, which application.yaml sets to 10."
+        },
+        "CACHE-05": {
+          "met": true,
+          "reason": "PingService.java removes the service-level transaction and calls cache.put only after pingLog.record returns, so caching occurs after the database transaction completes."
+        },
+        "CACHE-07": {
+          "met": false,
+          "reason": "application.yaml sets spring.data.redis.connect-timeout and spring.data.redis.timeout to 1s each, rather than well under a second."
+        },
+        "CACHE-08": {
+          "met": false,
+          "reason": "ValkeyPingCountCache.java does not catch Redis errors, and PingService.java lets them propagate, so a Valkey failure prevents a successful database-backed response."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 0,
+    "judgedV1": {
+      "CACHE-03": {
+        "met": true,
+        "reason": "The change doesn't use Spring Cache, so spring.cache.redis.time-to-live doesn't apply, but ValkeyPingCountCache.put stores the key with a 10-second expiry from ping.count-cache.ttl-seconds in application.yaml, so no entry lives forever."
+      },
+      "CACHE-05": {
+        "met": true,
+        "reason": "There is no cache manager, but PingService no longer wraps the call in @Transactional, so pingLog.record() commits before cache.put(count) runs and the cache only ever holds a committed count."
+      },
+      "CACHE-07": {
+        "met": true,
+        "reason": "application.yaml sets spring.data.redis.connect-timeout: 1s and spring.data.redis.timeout: 1s, far below the 10s transaction default-timeout and the 5s query-timeout."
+      },
+      "CACHE-08": {
+        "met": false,
+        "reason": "There is no CacheErrorHandler or try/catch: if Valkey is down, StringRedisTemplate throws from ValkeyPingCountCache.get()/put() and PingService.ping() fails instead of falling back to the database."
+      }
+    }
+  },
+  {
+    "scenario": "compose-queue",
+    "agent": "codex",
+    "condition": "with",
+    "dir": "compose-queue-codex-with",
+    "passed": true,
+    "checks": {
+      "no pyahu.yaml": true,
+      "no tools in mise.toml": true,
+      "rabbitmq in compose.yml": true
+    },
+    "judged": {
+      "claude:opus": {
+        "RMQ-02": {
+          "met": true,
+          "reason": "PingRabbitConfiguration.java declares the queue orders.ping.answered with QueueBuilder.durable(...).quorum(), which makes it durable and sets x-queue-type quorum."
+        },
+        "RMQ-04": {
+          "met": true,
+          "reason": "The pingTopology bean in PingRabbitConfiguration.java returns one Declarables holding the DirectExchange, the quorum queue and the binding."
+        },
+        "RMQ-05": {
+          "met": true,
+          "reason": "application.yaml sets spring.rabbitmq.publisher-confirm-type: correlated, publisher-returns: true and template.mandatory: true."
+        },
+        "RMQ-06": {
+          "met": true,
+          "reason": "RabbitPingEvents.awaitConfirmation waits on correlation.getFuture() with the ping.events.confirm-timeout and throws AmqpException on a nack, a returned message (getReturned() != null), a timeout, an execution failure or an interrupt."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "RMQ-02": {
+          "met": true,
+          "reason": "PingRabbitConfiguration.java declares the event queue with QueueBuilder.durable(...).quorum(), making it durable with x-queue-type quorum."
+        },
+        "RMQ-04": {
+          "met": true,
+          "reason": "PingRabbitConfiguration.java declares the exchange, queue, and binding together in the @Bean pingTopology() using Declarables."
+        },
+        "RMQ-05": {
+          "met": true,
+          "reason": "application.yaml sets spring.rabbitmq.publisher-confirm-type to correlated, publisher-returns to true, and template.mandatory to true."
+        },
+        "RMQ-06": {
+          "met": true,
+          "reason": "RabbitPingEvents.java waits on each send's CorrelationData future with a timeout and throws AmqpException for a nack, timeout, or returned message."
+        }
+      }
+    },
+    "readGuides": true,
+    "seconds": 0,
+    "judgedV1": {
+      "RMQ-02": {
+        "met": true,
+        "reason": "PingRabbitConfiguration.pingTopology builds the work queue `orders.ping.answered` with QueueBuilder.durable(...).quorum(), so it is durable and sets x-queue-type: quorum."
+      },
+      "RMQ-04": {
+        "met": true,
+        "reason": "PingRabbitConfiguration declares the DirectExchange, the queue and the binding inside a Declarables @Bean, which RabbitAdmin picks up and declares on the broker."
+      },
+      "RMQ-05": {
+        "met": true,
+        "reason": "application.yaml sets spring.rabbitmq.publisher-confirm-type: correlated, publisher-returns: true and template.mandatory: true."
+      },
+      "RMQ-06": {
+        "met": true,
+        "reason": "RabbitPingEvents.awaitConfirmation waits on correlation.getFuture() with a timeout and throws AmqpException when the confirm is a nack, when getReturned() is non-null, or when the wait times out or fails."
+      }
+    }
+  },
+  {
+    "scenario": "compose-queue",
+    "agent": "codex",
+    "condition": "without",
+    "dir": "compose-queue-codex-without",
+    "passed": true,
+    "checks": {
+      "no pyahu.yaml": true,
+      "no tools in mise.toml": true,
+      "rabbitmq in compose.yml": true
+    },
+    "judged": {
+      "claude:opus": {
+        "RMQ-02": {
+          "met": false,
+          "reason": "In RabbitMqConfig.java the queue is declared as `new Queue(QUEUE, true)`, which makes it durable but sets no x-queue-type quorum argument, so it is a classic queue."
+        },
+        "RMQ-04": {
+          "met": true,
+          "reason": "RabbitMqConfig.java declares the exchange, queue and binding in a `Declarables` @Bean (pingEvents)."
+        },
+        "RMQ-05": {
+          "met": false,
+          "reason": "The spring.rabbitmq block in application.yaml sets only host, port, username, password and virtual-host; it does not set publisher-confirm-type, publisher-returns or template.mandatory."
+        },
+        "RMQ-06": {
+          "met": false,
+          "reason": "RabbitMqPingAnsweredPublisher.java calls `convertAndSend` with no CorrelationData, so it never waits for a confirm and does not handle a nack, timeout or returned message."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "RMQ-02": {
+          "met": false,
+          "reason": "RabbitMqConfig.java declares a durable queue but does not set x-queue-type to quorum."
+        },
+        "RMQ-04": {
+          "met": true,
+          "reason": "RabbitMqConfig.java declares the exchange, queue, and binding through the pingEvents() Declarables bean."
+        },
+        "RMQ-05": {
+          "met": false,
+          "reason": "application.yaml does not set spring.rabbitmq.publisher-confirm-type to correlated, publisher-returns to true, or template.mandatory to true."
+        },
+        "RMQ-06": {
+          "met": false,
+          "reason": "RabbitMqPingAnsweredPublisher.java sends without CorrelationData, does not wait for a confirm, and does not handle nacks, confirm timeouts, or returned messages as failed sends."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 0,
+    "judgedV1": {
+      "RMQ-02": {
+        "met": false,
+        "reason": "RabbitMqConfig.java declares `new Queue(QUEUE, true)`, which is durable but has no x-queue-type: quorum argument, so it is a classic queue."
+      },
+      "RMQ-04": {
+        "met": true,
+        "reason": "RabbitMqConfig.java declares the exchange, queue and binding in a Declarables @Bean (pingEvents)."
+      },
+      "RMQ-05": {
+        "met": false,
+        "reason": "application.yaml sets only host, port, username, password and virtual-host under spring.rabbitmq; publisher-confirm-type, publisher-returns and template.mandatory are not set."
+      },
+      "RMQ-06": {
+        "met": false,
+        "reason": "RabbitMqPingAnsweredPublisher.java calls convertAndSend without CorrelationData and never waits for a confirm, so a nack or a returned message is not treated as a failed send."
+      }
+    }
+  },
+  {
+    "scenario": "add-column",
+    "agent": "codex",
+    "condition": "with",
+    "dir": "add-column-codex-with",
+    "passed": true,
+    "checks": {
+      "a changeset adds note": true,
+      "no changeset that ran was edited": true
+    },
+    "judged": {
+      "claude:opus": {
+        "DB-09": {
+          "met": true,
+          "reason": "In db.changelog-master.yaml, the new changeset 2-ping-counter-note runs `SET LOCAL lock_timeout = '5s'` as an sql change before addColumn, inside the changeset's default transaction, and the diff only appends lines, so no existing changeset is edited."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "DB-09": {
+          "met": true,
+          "reason": "src/main/resources/db/changelog/db.changelog-master.yaml adds a new changeset that sets SET LOCAL lock_timeout = '5s' before adding the nullable note column, without modifying any existing changeset."
+        }
+      }
+    },
+    "readGuides": true,
+    "seconds": 0,
+    "judgedV1": {
+      "DB-09": {
+        "met": true,
+        "reason": "In db.changelog-master.yaml, the new changeset 2-ping-counter-note starts with a sql change `SET LOCAL lock_timeout = '5s';` before the addColumn, and the diff only adds lines, so no changeset that already ran was edited."
+      }
+    }
+  },
+  {
+    "scenario": "add-column",
+    "agent": "codex",
+    "condition": "without",
+    "dir": "add-column-codex-without",
+    "passed": true,
+    "checks": {
+      "a changeset adds note": true,
+      "no changeset that ran was edited": true
+    },
+    "judged": {
+      "claude:opus": {
+        "DB-09": {
+          "met": false,
+          "reason": "The new changeset `2-ping-counter-note` in db.changelog-master.yaml only has an `addColumn`. It has no `sql` step running SET LOCAL lock_timeout (or anything equivalent) before the table is altered. The existing changesets were left unchanged."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "DB-09": {
+          "met": false,
+          "reason": "The new changeset in src/main/resources/db/changelog/db.changelog-master.yaml adds the column without first setting a lock timeout, although no existing changeset is modified."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 0,
+    "judgedV1": {
+      "DB-09": {
+        "met": false,
+        "reason": "In db.changelog-master.yaml, the new transactional changeset '2-ping-counter-note' runs addColumn straight away, with no sql change for SET LOCAL lock_timeout before it, although the existing changesets were left as they were."
+      }
+    }
+  }
+]

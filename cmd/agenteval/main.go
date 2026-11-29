@@ -42,23 +42,29 @@ type scenario struct {
 	Options map[string]string `yaml:"options"`
 	Task    string            `yaml:"task"`
 	Checks  []check           `yaml:"checks"`
+	// Judge lists checklist items (data/checklist.yaml) a model rates the change against: the advice of the guides
+	// that the project's files do not show. They score how well the change is done; they never fail a run.
+	Judge []string `yaml:"judge"`
+	// Rubric says what meets an item in this task, so every run is rated by the same reading of it.
+	Rubric map[string]string `yaml:"rubric"`
 }
 
-// A check with guide: true scores how far the change follows the guide; it does not decide whether a run passed.
 type check struct {
-	Name  string `yaml:"name"`
-	Run   string `yaml:"run"`
-	Guide bool   `yaml:"guide"`
+	Name string `yaml:"name"`
+	Run  string `yaml:"run"`
 }
 
 type result struct {
-	Scenario   string          `json:"scenario"`
-	Agent      string          `json:"agent"`
-	Condition  string          `json:"condition"`
-	Dir        string          `json:"dir"`
-	Passed     bool            `json:"passed"`
-	Checks     map[string]bool `json:"checks"`
-	Guide      map[string]bool `json:"guide,omitempty"`
+	Scenario  string          `json:"scenario"`
+	Agent     string          `json:"agent"`
+	Condition string          `json:"condition"`
+	Dir       string          `json:"dir"`
+	Passed    bool            `json:"passed"`
+	Checks    map[string]bool `json:"checks"`
+	// Judged holds each judge's verdicts, by judge ("claude:opus") and then by checklist item.
+	Judged map[string]map[string]verdict `json:"judged,omitempty"`
+	// JudgedV1 keeps the first verdicts, one judge without a rubric (2026-11-29), for the record.
+	JudgedV1   json.RawMessage `json:"judgedV1,omitempty"`
 	ReadGuides bool            `json:"readGuides"`
 	Seconds    int             `json:"seconds"`
 	Error      string          `json:"error,omitempty"`
@@ -66,6 +72,12 @@ type result struct {
 
 // skillPath is where a generated project carries the guides; a transcript that names it shows the agent read them.
 const skillPath = ".agents/skills/pyahu-production-guides"
+
+// Judging: off unless -judge is given, since each verdict costs a model call.
+var (
+	judges     []string
+	judgeItems map[string]string
+)
 
 var section = regexp.MustCompile(`(?s)## Pyahu in this project\n.*?\n(## )`)
 
@@ -79,7 +91,17 @@ func main() {
 	out := flag.String("out", filepath.Join(os.TempDir(), "pyahu-agenteval"), "where projects, transcripts and results.json go")
 	timeout := flag.Duration("timeout", 15*time.Minute, "the most one agent run may take")
 	recheck := flag.String("recheck", "", "run the checks again on the projects of an earlier run's results.json, without agents")
+	judgeOn := flag.Bool("judge", false, "have a model rate each change against the scenario's checklist items")
+	judgeWith := flag.String("judges", "claude:opus,codex:gpt-6-astra", "the judges, as agent:model, comma separated")
+	items := flag.String("checklist", "data/checklist.yaml", "the checklist the judged items come from")
 	flag.Parse()
+	if *judgeOn {
+		var err error
+		if judgeItems, err = checklist(*items); err != nil {
+			fail(err)
+		}
+		judges = strings.Split(*judgeWith, ",")
+	}
 
 	raw, err := os.ReadFile(*file)
 	if err != nil {
@@ -147,38 +169,59 @@ func run(sc scenario, preamble, agent, cond, generator, root string, timeout tim
 	}
 	r.ReadGuides = cond == "with" && strings.Contains(transcript, skillPath)
 	runChecks(sc, base, &r)
+	judgeRun(sc, base, &r)
 	return r
 }
 
+// judgeRun rates a finished run when judging is on; a failed verdict is recorded, not fatal.
+func judgeRun(sc scenario, base string, r *result) {
+	if judgeItems == nil || r.Error != "" {
+		return
+	}
+	r.Judged = map[string]map[string]verdict{}
+	for _, j := range judges {
+		v, err := judge(sc, r.Dir, base, judgeItems, j)
+		if err != nil {
+			r.Error = "judge " + j + ": " + err.Error()
+			return
+		}
+		r.Judged[j] = v
+	}
+}
+
 func runChecks(sc scenario, base string, r *result) {
-	r.Checks, r.Guide = map[string]bool{}, map[string]bool{}
+	r.Checks = map[string]bool{}
 	r.Passed = r.Error == ""
 	for _, c := range sc.Checks {
 		cmd := exec.Command("bash", "-c", c.Run)
 		cmd.Dir = r.Dir
 		cmd.Env = append(os.Environ(), "BASE="+base)
 		ok := cmd.Run() == nil
-		if c.Guide {
-			r.Guide[c.Name] = ok
-			continue
-		}
 		r.Checks[c.Name] = ok
 		r.Passed = r.Passed && ok
 	}
 }
 
-// score is the guide checks a run met, such as "3/4", or "" when its scenario has none.
+// score is the items each judge found met, such as "guide 3/4 3/4", or "" before a run is judged.
 func score(r result) string {
-	if len(r.Guide) == 0 {
+	if len(r.Judged) == 0 {
 		return ""
 	}
-	n := 0
-	for _, ok := range r.Guide {
-		if ok {
-			n++
+	parts := []string{"guide"}
+	for _, j := range judges {
+		v, ok := r.Judged[j]
+		if !ok {
+			continue
 		}
+		n := 0
+		for _, x := range v {
+			if x.Met {
+				n++
+			}
+		}
+		parts = append(parts, fmt.Sprintf("%d/%d", n, len(v)))
 	}
-	return fmt.Sprintf("guide %d/%d", n, len(r.Guide))
+	return strings.Join(parts, " ")
 }
 
 // rerun applies the current checks to the projects an earlier run left, for a check that was wrong.
@@ -207,7 +250,9 @@ func rerun(s suite, file string) {
 		if err != nil {
 			fail(fmt.Errorf("%s: %v", r.Dir, err))
 		}
-		runChecks(sc, strings.TrimSpace(string(out)), r)
+		base := strings.TrimSpace(string(out))
+		runChecks(sc, base, r)
+		judgeRun(sc, base, r)
 		fmt.Printf("%-14s %-7s %-8s %-5v read=%-5v %-9s %4ds %s\n",
 			r.Scenario, r.Agent, r.Condition, r.Passed, r.ReadGuides, score(*r), r.Seconds, failed(*r))
 	}

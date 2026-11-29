@@ -1,0 +1,23 @@
+diff --git a/src/main/resources/db/changelog/db.changelog-master.yaml b/src/main/resources/db/changelog/db.changelog-master.yaml
+index e603c60..1243eeb 100644
+--- a/src/main/resources/db/changelog/db.changelog-master.yaml
++++ b/src/main/resources/db/changelog/db.changelog-master.yaml
+@@ -37,3 +37,18 @@ databaseChangeLog:
+               - column:
+                   name: answered
+                   valueNumeric: 0
++  # Database guide, step 7: expand compatibly and bound the wait for the table lock.
++  - changeSet:
++      id: 2-ping-counter-note
++      author: orders
++      changes:
++        - sql:
++            sql: "SET LOCAL lock_timeout = '5s';"
++        - addColumn:
++            tableName: ping_counter
++            columns:
++              - column:
++                  name: note
++                  type: text
++                  constraints:
++                    nullable: true

@@ -1,0 +1,702 @@
+diff --git a/build.gradle.kts b/build.gradle.kts
+index 5986d59..8ffc547 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -41,6 +41,9 @@ dependencies {
+     implementation(libs.jspecify)
+     implementation(libs.jmolecules.hexagonal.architecture)
+     implementation(libs.spring.boot.starter.grpc.server)
++    // The RabbitMQ starter; since Spring Boot 4.2 spring-boot-starter-amqp is generic AMQP 1.0 (RabbitMQ guide,
++    // step 1).
++    implementation(libs.spring.boot.starter.rabbitmq)
+ 
+     developmentOnly(libs.spring.boot.docker.compose)
+     developmentOnly(libs.spring.boot.devtools)
+@@ -53,6 +56,8 @@ dependencies {
+     testImplementation(libs.archunit.junit5)
+     testImplementation(libs.jmolecules.archunit)
+     testImplementation(libs.spring.boot.starter.grpc.server.test)
++    testImplementation(libs.spring.boot.testcontainers)
++    testImplementation(libs.testcontainers.rabbitmq)
+     testRuntimeOnly(libs.junit.platform.launcher)
+ }
+ 
+diff --git a/compose.yml b/compose.yml
+index f012f50..113e06d 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -12,3 +12,18 @@ services:
+       interval: 5s
+       timeout: 2s
+       retries: 30
++  # The broker for the ping events; Boot reads the user and password below. The management UI is on
++  # http://localhost:15672 (local/local). Keep the version in step with production and RabbitMq in src/test.
++  rabbitmq:
++    image: rabbitmq:4.2-management
++    environment:
++      RABBITMQ_DEFAULT_USER: local
++      RABBITMQ_DEFAULT_PASS: local
++    ports:
++      - "5672"
++      - "15672:15672"
++    healthcheck:
++      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
++      interval: 5s
++      timeout: 5s
++      retries: 30
+diff --git a/deploy/base/networkpolicy.yaml b/deploy/base/networkpolicy.yaml
+index c14df32..2314893 100644
+--- a/deploy/base/networkpolicy.yaml
++++ b/deploy/base/networkpolicy.yaml
+@@ -49,3 +49,7 @@ spec:
+     - ports:
+         - port: 4318
+           protocol: TCP
++    # RabbitMQ, over AMQP 0-9-1, for the ping events. Narrow the peer to where your broker runs.
++    - ports:
++        - port: 5672
++          protocol: TCP
+diff --git a/deploy/overlays/dev/kustomization.yaml b/deploy/overlays/dev/kustomization.yaml
+index 3eeebc6..525acb0 100644
+--- a/deploy/overlays/dev/kustomization.yaml
++++ b/deploy/overlays/dev/kustomization.yaml
+@@ -15,6 +15,8 @@ configMapGenerator:
+       - DEPLOYMENT_ENVIRONMENT=dev
+       - TRACING_SAMPLING_PROBABILITY=1.0
+       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.observability:4318
++      # The broker; its user and password are secrets and do not belong here (configuration guide, step 7).
++      - SPRING_RABBITMQ_HOST=rabbitmq.messaging
+ 
+ images:
+   - name: orders
+diff --git a/deploy/overlays/prod/kustomization.yaml b/deploy/overlays/prod/kustomization.yaml
+index 34cbe58..5b68719 100644
+--- a/deploy/overlays/prod/kustomization.yaml
++++ b/deploy/overlays/prod/kustomization.yaml
+@@ -15,6 +15,8 @@ configMapGenerator:
+     literals:
+       - DEPLOYMENT_ENVIRONMENT=prod
+       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.observability:4318
++      # The broker; its user and password are secrets and do not belong here (configuration guide, step 7).
++      - SPRING_RABBITMQ_HOST=rabbitmq.messaging
+ 
+ images:
+   - name: orders
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index ca129eb..e23eceb 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -42,6 +42,9 @@ jmolecules-hexagonal-architecture = { module = "org.jmolecules:jmolecules-hexago
+ jmolecules-archunit = { module = "org.jmolecules.integrations:jmolecules-archunit" }
+ spring-boot-starter-grpc-server = { module = "org.springframework.boot:spring-boot-starter-grpc-server" }
+ spring-boot-starter-grpc-server-test = { module = "org.springframework.boot:spring-boot-starter-grpc-server-test" }
++spring-boot-starter-rabbitmq = { module = "org.springframework.boot:spring-boot-starter-rabbitmq" }
++spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
++testcontainers-rabbitmq = { module = "org.testcontainers:testcontainers-rabbitmq" }
+ guava = { module = "com.google.guava:guava", version.ref = "guava" }
+ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+ 
+diff --git a/src/main/java/com/example/orders/config/ClockConfig.java b/src/main/java/com/example/orders/config/ClockConfig.java
+new file mode 100644
+index 0000000..d9a3a65
+--- /dev/null
++++ b/src/main/java/com/example/orders/config/ClockConfig.java
+@@ -0,0 +1,15 @@
++package com.example.orders.config;
++
++import java.time.Clock;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++
++/** One clock for the whole service, so a fast test can pass a fixed one instead. */
++@Configuration(proxyBeanMethods = false)
++class ClockConfig {
++
++    @Bean
++    Clock clock() {
++        return Clock.systemUTC();
++    }
++}
+diff --git a/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/PingAnsweredMessage.java b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/PingAnsweredMessage.java
+new file mode 100644
+index 0000000..b4f6b23
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/PingAnsweredMessage.java
+@@ -0,0 +1,12 @@
++package com.example.orders.ping.adapter.out.rabbitmq;
++
++import com.example.orders.ping.domain.PingAnswered;
++import java.time.Instant;
++
++/** The JSON body on the wire, kept apart from the domain record so the two can change separately. */
++record PingAnsweredMessage(String id, String message, Instant answeredAt) {
++
++    static PingAnsweredMessage from(PingAnswered event) {
++        return new PingAnsweredMessage(event.id().toString(), event.message(), event.answeredAt());
++    }
++}
+diff --git a/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/PingEventsProperties.java b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/PingEventsProperties.java
+new file mode 100644
+index 0000000..c48c28f
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/PingEventsProperties.java
+@@ -0,0 +1,19 @@
++package com.example.orders.ping.adapter.out.rabbitmq;
++
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.NotNull;
++import java.time.Duration;
++import org.springframework.boot.context.properties.ConfigurationProperties;
++import org.springframework.validation.annotation.Validated;
++
++/**
++ * Where the ping events go and how long a publish waits for the broker's confirm; the values are in
++ * application.yaml (configuration guide, step 2).
++ */
++@ConfigurationProperties("app.ping.events")
++@Validated
++record PingEventsProperties(
++        @NotBlank String exchange,
++        @NotBlank String routingKey,
++        @NotBlank String queue,
++        @NotNull Duration confirmTimeout) {}
+diff --git a/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/RabbitPingEvents.java b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/RabbitPingEvents.java
+new file mode 100644
+index 0000000..bbe5b6a
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/RabbitPingEvents.java
+@@ -0,0 +1,65 @@
++package com.example.orders.ping.adapter.out.rabbitmq;
++
++import com.example.orders.ping.application.port.out.PingEventNotPublishedException;
++import com.example.orders.ping.application.port.out.PingEvents;
++import com.example.orders.ping.domain.PingAnswered;
++import java.util.concurrent.ExecutionException;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.TimeoutException;
++import org.springframework.amqp.rabbit.connection.CorrelationData;
++import org.springframework.amqp.rabbit.core.RabbitTemplate;
++import org.springframework.stereotype.Component;
++
++/**
++ * Publishes each event with its id as the messageId and waits for the broker's confirm. A nack, a returned message
++ * or no confirm in time is a failed send (RabbitMQ guide, steps 3 and 6).
++ */
++@Component
++class RabbitPingEvents implements PingEvents {
++
++    private final RabbitTemplate rabbit;
++    private final PingEventsProperties properties;
++
++    RabbitPingEvents(RabbitTemplate rabbit, PingEventsProperties properties) {
++        this.rabbit = rabbit;
++        this.properties = properties;
++    }
++
++    @Override
++    public void publish(PingAnswered event) {
++        String id = event.id().toString();
++        CorrelationData correlation = new CorrelationData(id);
++        rabbit.convertAndSend(
++                properties.exchange(),
++                properties.routingKey(),
++                PingAnsweredMessage.from(event),
++                message -> {
++                    message.getMessageProperties().setMessageId(id);
++                    return message;
++                },
++                correlation);
++        awaitConfirm(correlation);
++    }
++
++    private void awaitConfirm(CorrelationData correlation) {
++        CorrelationData.Confirm confirm;
++        try {
++            confirm = correlation
++                    .getFuture()
++                    .get(properties.confirmTimeout().toMillis(), TimeUnit.MILLISECONDS);
++        } catch (InterruptedException e) {
++            Thread.currentThread().interrupt();
++            throw new PingEventNotPublishedException("Interrupted while waiting for the broker's confirm", e);
++        } catch (ExecutionException | TimeoutException e) {
++            throw new PingEventNotPublishedException("The broker did not confirm the ping event", e);
++        }
++        if (!confirm.isAck()) {
++            throw new PingEventNotPublishedException("The broker refused the ping event: " + confirm.getReason());
++        }
++        // With mandatory set, the return arrives before the confirm, so it is known here.
++        if (correlation.getReturned() != null) {
++            throw new PingEventNotPublishedException(
++                    "No queue is bound for routing key " + properties.routingKey() + " on " + properties.exchange());
++        }
++    }
++}
+diff --git a/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/RabbitPingEventsConfig.java b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/RabbitPingEventsConfig.java
+new file mode 100644
+index 0000000..126d7e1
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/RabbitPingEventsConfig.java
+@@ -0,0 +1,44 @@
++package com.example.orders.ping.adapter.out.rabbitmq;
++
++import org.springframework.amqp.core.Binding;
++import org.springframework.amqp.core.BindingBuilder;
++import org.springframework.amqp.core.ExchangeBuilder;
++import org.springframework.amqp.core.Queue;
++import org.springframework.amqp.core.QueueBuilder;
++import org.springframework.amqp.core.TopicExchange;
++import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
++import org.springframework.amqp.support.converter.MessageConverter;
++import org.springframework.boot.context.properties.EnableConfigurationProperties;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++
++/**
++ * The topology as beans, so every environment gets the same one (RabbitMQ guide, step 2). The queue is a durable
++ * quorum queue; with mandatory publishing an event needs a bound queue, or the broker returns it.
++ */
++@Configuration(proxyBeanMethods = false)
++@EnableConfigurationProperties(PingEventsProperties.class)
++class RabbitPingEventsConfig {
++
++    @Bean
++    TopicExchange pingEventsExchange(PingEventsProperties properties) {
++        return ExchangeBuilder.topicExchange(properties.exchange()).durable(true).build();
++    }
++
++    @Bean
++    Queue pingAnsweredQueue(PingEventsProperties properties) {
++        return QueueBuilder.durable(properties.queue()).quorum().build();
++    }
++
++    @Bean
++    Binding pingAnsweredBinding(
++            Queue pingAnsweredQueue, TopicExchange pingEventsExchange, PingEventsProperties properties) {
++        return BindingBuilder.bind(pingAnsweredQueue).to(pingEventsExchange).with(properties.routingKey());
++    }
++
++    /** Boot gives this converter to the RabbitTemplate, so the body is JSON a consumer in any language can read. */
++    @Bean
++    MessageConverter jsonMessageConverter() {
++        return new JacksonJsonMessageConverter();
++    }
++}
+diff --git a/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/package-info.java b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/package-info.java
+new file mode 100644
+index 0000000..7ac26de
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/adapter/out/rabbitmq/package-info.java
+@@ -0,0 +1,7 @@
++/** The RabbitMQ adapter: publishes the ping events and declares the exchange and queue they go to. */
++@SecondaryAdapter
++@NullMarked
++package com.example.orders.ping.adapter.out.rabbitmq;
++
++import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
++import org.jspecify.annotations.NullMarked;
+diff --git a/src/main/java/com/example/orders/ping/application/port/out/PingEventNotPublishedException.java b/src/main/java/com/example/orders/ping/application/port/out/PingEventNotPublishedException.java
+new file mode 100644
+index 0000000..4561a95
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/application/port/out/PingEventNotPublishedException.java
+@@ -0,0 +1,15 @@
++package com.example.orders.ping.application.port.out;
++
++/** The broker does not have the event: the send failed and the caller must not treat it as sent. */
++public class PingEventNotPublishedException extends RuntimeException {
++
++    private static final long serialVersionUID = 1L;
++
++    public PingEventNotPublishedException(String message) {
++        super(message);
++    }
++
++    public PingEventNotPublishedException(String message, Throwable cause) {
++        super(message, cause);
++    }
++}
+diff --git a/src/main/java/com/example/orders/ping/application/port/out/PingEvents.java b/src/main/java/com/example/orders/ping/application/port/out/PingEvents.java
+new file mode 100644
+index 0000000..796b684
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/application/port/out/PingEvents.java
+@@ -0,0 +1,15 @@
++package com.example.orders.ping.application.port.out;
++
++import com.example.orders.ping.domain.PingAnswered;
++
++/** Publishes what happened to pings. */
++public interface PingEvents {
++
++    /**
++     * Returns once the broker has stored the event.
++     *
++     * @throws PingEventNotPublishedException when the broker refused it, had nowhere to route it or did not confirm
++     *     it in time
++     */
++    void publish(PingAnswered event);
++}
+diff --git a/src/main/java/com/example/orders/ping/application/port/out/package-info.java b/src/main/java/com/example/orders/ping/application/port/out/package-info.java
+new file mode 100644
+index 0000000..1969e9f
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/application/port/out/package-info.java
+@@ -0,0 +1,7 @@
++/** What the ping use case needs from the outside: somewhere to publish its events. */
++@SecondaryPort
++@NullMarked
++package com.example.orders.ping.application.port.out;
++
++import org.jmolecules.architecture.hexagonal.SecondaryPort;
++import org.jspecify.annotations.NullMarked;
+diff --git a/src/main/java/com/example/orders/ping/application/service/PingService.java b/src/main/java/com/example/orders/ping/application/service/PingService.java
+index 11be263..18bb302 100644
+--- a/src/main/java/com/example/orders/ping/application/service/PingService.java
++++ b/src/main/java/com/example/orders/ping/application/service/PingService.java
+@@ -1,7 +1,11 @@
+ package com.example.orders.ping.application.service;
+ 
+ import com.example.orders.ping.application.port.in.Ping;
++import com.example.orders.ping.application.port.out.PingEvents;
++import com.example.orders.ping.domain.PingAnswered;
+ import com.example.orders.ping.domain.Pong;
++import java.time.Clock;
++import java.util.UUID;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ import org.springframework.stereotype.Service;
+@@ -11,9 +15,20 @@ class PingService implements Ping {
+ 
+     private static final Logger log = LoggerFactory.getLogger(PingService.class);
+ 
++    private final PingEvents events;
++    private final Clock clock;
++
++    PingService(PingEvents events, Clock clock) {
++        this.events = events;
++        this.clock = clock;
++    }
++
++    /** A ping only counts as answered once the broker has its event (RabbitMQ guide, step 3). */
+     @Override
+     public Pong ping() {
+         log.info("ping");
+-        return Pong.reply();
++        Pong pong = Pong.reply();
++        events.publish(PingAnswered.of(pong, UUID.randomUUID(), clock.instant()));
++        return pong;
+     }
+ }
+diff --git a/src/main/java/com/example/orders/ping/domain/PingAnswered.java b/src/main/java/com/example/orders/ping/domain/PingAnswered.java
+new file mode 100644
+index 0000000..ee973ca
+--- /dev/null
++++ b/src/main/java/com/example/orders/ping/domain/PingAnswered.java
+@@ -0,0 +1,15 @@
++package com.example.orders.ping.domain;
++
++import java.time.Instant;
++import java.util.UUID;
++
++/**
++ * A ping was answered. The id is unique per answer, so a consumer can skip one it has already processed (RabbitMQ
++ * guide, step 6).
++ */
++public record PingAnswered(UUID id, String message, Instant answeredAt) {
++
++    public static PingAnswered of(Pong pong, UUID id, Instant answeredAt) {
++        return new PingAnswered(id, pong.message(), answeredAt);
++    }
++}
+diff --git a/src/main/resources/application.yaml b/src/main/resources/application.yaml
+index 73d0680..d071677 100644
+--- a/src/main/resources/application.yaml
++++ b/src/main/resources/application.yaml
+@@ -24,6 +24,26 @@ spring:
+       keepalive:
+         connection:
+           max-age: 5m
++  # The host, user and password come from the compose.yml container locally and from SPRING_RABBITMQ_* in the
++  # cluster (local development guide, step 3).
++  rabbitmq:
++    # A publish counts once the broker confirms it; one it cannot route comes back (RabbitMQ guide, step 3).
++    publisher-confirm-type: correlated
++    publisher-returns: true
++    # A dead connection is noticed (RabbitMQ guide, step 8).
++    requested-heartbeat: 30s
++    connection-timeout: 5s
++    template:
++      mandatory: true
++      observation-enabled: true
++
++app:
++  ping:
++    events:
++      exchange: orders.ping
++      routing-key: ping.answered
++      queue: orders.ping.answered
++      confirm-timeout: 5s
+ 
+ server:
+   request:
+diff --git a/src/test/java/com/example/orders/ApplicationTest.java b/src/test/java/com/example/orders/ApplicationTest.java
+index 93118dc..f202d5b 100644
+--- a/src/test/java/com/example/orders/ApplicationTest.java
++++ b/src/test/java/com/example/orders/ApplicationTest.java
+@@ -3,23 +3,51 @@ package com.example.orders;
+ import static org.assertj.core.api.Assertions.assertThat;
+ 
+ import com.example.orders.ping.application.port.in.Ping;
++import java.nio.charset.StandardCharsets;
+ import org.junit.jupiter.api.Tag;
+ import org.junit.jupiter.api.Test;
++import org.springframework.amqp.core.AmqpAdmin;
++import org.springframework.amqp.core.Message;
++import org.springframework.amqp.rabbit.core.RabbitTemplate;
+ import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.boot.grpc.test.autoconfigure.AutoConfigureTestGrpcTransport;
+ import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.context.annotation.Import;
+ 
+ @SpringBootTest
+ // In process: the tests of several verticals run at once and would all want port 9090.
+ @AutoConfigureTestGrpcTransport
++@Import(RabbitMq.class)
+ @Tag("integration")
+ class ApplicationTest {
+ 
+     @Autowired
+     Ping ping;
+ 
++    @Autowired
++    RabbitTemplate rabbit;
++
++    @Autowired
++    AmqpAdmin admin;
++
++    @Value("${app.ping.events.queue}")
++    String queue;
++
+     @Test
+     void contextStartsAndAnswers() {
+         assertThat(ping.ping().message()).isEqualTo("pong");
+     }
++
++    @Test
++    void publishesAnEventForEveryAnswer() {
++        admin.purgeQueue(queue, false);
++
++        ping.ping();
++
++        Message event = rabbit.receive(queue, 10_000);
++        assertThat(event).isNotNull();
++        assertThat(event.getMessageProperties().getMessageId()).isNotBlank();
++        assertThat(new String(event.getBody(), StandardCharsets.UTF_8)).contains("\"message\":\"pong\"");
++    }
+ }
+diff --git a/src/test/java/com/example/orders/RabbitMq.java b/src/test/java/com/example/orders/RabbitMq.java
+new file mode 100644
+index 0000000..4c076e6
+--- /dev/null
++++ b/src/test/java/com/example/orders/RabbitMq.java
+@@ -0,0 +1,20 @@
++package com.example.orders;
++
++import org.springframework.boot.test.context.TestConfiguration;
++import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
++import org.springframework.context.annotation.Bean;
++import org.testcontainers.rabbitmq.RabbitMQContainer;
++
++/**
++ * The broker for every integration test, the same image as compose.yml; Spring starts it once and shares it across
++ * test classes that import this (testing guide, steps 5 and 7).
++ */
++@TestConfiguration(proxyBeanMethods = false)
++public class RabbitMq {
++
++    @Bean
++    @ServiceConnection
++    RabbitMQContainer rabbitMq() {
++        return new RabbitMQContainer("rabbitmq:4.2-management");
++    }
++}
+diff --git a/src/test/java/com/example/orders/ping/adapter/out/rabbitmq/RabbitPingEventsTest.java b/src/test/java/com/example/orders/ping/adapter/out/rabbitmq/RabbitPingEventsTest.java
+new file mode 100644
+index 0000000..f89bc6a
+--- /dev/null
++++ b/src/test/java/com/example/orders/ping/adapter/out/rabbitmq/RabbitPingEventsTest.java
+@@ -0,0 +1,100 @@
++package com.example.orders.ping.adapter.out.rabbitmq;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatCode;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.ArgumentMatchers.eq;
++import static org.mockito.Mockito.doAnswer;
++import static org.mockito.Mockito.mock;
++
++import com.example.orders.ping.application.port.out.PingEventNotPublishedException;
++import com.example.orders.ping.domain.PingAnswered;
++import java.time.Duration;
++import java.time.Instant;
++import java.util.UUID;
++import org.junit.jupiter.api.Test;
++import org.springframework.amqp.core.Message;
++import org.springframework.amqp.core.MessagePostProcessor;
++import org.springframework.amqp.core.MessageProperties;
++import org.springframework.amqp.core.ReturnedMessage;
++import org.springframework.amqp.rabbit.connection.CorrelationData;
++import org.springframework.amqp.rabbit.core.RabbitTemplate;
++
++/** The confirm handling without a broker: the template is a mock that answers like one. */
++class RabbitPingEventsTest {
++
++    private static final PingEventsProperties PROPERTIES = new PingEventsProperties(
++            "orders.ping", "ping.answered", "orders.ping.answered", Duration.ofMillis(200));
++
++    private static final PingAnswered EVENT = new PingAnswered(
++            UUID.fromString("6f1c2b1e-8d2a-4f7e-9c3b-2a1d0e9f8c7b"), "pong", Instant.parse("2026-11-29T10:15:30Z"));
++
++    private final RabbitTemplate rabbit = mock(RabbitTemplate.class);
++    private final RabbitPingEvents events = new RabbitPingEvents(rabbit, PROPERTIES);
++
++    @Test
++    void sendsTheEventIdAsMessageIdAndReturnsOnAck() {
++        Message sent = new Message(new byte[0], new MessageProperties());
++        brokerAnswers((correlation, postProcessor) -> {
++            postProcessor.postProcessMessage(sent);
++            correlation.getFuture().complete(new CorrelationData.Confirm(true, null));
++        });
++
++        assertThatCode(() -> events.publish(EVENT)).doesNotThrowAnyException();
++        assertThat(sent.getMessageProperties().getMessageId()).isEqualTo(EVENT.id().toString());
++    }
++
++    @Test
++    void failsOnNack() {
++        brokerAnswers((correlation, postProcessor) ->
++                correlation.getFuture().complete(new CorrelationData.Confirm(false, "reject-publish")));
++
++        assertThatThrownBy(() -> events.publish(EVENT))
++                .isInstanceOf(PingEventNotPublishedException.class)
++                .hasMessageContaining("reject-publish");
++    }
++
++    @Test
++    void failsWhenTheMessageIsReturned() {
++        brokerAnswers((correlation, postProcessor) -> {
++            correlation.setReturned(new ReturnedMessage(
++                    new Message(new byte[0], new MessageProperties()),
++                    312,
++                    "NO_ROUTE",
++                    PROPERTIES.exchange(),
++                    PROPERTIES.routingKey()));
++            correlation.getFuture().complete(new CorrelationData.Confirm(true, null));
++        });
++
++        assertThatThrownBy(() -> events.publish(EVENT))
++                .isInstanceOf(PingEventNotPublishedException.class)
++                .hasMessageContaining("No queue is bound");
++    }
++
++    @Test
++    void failsWhenNoConfirmComesInTime() {
++        brokerAnswers((correlation, postProcessor) -> {});
++
++        assertThatThrownBy(() -> events.publish(EVENT)).isInstanceOf(PingEventNotPublishedException.class);
++    }
++
++    private void brokerAnswers(Broker broker) {
++        doAnswer(invocation -> {
++                    broker.receive(invocation.getArgument(4), invocation.getArgument(3));
++                    return null;
++                })
++                .when(rabbit)
++                .convertAndSend(
++                        eq(PROPERTIES.exchange()),
++                        eq(PROPERTIES.routingKey()),
++                        any(Object.class),
++                        any(MessagePostProcessor.class),
++                        any(CorrelationData.class));
++    }
++
++    @FunctionalInterface
++    private interface Broker {
++        void receive(CorrelationData correlation, MessagePostProcessor postProcessor) throws Exception;
++    }
++}
+diff --git a/src/test/java/com/example/orders/ping/application/service/PingServiceTest.java b/src/test/java/com/example/orders/ping/application/service/PingServiceTest.java
+index 07f8ab9..ced4fef 100644
+--- a/src/test/java/com/example/orders/ping/application/service/PingServiceTest.java
++++ b/src/test/java/com/example/orders/ping/application/service/PingServiceTest.java
+@@ -1,14 +1,67 @@
+ package com.example.orders.ping.application.service;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
++import com.example.orders.ping.application.port.out.PingEventNotPublishedException;
++import com.example.orders.ping.application.port.out.PingEvents;
++import com.example.orders.ping.domain.PingAnswered;
++import java.time.Clock;
++import java.time.Instant;
++import java.time.ZoneOffset;
++import java.util.ArrayList;
++import java.util.List;
+ import org.junit.jupiter.api.Test;
+ 
+ /** The use case as plain Java, with a fake in place of what it calls (testing guide, step 2). */
+ class PingServiceTest {
+ 
++    private static final Instant NOW = Instant.parse("2026-11-29T10:15:30Z");
++
++    private final RecordedEvents events = new RecordedEvents();
++    private final PingService service = new PingService(events, Clock.fixed(NOW, ZoneOffset.UTC));
++
+     @Test
+     void answersPong() {
+-        assertThat(new PingService().ping().message()).isEqualTo("pong");
++        assertThat(service.ping().message()).isEqualTo("pong");
++    }
++
++    @Test
++    void publishesOneEventPerAnswer() {
++        service.ping();
++
++        assertThat(events.published).singleElement().satisfies(event -> {
++            assertThat(event.message()).isEqualTo("pong");
++            assertThat(event.answeredAt()).isEqualTo(NOW);
++        });
++    }
++
++    @Test
++    void givesEachEventItsOwnId() {
++        service.ping();
++        service.ping();
++
++        assertThat(events.published).extracting(PingAnswered::id).doesNotHaveDuplicates();
++    }
++
++    @Test
++    void failsWhenTheEventIsNotPublished() {
++        PingService failing = new PingService(
++                event -> {
++                    throw new PingEventNotPublishedException("nack");
++                },
++                Clock.fixed(NOW, ZoneOffset.UTC));
++
++        assertThatThrownBy(failing::ping).isInstanceOf(PingEventNotPublishedException.class);
++    }
++
++    private static final class RecordedEvents implements PingEvents {
++
++        final List<PingAnswered> published = new ArrayList<>();
++
++        @Override
++        public void publish(PingAnswered event) {
++            published.add(event);
++        }
+     }
+ }

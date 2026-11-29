@@ -1,0 +1,20 @@
+diff --git a/src/main/resources/db/changelog/db.changelog-master.yaml b/src/main/resources/db/changelog/db.changelog-master.yaml
+index e603c60..3ea3b55 100644
+--- a/src/main/resources/db/changelog/db.changelog-master.yaml
++++ b/src/main/resources/db/changelog/db.changelog-master.yaml
+@@ -37,3 +37,15 @@ databaseChangeLog:
+               - column:
+                   name: answered
+                   valueNumeric: 0
++  # Nullable and without a default, so the release still running, which neither reads nor writes it,
++  # keeps working while this applies (database guide, step 7).
++  - changeSet:
++      id: 2-ping-counter-note
++      author: orders
++      changes:
++        - addColumn:
++            tableName: ping_counter
++            columns:
++              - column:
++                  name: note
++                  type: text

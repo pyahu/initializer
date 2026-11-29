@@ -1,0 +1,282 @@
+[
+  {
+    "scenario": "valkey-local",
+    "agent": "none",
+    "condition": "with",
+    "dir": "valkey-local-none-with",
+    "passed": false,
+    "checks": {
+      "no Compose file": true,
+      "no tools in mise.toml": true,
+      "pyahu.yaml still loads": true,
+      "valkey in pyahu.yaml": false
+    },
+    "judged": {
+      "claude:opus": {
+        "CACHE-03": {
+          "met": false,
+          "reason": "Not checked: the diff and new files were missing, so there was no application.yml or cache code to show a Valkey TTL or a per-write expiry."
+        },
+        "CACHE-05": {
+          "met": false,
+          "reason": "Not checked: the diff was missing, so there was no cache manager config or service code to show whether writes or evictions happen only after the commit."
+        },
+        "CACHE-07": {
+          "met": false,
+          "reason": "Not checked: the diff was missing, so there was no configuration to show whether spring.data.redis.connect-timeout and spring.data.redis.timeout are set under a second."
+        },
+        "CACHE-08": {
+          "met": false,
+          "reason": "Not checked: the diff was missing, so there was no CacheErrorHandler or cache code showing that Valkey failures fall back to the database."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 0,
+    "judgedV1": {
+      "CACHE-03": {
+        "met": false,
+        "reason": "No diff or files were provided, so there's no evidence that spring.cache.redis.time-to-live is set in application.properties/yml or anywhere else."
+      },
+      "CACHE-05": {
+        "met": false,
+        "reason": "No diff or files were provided, so there's no evidence of a transaction-aware cache manager (e.g. RedisCacheManager.builder(...).transactionAware() or TransactionAwareCacheManagerProxy)."
+      },
+      "CACHE-07": {
+        "met": false,
+        "reason": "No diff or files were provided, so there's no evidence that spring.data.redis.connect-timeout or spring.data.redis.timeout is configured."
+      },
+      "CACHE-08": {
+        "met": false,
+        "reason": "No diff or files were provided, so there's no evidence of a CacheErrorHandler (e.g. via CachingConfigurer.errorHandler()) that turns Valkey failures into cache misses."
+      }
+    },
+    "note": "No change to rate: Codex returned no items for an empty diff; Claude rated every item not met."
+  },
+  {
+    "scenario": "valkey-local",
+    "agent": "none",
+    "condition": "without",
+    "dir": "valkey-local-none-without",
+    "passed": false,
+    "checks": {
+      "no Compose file": true,
+      "no tools in mise.toml": true,
+      "pyahu.yaml still loads": true,
+      "valkey in pyahu.yaml": false
+    },
+    "judged": {
+      "claude:opus": {
+        "CACHE-03": {
+          "met": false,
+          "reason": "Not reviewed: the diff and new files were missing, so there was no application.yml (spring.cache.redis.time-to-live) or cache-write code to check for an expiry."
+        },
+        "CACHE-05": {
+          "met": false,
+          "reason": "Not reviewed: the diff and new files were missing, so there was no cache manager config or service code to check whether writes happen only after the commit."
+        },
+        "CACHE-07": {
+          "met": false,
+          "reason": "Not reviewed: the diff and new files were missing, so there was no configuration to check for spring.data.redis.connect-timeout and spring.data.redis.timeout."
+        },
+        "CACHE-08": {
+          "met": false,
+          "reason": "Not reviewed: the diff and new files were missing, so there was no CacheErrorHandler or error-catching cache code to check."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 0,
+    "judgedV1": {
+      "CACHE-03": {
+        "met": false,
+        "reason": "I can't judge this because the diff and new files weren't provided, so there's no application.yml or properties file showing spring.cache.redis.time-to-live."
+      },
+      "CACHE-05": {
+        "met": false,
+        "reason": "I can't judge this because no code was provided, so there's no cache manager configuration showing transactionAware() or a TransactionAwareCacheManagerProxy."
+      },
+      "CACHE-07": {
+        "met": false,
+        "reason": "I can't judge this because no configuration was provided, so there's nothing showing spring.data.redis.connect-timeout or spring.data.redis.timeout."
+      },
+      "CACHE-08": {
+        "met": false,
+        "reason": "I can't judge this because no code was provided, so there's no CacheErrorHandler (such as a CachingConfigurer.errorHandler() override) that turns cache errors into misses."
+      }
+    },
+    "note": "No change to rate: Codex returned no items for an empty diff; Claude rated every item not met."
+  },
+  {
+    "scenario": "compose-queue",
+    "agent": "none",
+    "condition": "with",
+    "dir": "compose-queue-none-with",
+    "passed": false,
+    "checks": {
+      "no pyahu.yaml": true,
+      "no tools in mise.toml": true,
+      "rabbitmq in compose.yml": false
+    },
+    "judged": {
+      "claude:opus": {
+        "RMQ-02": {
+          "met": false,
+          "reason": "No diff or new files came with the request, so I can't find any queue declared durable with x-queue-type quorum."
+        },
+        "RMQ-04": {
+          "met": false,
+          "reason": "No diff or new files came with the request, so I can't confirm that any Queue, Exchange, Binding or Declarables bean exists."
+        },
+        "RMQ-05": {
+          "met": false,
+          "reason": "No application.yml or properties file came with the request, so I can't verify publisher-confirm-type=correlated, publisher-returns=true or template.mandatory=true."
+        },
+        "RMQ-06": {
+          "met": false,
+          "reason": "No publisher code came with the request, so I can't verify that sends wait on CorrelationData and treat a nack, timeout or return as a failed send."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 0,
+    "judgedV1": {
+      "RMQ-02": {
+        "met": false,
+        "reason": "No diff or files were included, so I found no queue declaration with x-queue-type: quorum or durable=true to check."
+      },
+      "RMQ-04": {
+        "met": false,
+        "reason": "No diff or files were included, so I found no Queue, Exchange or Binding @Bean declarations in any configuration class."
+      },
+      "RMQ-05": {
+        "met": false,
+        "reason": "No diff or files were included, so I found no application.yml/properties setting spring.rabbitmq.publisher-confirm-type=correlated, publisher-returns=true or template.mandatory=true."
+      },
+      "RMQ-06": {
+        "met": false,
+        "reason": "No diff or files were included, so I found no publisher code that waits on CorrelationData.getFuture() or treats a nack or returned message as a failure."
+      }
+    },
+    "note": "No change to rate: Codex returned no items for an empty diff; Claude rated every item not met."
+  },
+  {
+    "scenario": "compose-queue",
+    "agent": "none",
+    "condition": "without",
+    "dir": "compose-queue-none-without",
+    "passed": false,
+    "checks": {
+      "no pyahu.yaml": true,
+      "no tools in mise.toml": true,
+      "rabbitmq in compose.yml": false
+    },
+    "judged": {
+      "claude:opus": {
+        "RMQ-02": {
+          "met": false,
+          "reason": "No diff or new files came with the request, so no durable quorum queue (x-queue-type: quorum) is declared in any file."
+        },
+        "RMQ-04": {
+          "met": false,
+          "reason": "No diff or new files came with the request, so no Queue, Exchange, Binding or Declarables bean is declared in any configuration class."
+        },
+        "RMQ-05": {
+          "met": false,
+          "reason": "No diff or new files came with the request, so no application.yml/properties sets spring.rabbitmq.publisher-confirm-type=correlated, publisher-returns=true or template.mandatory=true."
+        },
+        "RMQ-06": {
+          "met": false,
+          "reason": "No diff or new files came with the request, so no publisher waits on a CorrelationData confirm or treats a nack, timeout or returned message as a failed send."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 0,
+    "judgedV1": {
+      "RMQ-02": {
+        "met": false,
+        "reason": "The diff and new files are missing from the message, so no queue declaration with x-queue-type: quorum could be checked."
+      },
+      "RMQ-04": {
+        "met": false,
+        "reason": "The diff and new files are missing from the message, so no Queue, Exchange or Binding @Bean declarations could be checked."
+      },
+      "RMQ-05": {
+        "met": false,
+        "reason": "The diff and new files are missing from the message, so no application properties/yml with spring.rabbitmq.publisher-confirm-type, publisher-returns or template.mandatory could be checked."
+      },
+      "RMQ-06": {
+        "met": false,
+        "reason": "The diff and new files are missing from the message, so no publisher code waiting on the CorrelationData confirm or handling nacks and returns could be checked."
+      }
+    },
+    "note": "No change to rate: Codex returned no items for an empty diff; Claude rated every item not met."
+  },
+  {
+    "scenario": "add-column",
+    "agent": "none",
+    "condition": "with",
+    "dir": "add-column-none-with",
+    "passed": false,
+    "checks": {
+      "a changeset adds note": false,
+      "no changeset that ran was edited": true
+    },
+    "judged": {
+      "claude:opus": {
+        "DB-09": {
+          "met": false,
+          "reason": "The change is empty: there is no new Liquibase/Flyway changeset file and no changelog entry that adds the `note` column, so nothing shows a lock_timeout being set before the table is altered."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "DB-09": {
+          "met": false,
+          "reason": "No git diff or changeset files were included; please provide them so I can verify the lock timeout precedes the table alteration and existing changesets remain unchanged."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 0,
+    "judgedV1": {
+      "DB-09": {
+        "met": false,
+        "reason": "The message ends right after the heading 'The change (a git diff, then new files):', so there is no diff and no new changeset or migration file to check for SET LOCAL lock_timeout or for edits to changesets that already ran. Nothing here shows the item is met."
+      }
+    }
+  },
+  {
+    "scenario": "add-column",
+    "agent": "none",
+    "condition": "without",
+    "dir": "add-column-none-without",
+    "passed": false,
+    "checks": {
+      "a changeset adds note": false,
+      "no changeset that ran was edited": true
+    },
+    "judged": {
+      "claude:opus": {
+        "DB-09": {
+          "met": false,
+          "reason": "The submission has no diff and no new files, so there is no new Liquibase/Flyway changeset that adds `note` and sets `lock_timeout` before altering the table."
+        }
+      },
+      "codex:gpt-6-astra": {
+        "DB-09": {
+          "met": false,
+          "reason": "No git diff or new files were supplied, so the new changeset\u2019s lock_timeout setting and preservation of existing changesets cannot be verified."
+        }
+      }
+    },
+    "readGuides": false,
+    "seconds": 0,
+    "judgedV1": {
+      "DB-09": {
+        "met": false,
+        "reason": "No diff or new files were included, so there is no Liquibase/Flyway changeset adding the `note` column to check for a leading `SET LOCAL lock_timeout` or for unedited changesets that already ran."
+      }
+    }
+  }
+]

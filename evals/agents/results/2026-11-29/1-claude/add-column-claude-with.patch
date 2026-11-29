@@ -1,0 +1,22 @@
+diff --git a/src/main/resources/db/changelog/db.changelog-master.yaml b/src/main/resources/db/changelog/db.changelog-master.yaml
+index e603c60..aa77e83 100644
+--- a/src/main/resources/db/changelog/db.changelog-master.yaml
++++ b/src/main/resources/db/changelog/db.changelog-master.yaml
+@@ -37,3 +37,17 @@ databaseChangeLog:
+               - column:
+                   name: answered
+                   valueNumeric: 0
++  # Expand only: a nullable column with no default is a catalog change, so the release still running keeps
++  # working. The lock timeout makes the ALTER give up instead of queueing every query behind it (step 7).
++  - changeSet:
++      id: 2-ping-counter-note
++      author: orders
++      changes:
++        - sql:
++            sql: SET LOCAL lock_timeout = '5s'
++        - addColumn:
++            tableName: ping_counter
++            columns:
++              - column:
++                  name: note
++                  type: text
