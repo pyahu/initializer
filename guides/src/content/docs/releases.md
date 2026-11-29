@@ -16,9 +16,9 @@ projects get.
 
 <a id="v0-1-b10"></a>
 
-## Unreleased, on start.pyahu.io now
+## v0.1-b10, 2026-11-29
 
-A generated project carries the guides of its baseline for AI coding tools: the Agent Skill in `.agents/skills/pyahu-production-guides/`, and a section of `AGENTS.md` that sends every tool to it and to the Pyahu projects the project already uses (ADR 0009). A project generated before keeps working as it is; the optional step below adds both.
+A generated project carries the guides of its baseline for AI coding tools: the Agent Skill in `.agents/skills/pyahu-production-guides/`, and a section of `AGENTS.md` that sends every tool to it and to the Pyahu projects the project already uses (ADR 0009). The baseline moves the Pyahu CLI to 0.19.0, whose `pyahu validate` checks `pyahu.yaml` without starting anything. A project generated before keeps working as it is; the optional steps below add both.
 
 ### Upgrade a project generated on v0.1-b9
 
@@ -42,9 +42,34 @@ Generate the project again on start.pyahu.io with the same options and take from
 "Pyahu in this project", the sentence on the skill's folder under "Upgrading to a newer baseline" and
 `.agents/skills/` in "Leave these to a person".
 
+<a id="v0-1-b10-pyahu-validate"></a>
+
+**2. Check the stack file with pyahu validate** (optional)
+
+- Applies when: pyahuCli is true.
+- Files: `README.md`, `AGENTS.md`
+- Needed when: `test -f pyahu.yaml && ! grep -q 'pyahu validate' AGENTS.md`
+- Check: `grep -q 'pyahu validate' AGENTS.md && pyahu validate`
+- Why: [Local development, step 2](/guides/local-development/#local-stack)
+
+Install the Pyahu CLI 0.19.0 or later: the Pyahu Toolchain's `cloud` profile from release 1.1.2 has it, or
+`mise use -g github:pyahu/cli@0.19.0`. In `README.md` and `AGENTS.md`, replace `0.18.0 or later` with
+`0.19.0 or later`, then take from a project generated again on start.pyahu.io the sentence of `AGENTS.md`
+that ends "run `pyahu validate` after each change to the file". Run `pyahu validate` once: it exits 0 on a
+valid stack file and names the field otherwise.
+
+### Versions
+
+| Component | v0.1-b9 | v0.1-b10 |
+| --- | --- | --- |
+| pyahu-cli | 0.18.0 | 0.19.0 |
+
+51 other components are unchanged.
+
 ### Other changes
 
 - Every project and every monorepo gets `.agents/skills/pyahu-production-guides/`, the Agent Skill of `skills/` as it is, and its `AGENTS.md` a section "Pyahu in this project": where the guides of the baseline are, that tools come from the Pyahu Toolchain, local dependencies from `pyahu.yaml` under the CLI's service keys (or `compose.yml`) and routine commands from `mise.toml`, and that decisions against a checklist item are written in `CHECKLIST.md`. Upgrading a project replaces the skill's folder with the new baseline's.
+- The baseline moves the Pyahu CLI to 0.19.0. `README.md` and `AGENTS.md` ask for it, and `AGENTS.md` names the stack file's service keys (`redis` is Valkey) and tells a coding tool to run `pyahu validate` after each change to `pyahu.yaml`.
 
 <a id="v0-1-b9"></a>
 

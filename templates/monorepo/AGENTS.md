@@ -21,7 +21,8 @@ fits the task better than its advice.
 - **Local dependencies** of every vertical are declared in `pyahu.yaml` and started by the
   [Pyahu CLI](https://cli.pyahu.io/llms.txt) [[pyahuCliVersion]] or later. A new one the CLI offers goes there, not
   into a Compose file, under its key: `rabbitmq`, `redis` (Valkey), `kafka`, `kafkaConnect` or `kafkaUI`, with the
-  fields of the [stack file reference](https://cli.pyahu.io/docs/configuration.md). The CLI rejects any other key.
+  fields of the [stack file reference](https://cli.pyahu.io/docs/configuration.md). The CLI rejects any other key:
+  run `pyahu validate` after each change to the file, which checks it without starting anything.
 - **Routine commands** are tasks in `mise.toml` that call Gradle or the Pyahu CLI: add a new one there rather than a
   script.
 - **Decisions against a checklist item** are written in `CHECKLIST.md` with the item's ID and the reason, such as
@@ -70,6 +71,7 @@ or leave code out of one to get to green.
 mise run dev                           # the stack of pyahu.yaml and every vertical, restarted on every compile
 mise run dev:<vertical>                # the stack and one vertical
 pyahu up                               # the stack alone, as deps:up does
+pyahu validate                         # check pyahu.yaml without starting anything
 ./gradlew :<vertical>:bootRun          # one vertical, against it[[#oidc]]
 pyahu token                            # an access token of the user developer, for curl and grpcurl[[/oidc]]
 ./gradlew spotlessApply                # format

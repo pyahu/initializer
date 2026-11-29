@@ -4,7 +4,7 @@
 
 Size memory, CPU, GC and startup for a Java 25 service in a pod and prove each choice.
 
-On the web: https://initializer.pyahu.io/guides/jvm-in-containers/. Written for baseline v0.1-b9: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/jvm-in-containers/. Written for baseline v0.1-b10: Java 25, Spring Boot 4.2.0.
 
 Your Spring Boot service runs fine on your laptop. In Kubernetes it restarts every few hours, takes ages to start
 and pauses for no reason. Usually the code is fine: the JVM is guessing the size of a machine it cannot see.

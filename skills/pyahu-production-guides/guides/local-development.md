@@ -4,7 +4,7 @@
 
 A fast local loop for a Spring Boot 4.2 service, with the real database, identity provider and telemetry running next to it.
 
-On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b9: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b10: Java 25, Spring Boot 4.2.0.
 
 A new developer clones the service and asks how to run it. The answer is a wiki page from last year: install
 PostgreSQL by hand, copy a properties file from a colleague and do not worry about the failing tests. Two days
@@ -687,8 +687,9 @@ restarts the vertical a few seconds after the save.
 
 ## References
 
-- [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) (0.18.0 (docs 0.18); docs 0.18, not version-pinned): pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.
-- [Pyahu CLI: local certificates](https://cli.pyahu.io/docs/certificates/) (0.18.0 (docs 0.18); docs 0.18, not version-pinned): The local CA, pyahu certs trust and the trust files pyahu up writes.
+- [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) (0.19.0 (docs 0.19); docs 0.19, not version-pinned): pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.
+- [Pyahu CLI: local certificates](https://cli.pyahu.io/docs/certificates/) (0.19.0 (docs 0.19); docs 0.19, not version-pinned): The local CA, pyahu certs trust and the trust files pyahu up writes.
+- [Pyahu CLI: commands](https://cli.pyahu.io/docs/commands/) (0.19.0 (docs 0.19); docs 0.19, not version-pinned): Every command, pyahu validate for the stack file, JSON output and exit codes.
 - [k3d](https://k3d.io/stable/) (n/a, not version-pinned): k3s in Docker: the local cluster the Pyahu CLI creates.
 - [mise: tasks](https://mise.jdx.dev/tasks/) (2026.11.12 (docs 2026.11); docs 2026.11, not version-pinned): Tasks in mise.toml: depends, tasks that run in parallel with their names on each line, and how a run stops.
 - [mise: running tasks](https://mise.jdx.dev/tasks/running-tasks.html) (2026.11.12 (docs 2026.11); docs 2026.11, not version-pinned): Parallel tasks, the prefix output, and that a failing task stops the ones still running.

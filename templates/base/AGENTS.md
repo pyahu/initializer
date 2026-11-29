@@ -21,7 +21,8 @@ fits the task better than its advice.
 - **Local dependencies** are declared in `pyahu.yaml` and started by the [Pyahu CLI](https://cli.pyahu.io/llms.txt)
   [[pyahuCliVersion]] or later. A new one the CLI offers goes there, not into a Compose file, under its key:
   `rabbitmq`, `redis` (Valkey), `kafka`, `kafkaConnect` or `kafkaUI`, with the fields of the
-  [stack file reference](https://cli.pyahu.io/docs/configuration.md). The CLI rejects any other key.
+  [stack file reference](https://cli.pyahu.io/docs/configuration.md). The CLI rejects any other key: run
+  `pyahu validate` after each change to the file, which checks it without starting anything.
 [[/pyahu]]
 [[^pyahu]]
 - **Local dependencies** are in `compose.yml`, which `./gradlew bootRun` starts through Spring Boot's Docker Compose

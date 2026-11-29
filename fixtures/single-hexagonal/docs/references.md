@@ -2,7 +2,7 @@
 
 # References
 
-Official documentation for this project's versions (baseline v0.1-b9), filtered to its options. Start here when you need the source for a decision.
+Official documentation for this project's versions (baseline v0.1-b10), filtered to its options. Start here when you need the source for a decision.
 
 ## Java and the JDK
 
@@ -248,8 +248,9 @@ Official documentation for this project's versions (baseline v0.1-b9), filtered 
 
 | Document | Baseline version | Documentation pin | Read it for |
 | -------- | ---------------- | ----------------- | ----------- |
-| [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) | 0.18.0 (docs 0.18) | not version-pinned | pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM. |
-| [Pyahu CLI: local certificates](https://cli.pyahu.io/docs/certificates/) | 0.18.0 (docs 0.18) | not version-pinned | The local CA, pyahu certs trust and the trust files pyahu up writes. |
+| [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) | 0.19.0 (docs 0.19) | not version-pinned | pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM. |
+| [Pyahu CLI: local certificates](https://cli.pyahu.io/docs/certificates/) | 0.19.0 (docs 0.19) | not version-pinned | The local CA, pyahu certs trust and the trust files pyahu up writes. |
+| [Pyahu CLI: commands](https://cli.pyahu.io/docs/commands/) | 0.19.0 (docs 0.19) | not version-pinned | Every command, pyahu validate for the stack file, JSON output and exit codes. |
 | [k3d](https://k3d.io/stable/) | n/a | not version-pinned | k3s in Docker: the local cluster the Pyahu CLI creates. |
 | [k3d: using image registries](https://k3d.io/stable/usage/registries/) | n/a | not version-pinned | A registry created with the cluster, and the mirrors in registries.yaml that let nodes pull a local image name. |
 | [k3s: CoreDNS custom configuration imports](https://docs.k3s.io/advanced#coredns-custom-configuration-imports) | n/a | not version-pinned | The coredns-custom ConfigMap whose override files k3s imports, where the Pyahu CLI makes *.localhost hosts resolve in the cluster. |

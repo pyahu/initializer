@@ -4,7 +4,7 @@
 
 Serve and call gRPC from Spring Boot 4.2 as the default API, with a checked contract, tokens, deadlines, honest errors and calls spread across pods.
 
-On the web: https://initializer.pyahu.io/guides/grpc/. Written for baseline v0.1-b9: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/grpc/. Written for baseline v0.1-b10: Java 25, Spring Boot 4.2.0.
 
 You moved two internal services from JSON to gRPC and the first week looks great. Then you scale the server to
 four pods and one of them runs hot while three sit idle. A slow call hangs for minutes because nothing told it to
