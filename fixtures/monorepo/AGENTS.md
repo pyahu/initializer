@@ -19,8 +19,9 @@ fits the task better than its advice.
 - **Tools** come from the [Pyahu Toolchain](https://toolchain.pyahu.io/) profiles `java` and `cloud`. Do not add
   `[tools]` to `mise.toml` or install a tool another way.
 - **Local dependencies** of every vertical are declared in `pyahu.yaml` and started by the
-  [Pyahu CLI](https://cli.pyahu.io/llms.txt) 0.18.0 or later. A new one the CLI offers, such as RabbitMQ,
-  Valkey or Kafka, goes there, not into a Compose file.
+  [Pyahu CLI](https://cli.pyahu.io/llms.txt) 0.18.0 or later. A new one the CLI offers goes there, not
+  into a Compose file, under its key: `rabbitmq`, `redis` (Valkey), `kafka`, `kafkaConnect` or `kafkaUI`, with the
+  fields of the [stack file reference](https://cli.pyahu.io/docs/configuration.md). The CLI rejects any other key.
 - **Routine commands** are tasks in `mise.toml` that call Gradle or the Pyahu CLI: add a new one there rather than a
   script.
 - **Decisions against a checklist item** are written in `CHECKLIST.md` with the item's ID and the reason, such as

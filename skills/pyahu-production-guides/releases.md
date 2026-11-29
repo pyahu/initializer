@@ -40,7 +40,7 @@ Generate the project again on start.pyahu.io with the same options and take from
 
 ### Other changes
 
-- Every project and every monorepo gets `.agents/skills/pyahu-production-guides/`, the Agent Skill of `skills/` as it is, and its `AGENTS.md` a section "Pyahu in this project": where the guides of the baseline are, that tools come from the Pyahu Toolchain, local dependencies from `pyahu.yaml` (or `compose.yml`) and routine commands from `mise.toml`, and that decisions against a checklist item are written in `CHECKLIST.md`. Upgrading a project replaces the skill's folder with the new baseline's.
+- Every project and every monorepo gets `.agents/skills/pyahu-production-guides/`, the Agent Skill of `skills/` as it is, and its `AGENTS.md` a section "Pyahu in this project": where the guides of the baseline are, that tools come from the Pyahu Toolchain, local dependencies from `pyahu.yaml` under the CLI's service keys (or `compose.yml`) and routine commands from `mise.toml`, and that decisions against a checklist item are written in `CHECKLIST.md`. Upgrading a project replaces the skill's folder with the new baseline's.
 
 <a id="v0-1-b9"></a>
 

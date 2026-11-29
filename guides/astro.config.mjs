@@ -135,7 +135,7 @@ export default defineConfig({
           // Coverage notes are part of the advice, including in the compact export.
           minify: { details: false, note: false },
           pageSeparator: "\n\n<!-- page -->\n\n",
-          customSelectors: { all: [".dg-dialog", ".dg-hint"] },
+          customSelectors: { all: [".dg-dialog", ".dg-hint", ".sl-anchor-link"] },
           promote: ["guides", "guides/**", "reference/**"],
         }),
       ],

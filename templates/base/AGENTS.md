@@ -19,8 +19,9 @@ fits the task better than its advice.
   `[tools]` to `mise.toml` or install a tool another way.
 [[#pyahu]]
 - **Local dependencies** are declared in `pyahu.yaml` and started by the [Pyahu CLI](https://cli.pyahu.io/llms.txt)
-  [[pyahuCliVersion]] or later. A new one the CLI offers, such as RabbitMQ, Valkey or Kafka, goes there, not into a
-  Compose file.
+  [[pyahuCliVersion]] or later. A new one the CLI offers goes there, not into a Compose file, under its key:
+  `rabbitmq`, `redis` (Valkey), `kafka`, `kafkaConnect` or `kafkaUI`, with the fields of the
+  [stack file reference](https://cli.pyahu.io/docs/configuration.md). The CLI rejects any other key.
 [[/pyahu]]
 [[^pyahu]]
 - **Local dependencies** are in `compose.yml`, which `./gradlew bootRun` starts through Spring Boot's Docker Compose

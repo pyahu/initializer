@@ -13,6 +13,7 @@ The product is the guides: `guides/src/content/docs/guides/*.mdx`. Everything el
 | `acceptance/` | Go tests run against the fixture image |
 | `services/start/`, `frontends/start-web/`, `templates/` | The project generator, its page and what it renders |
 | `cmd/guidekit/`, `internal/` | Go tooling that checks the data and writes the generated files |
+| `evals/agents/` | Tasks for coding agents on generated projects, run on purpose with `go run ./cmd/agenteval` (ADR 0009) |
 
 ## Rules that hold everywhere
 
