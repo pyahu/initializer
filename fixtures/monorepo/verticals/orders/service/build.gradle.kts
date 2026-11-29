@@ -27,6 +27,8 @@ dependencies {
 // db/roles.sql creates in the database of pyahu.yaml (database guide, steps 4 and 5).
 // gRPC listens on its own port, with reflection on so grpcurl can list the methods (gRPC services guide, step 8).
 tasks.bootRun {
+    // A debugger attaches on localhost:8123 (local development guide, step 9).
+    debugOptions { port = 8123 }
     args(
         "--spring.liquibase.enabled=true",
         "--server.port=8120",

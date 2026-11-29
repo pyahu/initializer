@@ -274,7 +274,8 @@ test, which fails when any of them fails.
 option adds its own sets: `postgres/` with `<architecture>-postgres/`, `oidc/`, `nextjs/` with `nextjs-oidc/` or
 `nextjs-plain/` (the frontend's package and lock files differ by the login library), and for a service or vertical
 that serves gRPC `grpc/` with `<architecture>-grpc/` and `oidc-grpc/` (ADRs 0005 and 0006). The local dependencies
-come from `pyahu/` (`pyahu.yaml`) or, with `local=compose`, `compose/` (`compose.yml`) (ADR 0007). The frontend's client is
+come from `pyahu/` (`pyahu.yaml`) or, with `local=compose`, `compose/` (`compose.yml`) (ADR 0007); `base/mise.toml` and
+`monorepo/mise.toml` hold the tasks of the inner loop and never a tool (ADR 0008). The frontend's client is
 in `nextjs-grpc/` when the service serves gRPC, otherwise in `nextjs-rest/`; with gRPC its package and lock files come
 from `nextjs-oidc-grpc/` or `nextjs-plain-grpc/`. A path segment `_package_`
 becomes the package directory; `gitignore`, `gitattributes` and `dockerignore` get their dot when generated. Two

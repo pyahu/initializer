@@ -2643,7 +2643,7 @@
             {
               "id": "LOCAL-08",
               "card": "local-seed-data",
-              "step": 9,
+              "step": 10,
               "type": "deployment-prerequisite",
               "text": "Every environment except local sets spring.liquibase.contexts to a value without dev, so sample data changesets never run there.",
               "appliesWhen": {
@@ -2655,7 +2655,7 @@
             {
               "id": "LOCAL-09",
               "card": "local-kubernetes",
-              "step": 10,
+              "step": 11,
               "type": "operator-task",
               "text": "Probes, mounts and policies are checked in a local cluster before manifests change.",
               "appliesWhen": {}
@@ -2701,6 +2701,22 @@
                   true
                 ]
               }
+            },
+            {
+              "id": "LOCAL-13",
+              "card": "local-tasks",
+              "step": 9,
+              "type": "generated-config",
+              "text": "One command, mise run dev, starts the dependencies, each service and a compiler that makes devtools restart it; mise.toml holds only tasks that call Gradle, npm or the Pyahu CLI, and no tool versions.",
+              "appliesWhen": {}
+            },
+            {
+              "id": "LOCAL-14",
+              "card": "local-tasks",
+              "step": 9,
+              "type": "generated-config",
+              "text": "Each service listens for a debugger on its own port, on localhost only, and never waits for one to start.",
+              "appliesWhen": {}
             }
           ]
         },

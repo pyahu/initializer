@@ -121,6 +121,22 @@ a Next.js frontend guide).
 [[/grpc]]
 [[/nextjs]]
 
+## Work on it
+
+`mise.toml` holds the tasks of the inner loop (local development guide, step 9). The tools come from the
+[Pyahu Toolchain](https://toolchain.pyahu.io/) with the `java`[[#nextjs]][[#pyahu]],[[/pyahu]][[^pyahu]] and[[/pyahu]] `node`[[/nextjs]][[#pyahu]] and `cloud`[[/pyahu]] profiles; [mise](https://mise.jdx.dev/)
+[[miseVersion]] or later runs the tasks.
+
+```sh
+mise trust                       # once, so mise reads this project's mise.toml
+mise run dev                     # [[#pyahu]]the stack, [[/pyahu]]the service[[#nextjs]] and the frontend[[/nextjs]]; Ctrl-C stops them
+mise tasks                       # every task, such as run, compile:watch[[#pyahu]], deps:down[[/pyahu]] and check
+```
+
+`dev` compiles on every change and devtools restarts the service in a second or two, without the IDE. After a change
+to a build file, stop `dev` and start it again. Each task's lines carry its name. A debugger attaches to the running
+service on `localhost:5005` at any time; the port listens on this machine only.
+
 ## Build it
 
 ```sh

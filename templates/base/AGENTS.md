@@ -27,6 +27,7 @@ changing it.
 | `frontends/web/` | The Next.js frontend. It renders on its server and calls the service from there. |
 [[/nextjs]]
 | `deploy/` | Kustomize: a base, a `dev` and a `prod` overlay. |
+| `mise.toml` | The tasks of the inner loop, such as `mise run dev`; the tools come from the Pyahu Toolchain. |
 | `config/pmd/ruleset.xml` | The complexity rules. |
 
 `ping` is the sample capability. It shows the shape of one: add yours as a package beside it, then remove it.
@@ -80,6 +81,7 @@ People read the same report in `quality.html`.
 ## Commands
 
 ```sh
+mise run dev               # the inner loop, restarted on every compile; mise tasks lists the rest
 ./gradlew test             # the fast tests
 ./gradlew integrationTest  # the tests tagged integration[[#postgres]]; they need Docker[[/postgres]]
 ./gradlew check            # both, plus Spotless, PMD, coverage and mutation testing

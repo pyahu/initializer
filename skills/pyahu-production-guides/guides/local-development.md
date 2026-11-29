@@ -4,7 +4,7 @@
 
 A fast local loop for a Spring Boot 4.2 service, with the real database, identity provider and telemetry running next to it.
 
-On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b8: Java 25, Spring Boot 4.2.0.
 
 A new developer clones the service and asks how to run it. The answer is a wiki page from last year: install
 PostgreSQL by hand, copy a properties file from a colleague and do not worry about the failing tests. Two days
@@ -24,8 +24,9 @@ in seconds.
 6. How do I see traces, metrics and logs on my laptop?
 7. How do I keep local settings close to production?
 8. How do I get fast restarts while I code?
-9. How do I get useful data into the local database?
-10. When should the service itself run in a local cluster?
+9. How do I run everything with one command?
+10. How do I get useful data into the local database?
+11. When should the service itself run in a local cluster?
 
 ## 1. Why run real dependencies instead of mocks?
 
@@ -96,7 +97,7 @@ The Pyahu CLI is made by the authors of these guides and is MIT licensed. Produc
 its image and its manifests are the same without it, and step 3 gives a project of one service the same loop
 with Docker Compose.
 
-> **Diagram:** The local loop: pyahu up starts the real dependencies once, and the app on your laptop connects to them as it would in production. Three numbered stages from left to right. 1, code: the app runs on your laptop with ./gradlew bootRun and devtools, which restarts it on every compile. 2, start, recommended: pyahu up reads pyahu.yaml and starts the dependencies in a local k3d cluster; optional, dashed: for one service, Spring Boot's Docker Compose support reads compose.yml and runs docker compose up when the app starts. 3, local cluster: postgres:18.7, the version production runs, with its two roles; ZITADEL over HTTPS with the project, app and test user already there; grafana/otel-lgtm:0.41.1 with OTLP on port 4318 and Grafana on https://grafana.localhost. A highlighted path returns from the cluster to the app: bootRun passes the database roles, the OTLP endpoint and the trust store of the local CA, so application.yaml holds no password. Failure, at the bottom: mocks or an embedded database pass on the laptop, then the first real query fails in CI or production.
+> **Diagram:** The local loop: pyahu up starts the real dependencies once, and the app on your laptop connects to them as it would in production. Three numbered stages from left to right. 1, code: mise run dev runs the app on your laptop with bootRun, a compiler and devtools, which restarts it on every saved change, with a debug port on localhost. 2, start, recommended: pyahu up reads pyahu.yaml and starts the dependencies in a local k3d cluster; optional, dashed: for one service, Spring Boot's Docker Compose support reads compose.yml and runs docker compose up when the app starts. 3, local cluster: postgres:18.7, the version production runs, with its two roles; ZITADEL over HTTPS with the project, app and test user already there; grafana/otel-lgtm:0.41.1 with OTLP on port 4318 and Grafana on https://grafana.localhost. A highlighted path returns from the cluster to the app: bootRun passes the database roles, the OTLP endpoint and the trust store of the local CA, so application.yaml holds no password. Failure, at the bottom: mocks or an embedded database pass on the laptop, then the first real query fails in CI or production.
 
 ### Do this
 
@@ -405,7 +406,8 @@ Devtools turns itself off when the app runs with `java -jar`, so a packaged imag
 ### Do this
 
 1. Add the dependency as `developmentOnly`.
-2. Compile to trigger a restart: build the project in IntelliJ IDEA or save the file in Eclipse.
+2. Compile to trigger a restart: build the project in IntelliJ IDEA, save the file in Eclipse, or let
+   `./gradlew classes --continuous` compile outside the IDE (step 9).
 3. With Testcontainers from step 4, mark container beans with `@RestartScope`, so a restart keeps the database
    running. Use `testAndDevelopmentOnly` for devtools so `bootTestRun` picks it up.
 
@@ -414,7 +416,59 @@ Devtools turns itself off when the app runs with `java -jar`, so a packaged imag
 - Class loading errors in a project with many modules: disable restart and check whether they go away.
 - LiveReload, the browser refresh, is deprecated as of Spring Boot 4.1.0. Do not build on it.
 
-## 9. How do I get useful data into the local database?
+## 9. How do I run everything with one command?
+
+**In short:** keep the project's tasks in `mise.toml`. `mise run dev` starts the dependencies, then the service with a
+compiler that makes devtools restart it on every change; Ctrl-C stops it all. Each service listens for a debugger on
+its own port.
+
+```toml
+[tasks.dev]
+description = "The inner loop: the stack and the service, with a restart on every compile"
+depends = ["run", "compile:watch"]
+```
+
+### What's going on
+
+A service with a database, a login and a frontend already needs four terminals: the stack, the service, a compiler
+for devtools and the frontend. With several services the list grows, each person starts them in a different order,
+and the wiki page drifts. A task runner writes the order down once, in the repository.
+
+mise runs the tasks of `mise.toml`. A task waits for the tasks it `depends` on, tasks with no dependency between them
+run in parallel, and each output line carries the name of its task. When a task fails or you press Ctrl-C, mise stops
+the others. The file holds only the project's tasks: the tools come from the Pyahu Toolchain, a mise setup with
+profiles such as `java`, `node` and `cloud`, so a project never pins its own copy of Java or the Pyahu CLI.
+
+The compiler is half the loop. Devtools restarts the service when a compiled class changes (step 8), and outside the
+IDE nothing compiles. `./gradlew classes --continuous` does, in a second Gradle process, while `bootRun` keeps the
+service running. From a saved file to the restarted service takes a few seconds.
+
+The debugger needs no second way to start. `bootRun` opens the JVM's debug port on `localhost` and does not wait for
+a debugger, so the IDE attaches at any time, also after a restart. Each service has its own port, so several run side
+by side.
+
+mise is our choice because it also installs the tools, which is what the Pyahu Toolchain uses it for. Make, just or
+Task can hold the same tasks.
+
+### Do this
+
+1. Install the Pyahu Toolchain with the `java` and `cloud` profiles, and `node` for a frontend. Run `mise trust`
+   once in the repository, so mise reads its `mise.toml`.
+2. Run `mise run dev`. In a monorepo, `mise run dev:<vertical>` starts the stack and one vertical.
+3. Attach the IDE's remote JVM debugger to `localhost:5005`, or to the port of the vertical in the README.
+4. After a change to a build file or a contract, stop `dev` and start it again: the running Gradle processes do not
+   read it.
+5. Keep logic out of `mise.toml`. A task calls Gradle, npm or the Pyahu CLI, so the same commands work without
+   mise.
+
+### When this is not for you
+
+- You work in the IDE alone: run the application class with the IDE's debugger. The IDE compiles and devtools
+  restarts the service.
+- Every change must run in the cluster, with the real manifests: a tool such as Tilt syncs code into running pods
+  (step 11). Expect more parts to keep working, and an image store that grows unless you prune it.
+
+## 10. How do I get useful data into the local database?
 
 **In short:** add sample data as Liquibase changesets with a `dev` context and give every other environment a
 context that never includes `dev`.
@@ -445,7 +499,7 @@ default is the other way round: every environment names its context and only loc
 
 - Tests that need specific rows: create them in the test itself, so each test shows what it depends on.
 
-## 10. When should the service itself run in a local cluster?
+## 11. When should the service itself run in a local cluster?
 
 **In short:** only when you are testing Kubernetes behaviour itself: manifests, probes, secrets or ingress. For
 daily coding, the service on the laptop is faster.
@@ -539,7 +593,40 @@ services:
   (steps 2 and 5).
 - `spring-boot-devtools` as `developmentOnly`; with Docker Compose, `spring-boot-docker-compose` too (steps 3
   and 8).
-- Sample data in Liquibase changesets with `context: dev` and a non `dev` context everywhere else (step 9).
+- Sample data in Liquibase changesets with `context: dev` and a non `dev` context everywhere else (step 10).
+- The debug port of `bootRun` on `localhost`, without suspending (step 9).
+
+### One command
+
+The monorepo example's `mise.toml` starts the stack, every vertical or one, and the compiler that makes devtools
+restart them (step 9).
+
+From [`mise.toml`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/mise.toml):
+
+```toml
+[tasks.compile]
+description = "Compile every project"
+run = "./gradlew classes --console=plain --quiet"
+
+[tasks."compile:watch"]
+description = "Compile on every change, so devtools restarts the running verticals"
+depends = ["compile"]
+run = "./gradlew classes --continuous --console=plain --quiet"
+
+[tasks.run]
+description = "Run every vertical against the stack, side by side on their own ports"
+depends = ["deps:up", "compile"]
+run = "./gradlew bootRun --console=plain"
+
+[tasks.dev]
+description = "The inner loop: the stack and every vertical, with a restart on every compile"
+depends = ["run", "compile:watch"]
+
+# One vertical alone: run:<vertical> and dev:<vertical>.
+```
+
+**Check it:** run `mise run dev:orders`, change a line of `PingService`, and watch the `run:orders` lines: devtools
+restarts the vertical a few seconds after the save.
 
 ## Checklist
 
@@ -553,6 +640,8 @@ services:
 - **LOCAL-10** pyahu.yaml lists the services the project needs, with the images production runs, so pyahu up starts the same local stack for every developer. (step 2; when pyahuCli: true)
 - **LOCAL-11** On the laptop the service connects as the runtime role and migrates as the migration role that db/roles.sql creates; no user or password appears in application.yaml. (step 2; when database: postgres; pyahuCli: true)
 - **LOCAL-12** The laptop signs in with a real OIDC provider over HTTPS, and the service and the frontend trust the local CA through the files pyahu up writes; no certificate check is turned off. (step 5; when auth: true; pyahuCli: true)
+- **LOCAL-13** One command, mise run dev, starts the dependencies, each service and a compiler that makes devtools restart it; mise.toml holds only tasks that call Gradle, npm or the Pyahu CLI, and no tool versions. (step 9)
+- **LOCAL-14** Each service listens for a debugger on its own port, on localhost only, and never waits for one to start. (step 9)
 
 ### Verified behaviour
 
@@ -561,17 +650,22 @@ services:
 
 ### Deployment prerequisites
 
-- **LOCAL-08** Every environment except local sets spring.liquibase.contexts to a value without dev, so sample data changesets never run there. (step 9; when database: postgres)
+- **LOCAL-08** Every environment except local sets spring.liquibase.contexts to a value without dev, so sample data changesets never run there. (step 10; when database: postgres)
 
 ### Recurring operator tasks
 
-- **LOCAL-09** Probes, mounts and policies are checked in a local cluster before manifests change. (step 10)
+- **LOCAL-09** Probes, mounts and policies are checked in a local cluster before manifests change. (step 11)
 
 ## References
 
 - [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) (0.17.0 (docs 0.17); docs 0.17, not version-pinned): pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.
 - [Pyahu CLI: local certificates](https://cli.pyahu.io/docs/certificates/) (0.17.0 (docs 0.17); docs 0.17, not version-pinned): The local CA, pyahu certs trust and the trust files pyahu up writes.
 - [k3d](https://k3d.io/stable/) (n/a, not version-pinned): k3s in Docker: the local cluster the Pyahu CLI creates.
+- [mise: tasks](https://mise.jdx.dev/tasks/) (2026.11.12 (docs 2026.11); docs 2026.11, not version-pinned): Tasks in mise.toml: depends, tasks that run in parallel with their names on each line, and how a run stops.
+- [mise: running tasks](https://mise.jdx.dev/tasks/running-tasks.html) (2026.11.12 (docs 2026.11); docs 2026.11, not version-pinned): Parallel tasks, the prefix output, and that a failing task stops the ones still running.
+- [Pyahu Toolchain](https://toolchain.pyahu.io/docs/) (n/a, not version-pinned): The tools a generated project uses, installed by mise from shared profiles; the project's mise.toml holds only its tasks.
+- [Gradle: continuous build](https://docs.gradle.org/9.9.2/userguide/continuous_builds.html) (9.9.2): --continuous runs the build again when an input file changes, so classes stay compiled outside the IDE.
+- [Gradle: JavaExec debugOptions](https://docs.gradle.org/9.9.2/dsl/org.gradle.api.tasks.JavaExec.html#org.gradle.api.tasks.JavaExec:debugOptions) (9.9.2): The JDWP agent of a JavaExec task such as bootRun: host, port, server and suspend.
 - [Tilt documentation](https://docs.tilt.dev/) (n/a, not version-pinned): Market precedent: a team's local Kubernetes environment from one file in the repository.
 - [Skaffold documentation](https://skaffold.dev/docs/) (n/a, not version-pinned): Market precedent: continuous local development against Kubernetes from skaffold.yaml.
 - [DevSpace introduction](https://www.devspace.sh/docs/getting-started/introduction) (n/a, not version-pinned): Market precedent: a development environment on Kubernetes from devspace.yaml.

@@ -176,6 +176,11 @@ public sealed interface Contribution {
             return port + 2;
         }
 
+        /** Its local debug port, three after the HTTP one (local development guide, step 9). */
+        public int debugPort() {
+            return port + 3;
+        }
+
         /** Its database and the prefix of its roles: the name as an unquoted SQL name. */
         public String dbName() {
             return name.replace('-', '_');

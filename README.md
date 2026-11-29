@@ -28,7 +28,7 @@ Draft label on the site.
 The generator is frozen at its current options while teams try it, except for the monorepo of ADR 0004. The Start
 workflow builds all 16 combinations of architecture, PostgreSQL, OIDC and Next.js with gRPC, the default API, and
 the Pyahu CLI for the local dependencies, three with REST or both APIs and two with Docker Compose, runs their own
-generated CI, runs the local stack of one project with `pyahu up`, builds and starts a monorepo of three verticals and
+generated CI, runs the local stack of one project with `pyahu up` and its inner loop with `mise run dev`, builds and starts a monorepo of three verticals and
 tests the form in a browser. These checks cover the generated
 paths; the tested claims and their limitations say what each guide proves.
 

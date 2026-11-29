@@ -19,5 +19,6 @@ Read the root `AGENTS.md` first: its rules hold here.
 ./gradlew :billing:test             # the fast tests
 ./gradlew :billing:integrationTest  # the tests tagged integration; they need Docker
 ./gradlew :billing:build            # every gate, the jar and the SBOM
-./gradlew :billing:bootRun          # on port 8110, gRPC on 8112, after pyahu up at the root
+./gradlew :billing:bootRun          # on port 8110, gRPC on 8112, debugger on 8113, after pyahu up at the root
+mise run dev:billing                # the stack, then billing with a restart on every compile, from the root
 ```

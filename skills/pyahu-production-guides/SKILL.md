@@ -9,7 +9,7 @@ description: Production practices for Spring Boot 4.2 services on Java 25 and Ku
 
 The practices Pyahu follows in every service it generates, written as guides for people and tools alike.
 Each guide answers a few questions, one step per question. The code in them is cut from a service that CI
-builds and tests on every change. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
+builds and tests on every change. Written for baseline v0.1-b8: Java 25, Spring Boot 4.2.0.
 The same guides are on the web at https://initializer.pyahu.io/guides/. A project that already follows them can be
 generated at https://start.pyahu.io/.
 
@@ -319,8 +319,9 @@ Work fast locally, add services and put a frontend next to them.
 6. How do I see traces, metrics and logs on my laptop?
 7. How do I keep local settings close to production?
 8. How do I get fast restarts while I code?
-9. How do I get useful data into the local database?
-10. When should the service itself run in a local cluster?
+9. How do I run everything with one command?
+10. How do I get useful data into the local database?
+11. When should the service itself run in a local cluster?
 
 **[Monorepos with several services](guides/monorepo.md)**: Keep several Spring Boot services in one Gradle build without turning them into one distributed monolith.
 

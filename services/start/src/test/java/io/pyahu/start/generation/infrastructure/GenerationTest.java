@@ -300,6 +300,40 @@ class GenerationTest {
         assertThat(files.get("frontends/web/.gitignore")).doesNotContain(".env");
         assertThat(files.get(".gitignore")).doesNotContain(".pyahu");
         assertThat(files.get("README.md")).doesNotContain("pyahu up");
+        assertThat(files.get("mise.toml"))
+                .doesNotContain("pyahu up")
+                .contains("with the profiles\n# java and node.")
+                .contains("[tasks.run]\ndescription = \"Run the service after the containers of compose.yml")
+                .contains("depends = [\"run\", \"compile:watch\", \"web\"]");
+    }
+
+    /**
+     * One command runs the loop (local development guide, step 9): the stack first, then the service, the compiler
+     * that makes devtools restart it and the frontend. The tools come from the Pyahu Toolchain, so the file names
+     * none.
+     */
+    @Test
+    void miseRunsTheInnerLoop() {
+        Map<String, String> files = render(ProjectRequest.of(
+                Map.of("name", "orders", "database", "postgres", "auth", "oidc", "frontend", "nextjs")));
+        assertThat(files.get("mise.toml"))
+                .startsWith("# The inner loop (local development guide, step 9)")
+                .contains("with the profiles\n# java, node and cloud.")
+                .contains("min_version = \"" + baseline.version("mise") + "\"")
+                .doesNotContain("[tools]")
+                .contains("[tasks.\"deps:up\"]\ndescription = \"Start the stack of pyahu.yaml and wait until it is"
+                        + " ready\"\nrun = \"pyahu up\"")
+                .contains("depends = [\"deps:up\", \"compile\"]\nrun = \"./gradlew bootRun --console=plain\"")
+                .contains("run = \"./gradlew classes --continuous --console=plain --quiet\"")
+                .contains("depends = [\"deps:up\", \"web:install\"]\nrun = \"npm --prefix frontends/web run dev\"")
+                .contains("depends = [\"run\", \"compile:watch\", \"web\"]")
+                .contains("[tasks.token]");
+        assertThat(files.get("build.gradle.kts"))
+                .contains("host = \"localhost\"\n        port = 5005\n        server = true\n        suspend = false");
+        assertThat(render(ProjectRequest.of(Map.of("name", "orders"))).get("mise.toml"))
+                .doesNotContain("[tasks.web]")
+                .doesNotContain("[tasks.token]")
+                .contains("depends = [\"run\", \"compile:watch\"]");
     }
 
     @Test

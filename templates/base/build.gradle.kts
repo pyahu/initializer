@@ -257,6 +257,18 @@ tasks.bootRun {
 }
 [[/grpc]]
 
+// A debugger attaches on localhost:5005 at any time, from this machine only, and the service never waits for one
+// (local development guide, step 9).
+tasks.bootRun {
+    debugOptions {
+        enabled = true
+        host = "localhost"
+        port = 5005
+        server = true
+        suspend = false
+    }
+}
+
 spotless {
     java {
         // Handwritten code only: the generated code is in the source set too.

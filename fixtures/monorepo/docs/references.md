@@ -2,7 +2,7 @@
 
 # References
 
-Official documentation for this project's versions (baseline v0.1-b7), filtered to its options. Start here when you need the source for a decision.
+Official documentation for this project's versions (baseline v0.1-b8), filtered to its options. Start here when you need the source for a decision.
 
 ## Java and the JDK
 
@@ -189,6 +189,11 @@ Official documentation for this project's versions (baseline v0.1-b7), filtered 
 
 | Document | Baseline version | Documentation pin | Read it for |
 | -------- | ---------------- | ----------------- | ----------- |
+| [mise: tasks](https://mise.jdx.dev/tasks/) | 2026.11.12 (docs 2026.11) | not version-pinned | Tasks in mise.toml: depends, tasks that run in parallel with their names on each line, and how a run stops. |
+| [mise: running tasks](https://mise.jdx.dev/tasks/running-tasks.html) | 2026.11.12 (docs 2026.11) | not version-pinned | Parallel tasks, the prefix output, and that a failing task stops the ones still running. |
+| [Pyahu Toolchain](https://toolchain.pyahu.io/docs/) | n/a | not version-pinned | The tools a generated project uses, installed by mise from shared profiles; the project's mise.toml holds only its tasks. |
+| [Gradle: continuous build](https://docs.gradle.org/9.9.2/userguide/continuous_builds.html) | 9.9.2 | pinned to 9.9.2 | --continuous runs the build again when an input file changes, so classes stay compiled outside the IDE. |
+| [Gradle: JavaExec debugOptions](https://docs.gradle.org/9.9.2/dsl/org.gradle.api.tasks.JavaExec.html#org.gradle.api.tasks.JavaExec:debugOptions) | 9.9.2 | pinned to 9.9.2 | The JDWP agent of a JavaExec task such as bootRun: host, port, server and suspend. |
 | [User manual](https://docs.gradle.org/9.9.2/userguide/userguide.html) | 9.9.2 | pinned to 9.9.2 | User manual. |
 | [Release notes](https://docs.gradle.org/9.9.2/release-notes.html) | 9.9.2 | pinned to 9.9.2 | Release notes. |
 | [Best practices](https://docs.gradle.org/9.9.2/userguide/best_practices.html) | 9.9.2 | pinned to 9.9.2 | Best practices. |

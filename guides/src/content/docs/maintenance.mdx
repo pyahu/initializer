@@ -71,7 +71,7 @@ These are the steps we follow, in order.
    (`gradle/libs.versions.toml`, the Gradle wrapper and each Dockerfile).
 4. **Run both test tracks.** The fixture workflow runs every required test and checks every resolved pin. The
    Start workflow builds and runs all 16 supported project combinations with gRPC, three more with REST or both
-   APIs, two with Docker Compose, the local stack of one project with `pyahu up`, a monorepo of three verticals and
+   APIs, two with Docker Compose, the local stack of one project with `pyahu up` and `mise run dev`, a monorepo of three verticals and
    the frontend browser tests.
 5. **Read the guides of the components that changed.** Fix the text and the version numbers. A measured claim
    keeps the run it was measured in; measure it again if the change could move the numbers.
@@ -124,7 +124,8 @@ The preview generator is implemented in `services/start/` with its page in `fron
 hexagonal and DDD layered services that serve gRPC, REST or both, gRPC by default, optional PostgreSQL, OIDC and
 Next.js, local dependencies started by the Pyahu CLI or Docker Compose, and a monorepo of verticals in one Gradle
 build, each with its own style, database and APIs. Its workflow generates all 16 combinations with gRPC, three with
-REST and two with Docker Compose, runs the local stack of one with `pyahu up` and runs each
+REST and two with Docker Compose, runs the local stack and the inner loop of one with `pyahu up` and
+`mise run dev`, and runs each
 generated project's CI, including strict manifest checks, vulnerability scans and smoke tests, and builds and starts
 every vertical of a generated monorepo. The monorepo fixture is what the generator produces for its options. Passing the matrix does not prove every operational recommendation in the guides; the tested claims say
 what is proven.

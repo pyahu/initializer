@@ -4,7 +4,7 @@
 
 Keep several Spring Boot services in one Gradle build without turning them into one distributed monolith.
 
-On the web: https://initializer.pyahu.io/guides/monorepo/. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/monorepo/. Written for baseline v0.1-b8: Java 25, Spring Boot 4.2.0.
 
 Your team owns five services, so you put them in one repository. A year later, a change in billing breaks the
 orders build, every pull request waits for every test, a CI file lists forty paths nobody dares to touch and
@@ -444,12 +444,12 @@ not save, since their results would only serve that pull request.
 ## 8. How do I work on just one service?
 
 **In short:** address the service by its project name. One `pyahu.yaml` at the root starts what every service
-needs on the laptop, and each service's own `AGENTS.md` tells a coding agent its rules.
+needs on the laptop, one task starts the service against it, and each service's own `AGENTS.md` tells a coding agent
+its rules.
 
 ```sh
-pyahu up
 ./gradlew :orders:build
-./gradlew :orders:bootRun
+mise run dev:orders      # pyahu up, then orders with a restart on every compile
 ```
 
 ### What's going on
@@ -481,10 +481,13 @@ vertical gives its style, its commands and its owner, while the root one keeps t
        - name: orders
          seed: verticals/orders/service/db/roles.sql
    ```
-3. Give each service its own local ports in `bootRun`, such as 8110 and 8111 for management, so several run side by
-   side, and its own database roles in the environment of `bootRun`. Put what every service passes, the OTLP
-   endpoint and the trust store of the local CA, in the service convention plugin (step 5).
-4. Write a root `AGENTS.md` with the layout and the rules, and an `AGENTS.md` at the root of each vertical,
+3. Give each service its own local ports in `bootRun`, such as 8110 and 8111 for management and 8113 for the
+   debugger, so several run side by side, and its own database roles in the environment of `bootRun`. Put what every
+   service passes, the OTLP endpoint, the trust store of the local CA and the debug settings, in the service
+   convention plugin (step 5).
+4. Add each service's `run:` and `dev:` tasks to the root `mise.toml`, next to `dev`, which runs them all (see
+   [Local development](https://initializer.pyahu.io/guides/local-development/#local-tasks), step 9).
+5. Write a root `AGENTS.md` with the layout and the rules, and an `AGENTS.md` at the root of each vertical,
    `verticals/<vertical>/AGENTS.md`, with its architecture style, its commands and what it must never depend on, so
    it covers the service, the contract and the web app alike.
 
@@ -803,6 +806,8 @@ check fails and the gate reports the failure, so the pull request cannot merge.
 ## References
 
 - [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) (0.17.0 (docs 0.17); docs 0.17, not version-pinned): pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.
+- [mise: tasks](https://mise.jdx.dev/tasks/) (2026.11.12 (docs 2026.11); docs 2026.11, not version-pinned): Tasks in mise.toml: depends, tasks that run in parallel with their names on each line, and how a run stops.
+- [Pyahu Toolchain](https://toolchain.pyahu.io/docs/) (n/a, not version-pinned): The tools a generated project uses, installed by mise from shared profiles; the project's mise.toml holds only its tasks.
 - [Docker Compose support (dev services)](https://docs.spring.io/spring-boot/4.2/reference/features/dev-services.html) (4.2.0 (docs 4.2); docs 4.2)
 - [Creating your own auto-configuration](https://docs.spring.io/spring-boot/4.2/reference/features/developing-auto-configuration.html) (4.2.0 (docs 4.2); docs 4.2)
 - [Best practices](https://docs.gradle.org/9.9.2/userguide/best_practices.html) (9.9.2)

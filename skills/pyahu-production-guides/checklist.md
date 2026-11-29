@@ -349,11 +349,13 @@ explains why it matters. Items with a "when" apply only to services that use tha
 - [ ] **LOCAL-05** grafana/otel-lgtm 0.41.1 runs locally for traces, metrics and logs and never in a shared or production environment. (step 6)
 - [ ] **LOCAL-06** Every setting uses the same key locally and in the cluster, with local defaults as placeholders overridden by environment variables. (step 7)
 - [ ] **LOCAL-07** spring-boot-devtools is a developmentOnly dependency and never reaches the image. (step 8)
-- [ ] **LOCAL-08** Every environment except local sets spring.liquibase.contexts to a value without dev, so sample data changesets never run there. (step 9; when database: postgres)
-- [ ] **LOCAL-09** Probes, mounts and policies are checked in a local cluster before manifests change. (step 10)
+- [ ] **LOCAL-08** Every environment except local sets spring.liquibase.contexts to a value without dev, so sample data changesets never run there. (step 10; when database: postgres)
+- [ ] **LOCAL-09** Probes, mounts and policies are checked in a local cluster before manifests change. (step 11)
 - [ ] **LOCAL-10** pyahu.yaml lists the services the project needs, with the images production runs, so pyahu up starts the same local stack for every developer. (step 2; when pyahuCli: true)
 - [ ] **LOCAL-11** On the laptop the service connects as the runtime role and migrates as the migration role that db/roles.sql creates; no user or password appears in application.yaml. (step 2; when database: postgres; pyahuCli: true)
 - [ ] **LOCAL-12** The laptop signs in with a real OIDC provider over HTTPS, and the service and the frontend trust the local CA through the files pyahu up writes; no certificate check is turned off. (step 5; when auth: true; pyahuCli: true)
+- [ ] **LOCAL-13** One command, mise run dev, starts the dependencies, each service and a compiler that makes devtools restart it; mise.toml holds only tasks that call Gradle, npm or the Pyahu CLI, and no tool versions. (step 9)
+- [ ] **LOCAL-14** Each service listens for a debugger on its own port, on localhost only, and never waits for one to start. (step 9)
 
 ### [Monorepos with several services](guides/monorepo.md)
 

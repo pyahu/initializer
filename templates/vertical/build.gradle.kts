@@ -17,6 +17,8 @@ dependencies {
 // gRPC listens on its own port, with reflection on so grpcurl can list the methods (gRPC services guide, step 8).
 [[/grpc]]
 tasks.bootRun {
+    // A debugger attaches on localhost:[[debugPort]] (local development guide, step 9).
+    debugOptions { port = [[debugPort]] }
     args(
 [[#postgres]]
         "--spring.liquibase.enabled=true",

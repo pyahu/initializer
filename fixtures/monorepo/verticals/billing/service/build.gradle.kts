@@ -16,6 +16,8 @@ dependencies {
 // On the laptop each vertical has its own ports, so several run side by side (monorepo guide, step 8).
 // gRPC listens on its own port, with reflection on so grpcurl can list the methods (gRPC services guide, step 8).
 tasks.bootRun {
+    // A debugger attaches on localhost:8113 (local development guide, step 9).
+    debugOptions { port = 8113 }
     args(
         "--server.port=8110",
         "--management.server.port=8111",

@@ -31,6 +31,9 @@ guide:
     - id: LOCAL-Q6
       text: "How do I get fast restarts while I code?"
       answeredIn: local-devtools
+    - id: LOCAL-Q11
+      text: "How do I run everything with one command?"
+      answeredIn: local-tasks
     - id: LOCAL-Q7
       text: "How do I get useful data into the local database?"
       answeredIn: local-seed-data
@@ -450,7 +453,8 @@ Devtools turns itself off when the app runs with `java -jar`, so a packaged imag
 ### Do this
 
 1. Add the dependency as `developmentOnly`.
-2. Compile to trigger a restart: build the project in IntelliJ IDEA or save the file in Eclipse.
+2. Compile to trigger a restart: build the project in IntelliJ IDEA, save the file in Eclipse, or let
+   `./gradlew classes --continuous` compile outside the IDE (step 9).
 3. With Testcontainers from step 4, mark container beans with `@RestartScope`, so a restart keeps the database
    running. Use `testAndDevelopmentOnly` for devtools so `bootTestRun` picks it up.
 
@@ -459,9 +463,63 @@ Devtools turns itself off when the app runs with `java -jar`, so a packaged imag
 - Class loading errors in a project with many modules: disable restart and check whether they go away.
 - LiveReload, the browser refresh, is deprecated as of Spring Boot 4.1.0. Do not build on it.
 
+<a id="local-tasks"></a>
+
+## 9. How do I run everything with one command?
+
+**In short:** keep the project's tasks in `mise.toml`. `mise run dev` starts the dependencies, then the service with a
+compiler that makes devtools restart it on every change; Ctrl-C stops it all. Each service listens for a debugger on
+its own port.
+
+```toml
+[tasks.dev]
+description = "The inner loop: the stack and the service, with a restart on every compile"
+depends = ["run", "compile:watch"]
+```
+
+### What's going on
+
+A service with a database, a login and a frontend already needs four terminals: the stack, the service, a compiler
+for devtools and the frontend. With several services the list grows, each person starts them in a different order,
+and the wiki page drifts. A task runner writes the order down once, in the repository.
+
+mise runs the tasks of `mise.toml`. A task waits for the tasks it `depends` on, tasks with no dependency between them
+run in parallel, and each output line carries the name of its task. When a task fails or you press Ctrl-C, mise stops
+the others. The file holds only the project's tasks: the tools come from the Pyahu Toolchain, a mise setup with
+profiles such as `java`, `node` and `cloud`, so a project never pins its own copy of Java or the Pyahu CLI.
+
+The compiler is half the loop. Devtools restarts the service when a compiled class changes (step 8), and outside the
+IDE nothing compiles. `./gradlew classes --continuous` does, in a second Gradle process, while `bootRun` keeps the
+service running. From a saved file to the restarted service takes a few seconds.
+
+The debugger needs no second way to start. `bootRun` opens the JVM's debug port on `localhost` and does not wait for
+a debugger, so the IDE attaches at any time, also after a restart. Each service has its own port, so several run side
+by side.
+
+mise is our choice because it also installs the tools, which is what the Pyahu Toolchain uses it for. Make, just or
+Task can hold the same tasks.
+
+### Do this
+
+1. Install the Pyahu Toolchain with the `java` and `cloud` profiles, and `node` for a frontend. Run `mise trust`
+   once in the repository, so mise reads its `mise.toml`.
+2. Run `mise run dev`. In a monorepo, `mise run dev:<vertical>` starts the stack and one vertical.
+3. Attach the IDE's remote JVM debugger to `localhost:5005`, or to the port of the vertical in the README.
+4. After a change to a build file or a contract, stop `dev` and start it again: the running Gradle processes do not
+   read it.
+5. Keep logic out of `mise.toml`. A task calls Gradle, npm or the Pyahu CLI, so the same commands work without
+   mise.
+
+### When this is not for you
+
+- You work in the IDE alone: run the application class with the IDE's debugger. The IDE compiles and devtools
+  restarts the service.
+- Every change must run in the cluster, with the real manifests: a tool such as Tilt syncs code into running pods
+  (step 11). Expect more parts to keep working, and an image store that grows unless you prune it.
+
 <a id="local-seed-data"></a>
 
-## 9. How do I get useful data into the local database?
+## 10. How do I get useful data into the local database?
 
 **In short:** add sample data as Liquibase changesets with a `dev` context and give every other environment a
 context that never includes `dev`.
@@ -494,7 +552,7 @@ default is the other way round: every environment names its context and only loc
 
 <a id="local-kubernetes"></a>
 
-## 10. When should the service itself run in a local cluster?
+## 11. When should the service itself run in a local cluster?
 
 **In short:** only when you are testing Kubernetes behaviour itself: manifests, probes, secrets or ingress. For
 daily coding, the service on the laptop is faster.
@@ -551,7 +609,18 @@ the seed that creates its roles, ZITADEL with the platform's project and a test 
   (steps 2 and 5).
 - `spring-boot-devtools` as `developmentOnly`; with Docker Compose, `spring-boot-docker-compose` too (steps 3
   and 8).
-- Sample data in Liquibase changesets with `context: dev` and a non `dev` context everywhere else (step 9).
+- Sample data in Liquibase changesets with `context: dev` and a non `dev` context everywhere else (step 10).
+- The debug port of `bootRun` on `localhost`, without suspending (step 9).
+
+### One command
+
+The monorepo example's `mise.toml` starts the stack, every vertical or one, and the compiler that makes devtools
+restart them (step 9).
+
+<Recipe id="local-tasks-file" path="fixtures/monorepo/mise.toml" start="[tasks.compile]" end="# One vertical alone" lang="toml" />
+
+**Check it:** run `mise run dev:orders`, change a line of `PingService`, and watch the `run:orders` lines: devtools
+restarts the vertical a few seconds after the save.
 
 ## Checklist
 

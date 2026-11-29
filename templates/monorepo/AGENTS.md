@@ -20,6 +20,7 @@ says what is particular to it: read it before you change that vertical.
 | `build-logic/` | The convention plugins every project applies, and their tests. |
 | `gradle/libs.versions.toml` | Every version of the build, and the only place for one. |
 | `pyahu.yaml` | Every vertical's local dependencies, for `pyahu up`: [[#postgres]]PostgreSQL, [[/postgres]][[#oidc]]ZITADEL, [[/oidc]]Grafana LGTM. |
+| `mise.toml` | The tasks of the inner loop: `mise run dev`, or `dev:<vertical>` for one; the tools come from the Pyahu Toolchain. |
 | `.github/workflows/` | `ci.yml` for the whole platform, `vertical.yml` for each vertical's image. |
 | `docs/adr/` | Decisions, starting with why the verticals share a repository. |
 
@@ -46,8 +47,10 @@ or leave code out of one to get to green.
 ```sh
 ./gradlew build :build-logic:check     # every project and the conventions' own tests, as CI runs them
 ./gradlew :<vertical>:build            # one vertical, with its contract
-pyahu up                               # every vertical's dependencies, from pyahu.yaml
-./gradlew :<vertical>:bootRun          # one vertical, against them[[#oidc]]
+mise run dev                           # the stack of pyahu.yaml and every vertical, restarted on every compile
+mise run dev:<vertical>                # the stack and one vertical
+pyahu up                               # the stack alone, as deps:up does
+./gradlew :<vertical>:bootRun          # one vertical, against it[[#oidc]]
 pyahu token                            # an access token of the user developer, for curl and grpcurl[[/oidc]]
 ./gradlew spotlessApply                # format
 ```
@@ -55,8 +58,9 @@ pyahu token                            # an access token of the user developer, 
 ## Adding a vertical
 
 Copy the folder of the vertical closest to what you need into `verticals/<name>/`, then rename its package and its
-names. The build and CI find it by its folder. By hand: its database in `pyahu.yaml` if it has one, a line in `.github/CODEOWNERS`
-and the next free local ports in its `build.gradle.kts`.
+names. The build and CI find it by its folder. By hand: its database in `pyahu.yaml` if it has one, a line in
+`.github/CODEOWNERS`, the next free local ports and debug port in its `build.gradle.kts`, and its `run:` and `dev:`
+tasks in `mise.toml`.
 
 ## Upgrading to a newer baseline
 

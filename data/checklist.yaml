@@ -1403,6 +1403,18 @@
   type: generated-config
   text: The laptop signs in with a real OIDC provider over HTTPS, and the service and the frontend trust the local CA through the files pyahu up writes; no certificate check is turned off.
   appliesWhen: {pyahuCli: [true], auth: [true]}
+- id: LOCAL-13
+  guide: local-development
+  card: local-tasks
+  type: generated-config
+  text: One command, mise run dev, starts the dependencies, each service and a compiler that makes devtools restart it; mise.toml holds only tasks that call Gradle, npm or the Pyahu CLI, and no tool versions.
+  appliesWhen: {}
+- id: LOCAL-14
+  guide: local-development
+  card: local-tasks
+  type: generated-config
+  text: Each service listens for a debugger on its own port, on localhost only, and never waits for one to start.
+  appliesWhen: {}
 - id: MONO-01
   guide: monorepo
   card: mono-when

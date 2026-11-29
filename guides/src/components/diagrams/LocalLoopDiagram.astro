@@ -4,7 +4,7 @@ import Diagram from "../Diagram.astro";
 ---
 <Diagram id="local-loop-stack"
   caption="The local loop: pyahu up starts the real dependencies once, and the app on your laptop connects to them as it would in production."
-  description="Three numbered stages from left to right. 1, code: the app runs on your laptop with ./gradlew bootRun and devtools, which restarts it on every compile. 2, start, recommended: pyahu up reads pyahu.yaml and starts the dependencies in a local k3d cluster; optional, dashed: for one service, Spring Boot's Docker Compose support reads compose.yml and runs docker compose up when the app starts. 3, local cluster: postgres:18.7, the version production runs, with its two roles; ZITADEL over HTTPS with the project, app and test user already there; grafana/otel-lgtm:0.41.1 with OTLP on port 4318 and Grafana on https://grafana.localhost. A highlighted path returns from the cluster to the app: bootRun passes the database roles, the OTLP endpoint and the trust store of the local CA, so application.yaml holds no password. Failure, at the bottom: mocks or an embedded database pass on the laptop, then the first real query fails in CI or production.">
+  description="Three numbered stages from left to right. 1, code: mise run dev runs the app on your laptop with bootRun, a compiler and devtools, which restarts it on every saved change, with a debug port on localhost. 2, start, recommended: pyahu up reads pyahu.yaml and starts the dependencies in a local k3d cluster; optional, dashed: for one service, Spring Boot's Docker Compose support reads compose.yml and runs docker compose up when the app starts. 3, local cluster: postgres:18.7, the version production runs, with its two roles; ZITADEL over HTTPS with the project, app and test user already there; grafana/otel-lgtm:0.41.1 with OTLP on port 4318 and Grafana on https://grafana.localhost. A highlighted path returns from the cluster to the app: bootRun passes the database roles, the OTLP endpoint and the trust store of the local CA, so application.yaml holds no password. Failure, at the bottom: mocks or an embedded database pass on the laptop, then the first real query fails in CI or production.">
   <svg viewBox="0 0 1000 500">
     <defs>
       <marker id="local-loop-stack-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="dg-marker" /></marker>
@@ -16,9 +16,9 @@ import Diagram from "../Diagram.astro";
 
     <rect x="20" y="50" width="250" height="110" rx="6" class="dg-box dg-emphasis" />
     <text x="36" y="78" class="dg-title">App on your laptop</text>
-    <text x="36" y="104" class="dg-detail">./gradlew bootRun, devtools</text>
-    <text x="36" y="124" class="dg-detail">restarts it on every compile</text>
-    <text x="36" y="144" class="dg-detail">same config keys as prod</text>
+    <text x="36" y="104" class="dg-detail">mise run dev: bootRun, devtools</text>
+    <text x="36" y="124" class="dg-detail">restarts it on every save</text>
+    <text x="36" y="144" class="dg-detail">debugger on localhost:5005</text>
 
     <path d="M270 92 H318" class="dg-line dg-accent" marker-end="url(#local-loop-stack-accent)" />
     <rect x="320" y="50" width="280" height="84" rx="6" class="dg-box dg-emphasis" />

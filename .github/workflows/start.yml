@@ -283,10 +283,10 @@ jobs:
           test -s "$report/quality.html"
           jq -e '.status == "passed" and (.gates | length == 9)' "$report/quality.json"
 
-  # The local loop of a generated project (local development guide, steps 2 and 5; ADR 0007): pyahu up starts its
-  # pyahu.yaml in k3d, bootRun connects with the two roles of db/roles.sql and checks ZITADEL's tokens over HTTPS,
-  # and the frontend signs the test user in. Every process mounts the project at its own path, so the absolute paths
-  # pyahu up writes hold inside the containers too.
+  # The local loop of a generated project (local development guide, steps 2, 5 and 9; ADR 0007 and 0008): pyahu up
+  # starts its pyahu.yaml in k3d, bootRun connects with the two roles of db/roles.sql and checks ZITADEL's tokens over
+  # HTTPS, the frontend signs the test user in, and mise run dev restarts the service on a saved change. Every process
+  # mounts the project at its own path, so the absolute paths pyahu up writes hold inside the containers too.
   local-stack:
     needs: start
     runs-on: ubuntu-24.04
@@ -385,12 +385,60 @@ jobs:
           page=$(curl -sf -b "$jar" localhost:3001/)
           grep -q developer <<< "$page"
           grep -q pong <<< "$page"
+      # The inner loop of mise.toml on the runner itself (local development guide, step 9): mise run dev starts the
+      # service and the frontend against the stack, a saved change reaches the running service through the compiler
+      # and devtools, and Ctrl-C stops every process. Java and Node come from the pinned images, mise from its release.
+      - name: mise runs the inner loop
+        working-directory: out/orders
+        run: |
+          docker rm -f orders web
+          sudo chown -R "$(id -u):$(id -g)" .
+          version=$(awk '/^      mise:$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' "$GITHUB_WORKSPACE/data/versions.yaml")
+          test -n "$version"
+          base="https://github.com/jdx/mise/releases/download/v$version"
+          (cd "$RUNNER_TEMP" && curl -fsSLO "$base/mise-v$version-linux-x64" && curl -fsSL "$base/SHASUMS256.txt" \
+            | grep " ./mise-v$version-linux-x64\$" | sha256sum -c -)
+          sudo install "$RUNNER_TEMP/mise-v$version-linux-x64" /usr/local/bin/mise
+          jdk=$(docker create "$JDK_IMAGE") && docker cp "$jdk:/opt/java/openjdk" "$RUNNER_TEMP/jdk" && docker rm "$jdk"
+          node=$(docker create "$NODE_IMAGE") && mkdir -p "$RUNNER_TEMP/node" \
+            && docker cp "$node:/usr/local/." "$RUNNER_TEMP/node" && docker rm "$node"
+          export JAVA_HOME="$RUNNER_TEMP/jdk" PATH="$RUNNER_TEMP/jdk/bin:$RUNNER_TEMP/node/bin:$PATH" \
+            GRADLE_USER_HOME="$PWD/.gradle-home"
+          mise trust .
+          # Job control gives mise its own process group, which receives the Ctrl-C below as a terminal would send it.
+          set -m
+          mise run dev > dev.log 2>&1 &
+          loop=$!
+          for _ in $(seq 1 300); do
+            if curl -sf localhost:8080/readyz && curl -sf localhost:3001/livez; then break; fi
+            sleep 2
+          done
+          curl -sf localhost:8080/readyz || { tail -100 dev.log; exit 1; }
+          ss -ltn | grep -q '127.0.0.1:5005 ' || { echo "no debugger port on localhost:5005"; exit 1; }
+          grep -q '^\[compile:watch\]' dev.log && grep -q '^\[web\]' dev.log
+          token=$(pyahu token)
+          ping() { docker run --rm --network host "$GRPCURL_IMAGE" -plaintext -H "authorization: Bearer $token" \
+            localhost:9090 com.example.orders.v1.PingService/Ping; }
+          sed -i 's/\.setMessage(pong\.message())/.setMessage(pong.message() + "!")/' \
+            src/main/java/com/example/orders/ping/adapter/in/grpc/PingGrpcService.java
+          for _ in $(seq 1 60); do
+            if ping 2>/dev/null | grep -q '"message": "pong!"'; then break; fi
+            sleep 2
+          done
+          ping | grep -q '"message": "pong!"' || { tail -100 dev.log; exit 1; }
+          kill -INT -- "-$loop"
+          for _ in $(seq 1 30); do
+            if ! ss -ltn | grep -qE ':(8080|3001|5005|9090) '; then break; fi
+            sleep 1
+          done
+          if ss -ltn | grep -qE ':(8080|3001|5005|9090) '; then ss -ltnp; tail -50 dev.log; exit 1; fi
       - name: Logs
         if: failure()
         working-directory: out/orders
         run: |
           docker logs orders 2>&1 | tail -100 || true
           docker logs web 2>&1 | tail -100 || true
+          tail -100 dev.log || true
           pyahu status || true
 
   # A monorepo other than the fixture (ADR 0004): three verticals, no identity provider, a group of three segments,

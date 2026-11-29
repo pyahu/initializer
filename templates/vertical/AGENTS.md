@@ -31,5 +31,6 @@ Read the root `AGENTS.md` first: its rules hold here.
 ./gradlew :[[name]]:test             # the fast tests
 ./gradlew :[[name]]:integrationTest  # the tests tagged integration; they need Docker
 ./gradlew :[[name]]:build            # every gate, the jar and the SBOM
-./gradlew :[[name]]:bootRun          # on port [[port]][[#grpc]], gRPC on [[grpcPort]][[/grpc]], after pyahu up at the root
+./gradlew :[[name]]:bootRun          # on port [[port]][[#grpc]], gRPC on [[grpcPort]][[/grpc]], debugger on [[debugPort]], after pyahu up at the root
+mise run dev:[[name]]                # the stack, then [[name]] with a restart on every compile, from the root
 ```

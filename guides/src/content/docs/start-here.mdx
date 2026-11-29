@@ -26,14 +26,16 @@ curl https://start.pyahu.io/starter.zip -d name=orders -d group=com.example \
   -d architecture=hexagonal -d database=postgres -d auth=oidc -o orders.zip
 ```
 
-Then start it. It needs Java 25, Docker and the [Pyahu CLI](https://cli.pyahu.io/docs/installation/), which starts
-PostgreSQL, the identity provider and Grafana from the project's `pyahu.yaml`
-([Local development](/guides/local-development/#local-stack), step 2):
+Then start it. It needs Docker and the [Pyahu Toolchain](https://toolchain.pyahu.io/) with the `java` and `cloud`
+profiles: Java 25 and the [Pyahu CLI](https://cli.pyahu.io/docs/installation/), which starts PostgreSQL, the identity
+provider and Grafana from the project's `pyahu.yaml`
+([Local development](/guides/local-development/#local-stack), step 2). One task starts the stack and the service,
+which restarts on every compile (step 9):
 
 ```sh
 unzip orders.zip && cd orders
-pyahu up
-./gradlew bootRun
+mise trust
+mise run dev
 ```
 
 The project's `README.md` shows how to get a local token and call it. `CHECKLIST.md` lists the review items of

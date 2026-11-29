@@ -1,9 +1,9 @@
 # The baseline: every version the guides, the fixture and the generator use.
 # Change a pin in place; CI proves the fixture still passes with it. Git keeps the history.
 schema: initializer.pyahu.io/versions/v1
-active: v0.1-b7
+active: v0.1-b8
 revisions:
-  - id: v0.1-b7
+  - id: v0.1-b8
     release: v0.1
     created: "2026-11-29"
     components:
@@ -264,6 +264,11 @@ revisions:
         kind: tool
         managedBy: null
         verifiedAt: "GitHub release v0.17.0 of pyahu/cli, 2026-11-28"
+      mise:
+        version: "2026.11.12"
+        kind: tool
+        managedBy: null
+        verifiedAt: "GitHub release v2026.11.12 of jdx/mise, 2026-11-21"
       zitadel:
         version: "4.15.2"
         kind: platform

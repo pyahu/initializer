@@ -35,6 +35,29 @@ production.[[/postgres]][[#oidc]] ZITADEL runs on https://zitadel.localhost with
 `Developer1!`); its project `[[name]]` is the audience every vertical accepts. In each environment set
 `OIDC_ISSUER_URI` and `OIDC_AUDIENCE` (security guide).[[/oidc]]
 
+## Work on it
+
+`mise.toml` holds the tasks of the inner loop (local development guide, step 9). The tools come from the
+[Pyahu Toolchain](https://toolchain.pyahu.io/) with the `java` and `cloud` profiles; [mise](https://mise.jdx.dev/)
+[[miseVersion]] or later runs the tasks.
+
+```sh
+mise trust                           # once, so mise reads this repository's mise.toml
+mise run dev                         # the stack and every vertical; Ctrl-C stops them
+mise run dev:<vertical>              # the stack and one vertical
+mise tasks                           # every task
+```
+
+`dev` compiles on every change and devtools restarts the vertical that changed in a second or two, without the IDE.
+After a change to a contract or to a build file, stop `dev` and start it again. Each task's lines carry its name. A
+debugger attaches to a running vertical at any time, from this machine only:
+
+| Vertical | Debug port |
+| -------- | ---------- |
+[[#verticals]]
+| `[[name]]` | [[debugPort]] |
+[[/verticals]]
+
 ## Ship it
 
 Each vertical has its own image, built from the repository root, and its own Kustomize tree in

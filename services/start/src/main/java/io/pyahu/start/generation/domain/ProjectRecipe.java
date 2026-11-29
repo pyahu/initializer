@@ -121,7 +121,8 @@ public final class ProjectRecipe {
                 .add(new Value("groupPackage", platform.group()))
                 .add(new Value("port", Integer.toString(vertical.port())))
                 .add(new Value("managementPort", Integer.toString(vertical.port() + 1)))
-                .add(new Value("grpcPort", Integer.toString(vertical.grpcPort())));
+                .add(new Value("grpcPort", Integer.toString(vertical.grpcPort())))
+                .add(new Value("debugPort", Integer.toString(vertical.debugPort())));
         base(d);
         switch (r.architecture()) {
             case HEXAGONAL -> hexagonal(d);
@@ -365,6 +366,8 @@ public final class ProjectRecipe {
                 // The local stack of pyahu.yaml (local development guide, steps 2 and 5).
                 .add(new Value("pyahuCliVersion", b.version("pyahu-cli")))
                 .add(new Value("zitadelVersion", "v" + b.version("zitadel")))
+                // The oldest mise that runs the tasks of mise.toml as the Start workflow tested them (step 9).
+                .add(new Value("miseVersion", b.version("mise")))
                 .add(new Value("architectureTitle", r.architecture().title()))
                 .add(new Value("architectureGuide", r.architecture().guide()));
 

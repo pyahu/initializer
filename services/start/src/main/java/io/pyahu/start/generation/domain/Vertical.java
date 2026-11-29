@@ -26,4 +26,9 @@ public record Vertical(String name, Architecture architecture, Database database
     public int grpcPort() {
         return port + 2;
     }
+
+    /** Its local debug port (local development guide, step 9). */
+    public int debugPort() {
+        return port + 3;
+    }
 }

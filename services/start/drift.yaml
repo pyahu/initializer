@@ -118,6 +118,9 @@ rules:
   - path: CHECKLIST.md
     mode: omitted
     why: The guides site holds the checklist of every guide.
+  - path: mise.toml
+    mode: omitted
+    why: Not needed. The generator runs alone with ./gradlew :start:bootRun, and the repository's commands are in AGENTS.md.
   - path: pyahu.yaml
     mode: omitted
     why: Not needed. The generator has no database and no login, so the only local dependency would be Grafana LGTM for its telemetry.

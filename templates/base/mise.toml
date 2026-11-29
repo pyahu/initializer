@@ -1,0 +1,79 @@
+# The inner loop (local development guide, step 9): `mise run dev`, and `mise tasks` lists the rest. Only this
+# project's tasks live here. The tools come from the Pyahu Toolchain (https://toolchain.pyahu.io/), with the profiles
+# java[[#nextjs]][[#pyahu]],[[/pyahu]][[^pyahu]] and[[/pyahu]] node[[/nextjs]][[#pyahu]] and cloud[[/pyahu]].
+# Run `mise trust` once in this directory, so mise reads this file.
+min_version = "[[miseVersion]]"
+[[#pyahu]]
+
+[tasks."deps:up"]
+description = "Start the stack of pyahu.yaml and wait until it is ready"
+run = "pyahu up"
+
+[tasks."deps:down"]
+description = "Remove the local cluster; its data stays on disk for the next deps:up"
+run = "pyahu down"
+
+[tasks."deps:status"]
+description = "Show the stack and its endpoints"
+run = "pyahu status"
+[[/pyahu]]
+
+[tasks.compile]
+description = "Compile the service"
+run = "./gradlew classes --console=plain --quiet"
+
+[tasks."compile:watch"]
+description = "Compile on every change, so devtools restarts the running service"
+depends = ["compile"]
+run = "./gradlew classes --continuous --console=plain --quiet"
+
+[tasks.run]
+[[#pyahu]]
+description = "Run the service against the stack; a debugger attaches on localhost:5005"
+depends = ["deps:up", "compile"]
+[[/pyahu]]
+[[^pyahu]]
+description = "Run the service after the containers of compose.yml; a debugger attaches on localhost:5005"
+depends = ["compile"]
+[[/pyahu]]
+run = "./gradlew bootRun --console=plain"
+[[#nextjs]]
+
+[tasks."web:install"]
+description = "Install the frontend's packages when its lock file changed"
+sources = ["frontends/web/package-lock.json"]
+outputs = ["frontends/web/node_modules/.package-lock.json"]
+run = "npm --prefix frontends/web ci"
+
+[tasks.web]
+description = "Run the frontend on http://localhost:3001"
+[[#pyahu]]
+depends = ["deps:up", "web:install"]
+[[/pyahu]]
+[[^pyahu]]
+depends = ["web:install"]
+[[/pyahu]]
+run = "npm --prefix frontends/web run dev"
+[[/nextjs]]
+
+[tasks.dev]
+[[#nextjs]]
+description = "The inner loop: [[#pyahu]]the stack, [[/pyahu]]the service and the frontend, with a restart on every compile"
+depends = ["run", "compile:watch", "web"]
+[[/nextjs]]
+[[^nextjs]]
+description = "The inner loop: [[#pyahu]]the stack and [[/pyahu]]the service, with a restart on every compile"
+depends = ["run", "compile:watch"]
+[[/nextjs]]
+[[#oidc]]
+[[#pyahu]]
+
+[tasks.token]
+description = "Print an access token of the user developer, signed in to ZITADEL without a browser"
+run = "pyahu token"
+[[/pyahu]]
+[[/oidc]]
+
+[tasks.check]
+description = "The checks CI runs on the code: tests, coverage, mutation tests, formatting and analysis"
+run = "./gradlew check"
