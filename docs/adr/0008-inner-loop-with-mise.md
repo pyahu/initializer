@@ -38,7 +38,7 @@ freed every port within two seconds, Next.js included.
   workflow runs.
 - **Tasks call Gradle, npm or the Pyahu CLI** and hold no logic, so every command still works without mise.
 - **`bootRun` always opens a debug port** on `localhost`, as a server that never suspends: 5005 for one service,
-  the HTTP port plus 3 for a vertical.
+  the HTTP port plus 3 for a vertical. It also prints the console as text (below).
 - **No Tilt, Skaffold or DevSpace** in a generated project. Running a service in the local cluster stays the rare
   check of manifests (local development guide, step 11).
 - **The Initializer's own service gets no `mise.toml`** (`drift.yaml`): it runs alone with `./gradlew :start:bootRun`.
@@ -47,8 +47,10 @@ freed every port within two seconds, Next.js included.
 
 - One command starts the loop, and one attaches the debugger, for one service or a whole platform.
 - A developer installs mise and the toolchain profiles, and runs `mise trust` once per repository.
-- The console logs of `bootRun` stay in the ECS format of production; Spring Boot has no value that turns the
-  structured console format off from the environment.
+- The console of `bootRun` prints text: `logback-spring.xml` has a structured and a text console appender and picks
+  one by `app.logs.console`, `structured` by default, which `bootRun` sets to `text`. Spring Boot has no value of
+  `logging.structured.format.console` that turns the structured format off from the environment. Every other
+  environment, the tests included, keeps the JSON, and Grafana LGTM gets each line over OTLP either way.
 - A change to a build file or a contract needs `dev` to start again; the running Gradle processes do not reread it.
 - Adding a vertical by hand adds its two tasks to `mise.toml`.
 - The Start workflow's `local-stack` job runs `mise run dev` on the runner, saves a change to the gRPC service and

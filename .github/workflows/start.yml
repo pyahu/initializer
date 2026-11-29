@@ -416,6 +416,8 @@ jobs:
           curl -sf localhost:8080/readyz || { tail -100 dev.log; exit 1; }
           ss -ltn | grep -q '127.0.0.1:5005 ' || { echo "no debugger port on localhost:5005"; exit 1; }
           grep -q '^\[compile:watch\]' dev.log && grep -q '^\[web\]' dev.log
+          # The console prints text on the laptop, not the JSON of every other environment.
+          grep -qE '^\[run\] [0-9T:.-]+Z +INFO .* : Started ' dev.log
           token=$(pyahu token)
           ping() { docker run --rm --network host "$GRPCURL_IMAGE" -plaintext -H "authorization: Bearer $token" \
             localhost:9090 com.example.orders.v1.PingService/Ping; }

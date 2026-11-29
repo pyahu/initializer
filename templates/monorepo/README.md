@@ -49,8 +49,9 @@ mise tasks                           # every task
 ```
 
 `dev` compiles on every change and devtools restarts the vertical that changed in a second or two, without the IDE.
-After a change to a contract or to a build file, stop `dev` and start it again. Each task's lines carry its name. A
-debugger attaches to a running vertical at any time, from this machine only:
+After a change to a contract or to a build file, stop `dev` and start it again. Each task's lines carry its name, and
+the console prints text, while every other environment writes JSON. A debugger attaches to a running vertical at any
+time, from this machine only:
 
 | Vertical | Debug port |
 | -------- | ---------- |

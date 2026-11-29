@@ -348,12 +348,26 @@ From [`logback-spring.xml`](https://github.com/pyahu/initializer/blob/main/fixtu
 ```xml
 <configuration>
   <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
-  <include resource="org/springframework/boot/logging/logback/structured-console-appender.xml"/>
+  <!-- The console writes JSON in the format of logging.structured.format.console. On the laptop bootRun sets
+       app.logs.console to text, so a person reads it there (local development guide, step 9). -->
+  <springProperty name="CONSOLE_STYLE" source="app.logs.console" defaultValue="structured"/>
+  <appender name="structured" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+      <format>${CONSOLE_LOG_STRUCTURED_FORMAT}</format>
+      <charset>${CONSOLE_LOG_CHARSET}</charset>
+    </encoder>
+  </appender>
+  <appender name="text" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+      <charset>${CONSOLE_LOG_CHARSET}</charset>
+    </encoder>
+  </appender>
   <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
     <captureCodeAttributes>false</captureCodeAttributes>
   </appender>
   <root level="INFO">
-    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="${CONSOLE_STYLE}"/>
     <appender-ref ref="OTEL"/>
   </root>
 </configuration>

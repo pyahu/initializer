@@ -135,7 +135,8 @@ mise tasks                       # every task, such as run, compile:watch[[#pyah
 
 `dev` compiles on every change and devtools restarts the service in a second or two, without the IDE. After a change
 to a build file, stop `dev` and start it again. Each task's lines carry its name. A debugger attaches to the running
-service on `localhost:5005` at any time; the port listens on this machine only.
+service on `localhost:5005` at any time; the port listens on this machine only. The console prints text there, while
+every other environment writes JSON.
 
 ## Build it
 

@@ -23,7 +23,7 @@ A generated project runs its inner loop with one command (ADR 0008): `mise run d
 **1. Run the inner loop with mise** (optional)
 
 - Applies when: layout is single.
-- Files: `mise.toml`, `build.gradle.kts`
+- Files: `mise.toml`, `build.gradle.kts`, `src/main/resources/logback-spring.xml`
 - Needed when: `test ! -f mise.toml`
 - Check: `test -f mise.toml && grep -q 'port = 5005' build.gradle.kts`
 - Why: [Local development, step 9](https://initializer.pyahu.io/guides/local-development/#local-tasks)
@@ -34,6 +34,7 @@ options and take from it:
 
 - `mise.toml`, at the root.
 - The `tasks.bootRun` block that starts with "A debugger attaches on localhost:5005", in `build.gradle.kts`.
+- `src/main/resources/logback-spring.xml`, which lets `bootRun` print the console as text.
 
 Run `mise trust` once, then `mise run dev`.
 
@@ -42,7 +43,7 @@ Run `mise trust` once, then `mise run dev`.
 **2. Run every vertical with mise** (optional)
 
 - Applies when: layout is monorepo.
-- Files: `mise.toml`, `build-logic/src/main/kotlin/platform.service.gradle.kts`, `verticals/<vertical>/service/build.gradle.kts`
+- Files: `mise.toml`, `build-logic/src/main/kotlin/platform.service.gradle.kts`, `verticals/<vertical>/service/build.gradle.kts`, `verticals/<vertical>/service/src/main/resources/logback-spring.xml`
 - Needed when: `test ! -f mise.toml`
 - Check: `test -f mise.toml && grep -q 'debugOptions' build-logic/src/main/kotlin/platform.service.gradle.kts`
 - Why: [Local development, step 9](https://initializer.pyahu.io/guides/local-development/#local-tasks)
@@ -51,8 +52,9 @@ Install mise 2026.11.12 or later and the Pyahu Toolchain with the `java` and `cl
 monorepo again on start.pyahu.io with the same name, group and verticals and take from it:
 
 - `mise.toml`, at the root. A vertical added since needs its own `run:` and `dev:` tasks, like the others.
-- In `build-logic/src/main/kotlin/platform.service.gradle.kts`, the `debugOptions` block at the start of the
-  `bootRun` block.
+- In `build-logic/src/main/kotlin/platform.service.gradle.kts`, the `environment("APP_LOGS_CONSOLE", "text")`
+  line and the `debugOptions` block at the start of the `bootRun` block.
+- Each vertical's `src/main/resources/logback-spring.xml`, which lets `bootRun` print the console as text.
 - In each `verticals/<vertical>/service/build.gradle.kts`, the `debugOptions { port = ... }` line of
   `tasks.bootRun`: the vertical's HTTP port plus 3.
 
@@ -74,10 +76,10 @@ Run `mise trust` once, then `mise run dev`, or `mise run dev:<vertical>` for one
 
 ### Other changes
 
-- A project of one service gets `mise.toml` with the tasks `dev`, `run`, `compile`, `compile:watch` and `check`; with the Pyahu CLI also `deps:up`, `deps:down`, `deps:status` and, with OIDC, `token`; with a frontend `web` and `web:install`. `bootRun` opens a debug port on `localhost:5005` that never suspends the service.
+- A project of one service gets `mise.toml` with the tasks `dev`, `run`, `compile`, `compile:watch` and `check`; with the Pyahu CLI also `deps:up`, `deps:down`, `deps:status` and, with OIDC, `token`; with a frontend `web` and `web:install`. `bootRun` opens a debug port on `localhost:5005` that never suspends the service, and prints the console as text: `logback-spring.xml` picks its text or its JSON console appender by `app.logs.console`, JSON by default, so every other environment and the tests keep the JSON.
 - A monorepo gets a root `mise.toml` with the same tasks plus `run:<vertical>` and `dev:<vertical>` for each vertical. The service convention plugin turns on the debug port of every `bootRun`, and each vertical sets its own, three after its HTTP port.
 - The baseline adds mise 2026.11.12, the version the Start workflow runs the tasks with; `mise.toml` takes it as its `min_version`.
-- Checklist: new LOCAL-13 (one command, `mise run dev`, and a `mise.toml` without tool versions) and LOCAL-14 (a debug port per service, on localhost only, that never waits).
+- Checklist: new LOCAL-13 (one command, `mise run dev`, and a `mise.toml` without tool versions), LOCAL-14 (a debug port per service, on localhost only, that never waits) and LOCAL-15 (text on the laptop's console, JSON everywhere else).
 
 <a id="v0-1-b7"></a>
 

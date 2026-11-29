@@ -257,9 +257,10 @@ tasks.bootRun {
 }
 [[/grpc]]
 
-// A debugger attaches on localhost:5005 at any time, from this machine only, and the service never waits for one
-// (local development guide, step 9).
+// A debugger attaches on localhost:5005 at any time, from this machine only, and the service never waits for one.
+// The console prints text a person reads; every other environment keeps the JSON (local development guide, step 9).
 tasks.bootRun {
+    environment("APP_LOGS_CONSOLE", "text")
     debugOptions {
         enabled = true
         host = "localhost"

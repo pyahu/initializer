@@ -447,6 +447,10 @@ The debugger needs no second way to start. `bootRun` opens the JVM's debug port 
 a debugger, so the IDE attaches at any time, also after a restart. Each service has its own port, so several run side
 by side.
 
+The logs need a person to read them. In every environment the console writes JSON for the log collector, which is
+hard to read in a terminal. `bootRun` sets `app.logs.console` to `text`, so `logback-spring.xml` picks Spring Boot's
+text pattern on the laptop only; Grafana LGTM still gets every line, structured, over OTLP.
+
 mise is our choice because it also installs the tools, which is what the Pyahu Toolchain uses it for. Make, just or
 Task can hold the same tasks.
 
@@ -594,7 +598,7 @@ services:
 - `spring-boot-devtools` as `developmentOnly`; with Docker Compose, `spring-boot-docker-compose` too (steps 3
   and 8).
 - Sample data in Liquibase changesets with `context: dev` and a non `dev` context everywhere else (step 10).
-- The debug port of `bootRun` on `localhost`, without suspending (step 9).
+- The debug port of `bootRun` on `localhost`, without suspending, and the console in text (step 9).
 
 ### One command
 
@@ -642,6 +646,7 @@ restarts the vertical a few seconds after the save.
 - **LOCAL-12** The laptop signs in with a real OIDC provider over HTTPS, and the service and the frontend trust the local CA through the files pyahu up writes; no certificate check is turned off. (step 5; when auth: true; pyahuCli: true)
 - **LOCAL-13** One command, mise run dev, starts the dependencies, each service and a compiler that makes devtools restart it; mise.toml holds only tasks that call Gradle, npm or the Pyahu CLI, and no tool versions. (step 9)
 - **LOCAL-14** Each service listens for a debugger on its own port, on localhost only, and never waits for one to start. (step 9)
+- **LOCAL-15** On the laptop the console prints text a person reads; every other environment, the tests included, writes the structured JSON, and the logs reach the backend over OTLP either way. (step 9)
 
 ### Verified behaviour
 

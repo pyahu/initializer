@@ -159,8 +159,9 @@ tasks.named("build") {
 // Telemetry goes to Grafana LGTM (step 6). ZITADEL answers over HTTPS with a certificate of the local CA; pyahu up
 // writes a trust store with that CA and the public roots, whose password protects nothing secret (step 5). A
 // debugger attaches at any time on the port each vertical sets, from this machine only, and the vertical never waits
-// for one (step 9).
+// for one; the console prints text a person reads, where every other environment keeps the JSON (step 9).
 tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    environment("APP_LOGS_CONSOLE", "text")
     debugOptions {
         enabled = true
         host = "localhost"

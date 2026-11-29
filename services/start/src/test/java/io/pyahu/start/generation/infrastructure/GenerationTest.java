@@ -329,7 +329,12 @@ class GenerationTest {
                 .contains("depends = [\"run\", \"compile:watch\", \"web\"]")
                 .contains("[tasks.token]");
         assertThat(files.get("build.gradle.kts"))
+                .contains("environment(\"APP_LOGS_CONSOLE\", \"text\")")
                 .contains("host = \"localhost\"\n        port = 5005\n        server = true\n        suspend = false");
+        // JSON by default, so every environment but the laptop's bootRun keeps it.
+        assertThat(files.get("src/main/resources/logback-spring.xml"))
+                .contains("source=\"app.logs.console\" defaultValue=\"structured\"")
+                .contains("<appender-ref ref=\"${CONSOLE_STYLE}\"/>");
         assertThat(render(ProjectRequest.of(Map.of("name", "orders"))).get("mise.toml"))
                 .doesNotContain("[tasks.web]")
                 .doesNotContain("[tasks.token]")

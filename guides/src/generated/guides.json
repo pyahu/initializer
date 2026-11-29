@@ -6807,6 +6807,13 @@
           "card": "local-tasks",
           "text": "Each service listens for a debugger on its own port, on localhost only, and never waits for one to start.",
           "tags": []
+        },
+        {
+          "id": "LOCAL-15",
+          "type": "generated-config",
+          "card": "local-tasks",
+          "text": "On the laptop the console prints text a person reads; every other environment, the tests included, writes the structured JSON, and the logs reach the backend over OTLP either way.",
+          "tags": []
         }
       ],
       "references": [

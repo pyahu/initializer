@@ -173,7 +173,7 @@
       "fixture": "single-hexagonal",
       "baseline": "v0.1-b8",
       "lang": "xml",
-      "sha256": "32a8db5b0c579cbf3f76ad95dda755b1211b286d52da0092119e8736de8cb88b"
+      "sha256": "eaea75a4e9445c268c51d6dce5d946a37cf0344e3d15381b4da9d73d12a107ad"
     },
     {
       "path": "fixtures/single-hexagonal/src/test/java/io/pyahu/fixture/hexagonal/ApplicationTest.java",

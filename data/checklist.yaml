@@ -1415,6 +1415,12 @@
   type: generated-config
   text: Each service listens for a debugger on its own port, on localhost only, and never waits for one to start.
   appliesWhen: {}
+- id: LOCAL-15
+  guide: local-development
+  card: local-tasks
+  type: generated-config
+  text: On the laptop the console prints text a person reads; every other environment, the tests included, writes the structured JSON, and the logs reach the backend over OTLP either way.
+  appliesWhen: {}
 - id: MONO-01
   guide: monorepo
   card: mono-when
