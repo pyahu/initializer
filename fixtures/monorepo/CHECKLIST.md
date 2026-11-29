@@ -306,6 +306,7 @@ explains why it matters. Much of the generated configuration already passes; the
 - [ ] **LOCAL-12** The laptop signs in with a real OIDC provider over HTTPS, and the service and the frontend trust the local CA through the files pyahu up writes; no certificate check is turned off. ([step](https://initializer.pyahu.io/guides/local-development/#local-sign-in))
 - [ ] **LOCAL-13** One command, mise run dev, starts the dependencies, each service and a compiler that makes devtools restart it; mise.toml holds only tasks that call Gradle, npm or the Pyahu CLI, and no tool versions. ([step](https://initializer.pyahu.io/guides/local-development/#local-tasks))
 - [ ] **LOCAL-14** Each service listens for a debugger on its own port, on localhost only, and never waits for one to start. ([step](https://initializer.pyahu.io/guides/local-development/#local-tasks))
+- [ ] **LOCAL-15** On the laptop the console prints text a person reads; every other environment, the tests included, writes the structured JSON, and the logs reach the backend over OTLP either way. ([step](https://initializer.pyahu.io/guides/local-development/#local-tasks))
 
 ### [Monorepos with several services](https://initializer.pyahu.io/guides/monorepo/)
 
