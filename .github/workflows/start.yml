@@ -7,6 +7,8 @@ on:
       - services/start/**
       - frontends/start-web/**
       - templates/**
+      # MonorepoFixtureTest compares the monorepo fixture with what the engine generates.
+      - fixtures/monorepo/**
       - build-logic/**
       - gradle/**
       - settings.gradle.kts
@@ -25,6 +27,8 @@ on:
       - services/start/**
       - frontends/start-web/**
       - templates/**
+      # MonorepoFixtureTest compares the monorepo fixture with what the engine generates.
+      - fixtures/monorepo/**
       - build-logic/**
       - gradle/**
       - settings.gradle.kts
