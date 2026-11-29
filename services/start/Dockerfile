@@ -26,6 +26,7 @@ RUN --mount=type=cache,target=/root/.gradle \
     bash .github/scripts/gradle-ci.sh ./gradlew --no-daemon --quiet :start:dependencies > /tmp/gradle-dependencies.log 2>&1 \
     || { cat /tmp/gradle-dependencies.log; exit 1; }
 COPY templates/ templates/
+COPY skills/pyahu-production-guides/ skills/pyahu-production-guides/
 COPY services/start/src/ services/start/src/
 # Tests run in CI before the image build.
 RUN --mount=type=cache,target=/root/.gradle bash .github/scripts/gradle-ci.sh ./gradlew --no-daemon --quiet :start:bootJar \

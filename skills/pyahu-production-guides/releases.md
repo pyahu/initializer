@@ -10,6 +10,38 @@ leaves to a person: put them in a pull request of their own. **Required** steps 
 scanning clean on the new versions, **recommended** ones follow changed advice and **optional** ones adopt what new
 projects get.
 
+<a id="v0-1-b10"></a>
+
+## Unreleased, on start.pyahu.io now
+
+A generated project carries the guides of its baseline for AI coding tools: the Agent Skill in `.agents/skills/pyahu-production-guides/`, and a section of `AGENTS.md` that sends every tool to it and to the Pyahu projects the project already uses (ADR 0009). A project generated before keeps working as it is; the optional step below adds both.
+
+### Upgrade a project generated on v0.1-b9
+
+<a id="v0-1-b10-agent-guides"></a>
+
+**1. Give AI coding tools the guides of the project's baseline** (optional)
+
+- Files: `.agents/skills/pyahu-production-guides/`, `AGENTS.md`
+- Needed when: `test -f AGENTS.md && test ! -f .agents/skills/pyahu-production-guides/SKILL.md`
+- Check: `test -f .agents/skills/pyahu-production-guides/SKILL.md && grep -q 'Pyahu in this project' AGENTS.md`
+
+Copy the skill of the baseline the project follows, from its tag:
+
+```sh
+git clone --depth 1 --branch <baseline> https://github.com/pyahu/initializer /tmp/pyahu-initializer
+mkdir -p .agents/skills
+cp -R /tmp/pyahu-initializer/skills/pyahu-production-guides .agents/skills/
+```
+
+Generate the project again on start.pyahu.io with the same options and take from its `AGENTS.md` the section
+"Pyahu in this project", the sentence on the skill's folder under "Upgrading to a newer baseline" and
+`.agents/skills/` in "Leave these to a person".
+
+### Other changes
+
+- Every project and every monorepo gets `.agents/skills/pyahu-production-guides/`, the Agent Skill of `skills/` as it is, and its `AGENTS.md` a section "Pyahu in this project": where the guides of the baseline are, that tools come from the Pyahu Toolchain, local dependencies from `pyahu.yaml` (or `compose.yml`) and routine commands from `mise.toml`, and that decisions against a checklist item are written in `CHECKLIST.md`. Upgrading a project replaces the skill's folder with the new baseline's.
+
 <a id="v0-1-b9"></a>
 
 ## v0.1-b9, 2026-11-29

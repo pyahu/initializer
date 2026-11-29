@@ -3,19 +3,24 @@ package io.pyahu.start.generation.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.pyahu.start.generation.domain.Baseline;
+import io.pyahu.start.generation.domain.MonorepoRequest;
 import io.pyahu.start.generation.domain.ProjectDescription;
 import io.pyahu.start.generation.domain.ProjectFile;
 import io.pyahu.start.generation.domain.ProjectRecipe;
 import io.pyahu.start.generation.domain.ProjectRequest;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
@@ -93,9 +98,10 @@ class GenerationTest {
                         "src/test/java/io/acme/orders/ArchitectureTest.java",
                         "CHECKLIST.md",
                         "AGENTS.md",
-                        "CLAUDE.md");
+                        "CLAUDE.md",
+                        ".agents/skills/pyahu-production-guides/SKILL.md");
         files.forEach((path, content) -> {
-            if (!path.startsWith("gradlew") && !path.endsWith(".jar")) {
+            if (!path.startsWith("gradlew") && !path.endsWith(".jar") && !path.startsWith(".agents/skills/")) {
                 assertThat(content)
                         .as(path)
                         .doesNotContain("[[")
@@ -394,6 +400,39 @@ class GenerationTest {
                 .doesNotContain("**NEXT-");
         assertThat(layered).doesNotContain("**ARCH-04**");
         assertThat(everything).contains("**DB-01**").contains("**SEC-01**").contains("**NEXT-04**");
+    }
+
+    /** Every project carries the guides of its baseline as the Agent Skill of this repository, byte for byte. */
+    @Test
+    void everyProjectCarriesTheSkillAsItIs() throws IOException {
+        Path skill = Path.of(System.getProperty("repository.root", "../.."), "skills/pyahu-production-guides");
+        List<String> expected;
+        try (Stream<Path> walk = Files.walk(skill)) {
+            expected = walk.filter(Files::isRegularFile)
+                    .map(p -> skill.relativize(p).toString().replace('\\', '/'))
+                    .sorted()
+                    .toList();
+        }
+        assertThat(expected).contains("SKILL.md", "checklist.md", "releases.md", "guides/database.md");
+        List<ProjectFile> service =
+                writer.files(recipe.describe(ProjectRequest.of(Map.of("name", "orders")), baseline));
+        List<ProjectFile> platform = writer.files(recipe.describe(
+                MonorepoRequest.of(
+                        Map.of("layout", "monorepo", "name", "shop", "verticals", "orders:hexagonal:none:grpc")),
+                baseline));
+        for (List<ProjectFile> files : List.of(service, platform)) {
+            Map<String, byte[]> carried = new TreeMap<>();
+            for (ProjectFile file : files) {
+                if (file.path().startsWith(".agents/skills/pyahu-production-guides/")) {
+                    carried.put(
+                            file.path().substring(".agents/skills/pyahu-production-guides/".length()), file.content());
+                }
+            }
+            assertThat(carried.keySet()).containsExactlyElementsOf(expected);
+            for (String path : expected) {
+                assertThat(carried.get(path)).as(path).isEqualTo(Files.readAllBytes(skill.resolve(path)));
+            }
+        }
     }
 
     @Test

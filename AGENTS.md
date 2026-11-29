@@ -33,6 +33,8 @@ The product is the guides: `guides/src/content/docs/guides/*.mdx`. Everything el
    [ADR 0006](docs/adr/0006-one-service-grpc-by-default.md)). Local dependencies start with the Pyahu CLI from
    `pyahu.yaml`, or Docker Compose for one service ([ADR 0007](docs/adr/0007-pyahu-cli-by-default.md)), and
    `mise.toml` holds the tasks of the inner loop, with no tools ([ADR 0008](docs/adr/0008-inner-loop-with-mise.md)).
+   Every project carries the Agent Skill of its baseline in `.agents/skills/`, and its `AGENTS.md` sends coding
+   tools to it ([ADR 0009](docs/adr/0009-guides-for-coding-agents.md)).
    See [ADR 0002](docs/adr/0002-a-smaller-scope.md).
 6. No em or en dashes in guides or data.
 
@@ -45,7 +47,7 @@ you forget.
 
 | You changed | Updates itself | Update by hand | Caught by |
 | ----------- | -------------- | -------------- | --------- |
-| **A guide's text** (`guides/src/content/docs/guides/*.mdx`) | Agent Skill (`skills/`), `guides.json`, llms exports | Nothing, unless the text now disagrees with a template or the fixture: fix whichever is wrong | `guidekit check` (format, recipes), `generate --check` |
+| **A guide's text** (`guides/src/content/docs/guides/*.mdx`) | Agent Skill (`skills/`), `guides.json`, llms exports, the Markdown copies on the site | Nothing, unless the text now disagrees with a template or the fixture: fix whichever is wrong. New projects carry the skill once the starter is redeployed | `guidekit check` (format, recipes), `generate --check` |
 | **A guide's steps**: add, remove, reorder or rename | The same, plus the step numbers in `templates/checklist.json` | `data/retired.yaml` for a removed step; `data/evidence/` and `data/checklist.yaml` records of that step; "(X guide, step N)" comments in `templates/`; "step N" links in other guides; the intro's count ("nine decisions"); step anchors linked from https://pyahu.io/docs (`app/guides.ts` in `pyahu/landing`); redeploy the starter, whose `CHECKLIST.md` carries step numbers | `guidekit check` (IDs, retired, template step numbers); the intro count is not checked |
 | **A guide**: add, remove, rename or move to another part | Skill index, guide counts on the landing page | Its line in `guides/src/content/docs/guides.mdx` (the source of the order); the sidebar in `guides/astro.config.mjs`; `modules` in `guides/src/pages/index.astro`; `PathGuides.astro` if it is on the recommended path; `data/retired.yaml` if removed; "24 guides" in `README.md` | `guidekit check` (sidebar and landing must match `guides.mdx`); README is not checked |
 | **A checklist item** (`data/checklist.yaml`) | `templates/checklist.json`, the skill's `checklist.md`, the guide's checklist on the site | Redeploy the starter (`start` image), which puts the items in every generated `CHECKLIST.md`; a line in the unreleased entry of `data/releases.yaml` (generated `CHECKLIST.md` files change) | `guidekit check`, `generate --check` |

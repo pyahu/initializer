@@ -42,7 +42,7 @@ import org.springframework.stereotype.Component;
 @Component
 class MustacheProjectWriter implements ProjectWriter {
 
-    /** Copied as they are: binaries and the wrapper scripts, which are not templates. */
+    /** Copied as they are: binaries and the wrapper scripts, which are not templates, and the agents set (the skill). */
     private static final Set<String> VERBATIM = Set.of("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar");
 
     private final ClasspathTemplates templates;
@@ -93,7 +93,7 @@ class MustacheProjectWriter implements ProjectWriter {
 
     private byte[] render(Contribution.File file, Map<String, Object> model) {
         byte[] raw = templates.read(file.template());
-        if (VERBATIM.contains(file.path())) {
+        if (VERBATIM.contains(file.path()) || file.template().startsWith("agents/")) {
             return raw;
         }
         Template template = compiled.computeIfAbsent(

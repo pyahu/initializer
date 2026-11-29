@@ -94,6 +94,9 @@ rules:
     why: The repository's, whose product is the guides and not one service.
   - path: CLAUDE.md
     mode: same
+  - path: .agents/skills/**
+    mode: omitted
+    why: The repository's skills/pyahu-production-guides/ is the source the build copies into every project.
   - path: src/main/openapi/api.yaml
     mode: adapted
     to: services/start/src/main/openapi/start.yaml

@@ -25,6 +25,8 @@ public final class ProjectRecipe {
 
     /** The template set every project gets. */
     public static final String BASE = "base";
+    /** The Agent Skill with the guides, copied as it is from skills/ by the build. */
+    public static final String AGENTS = "agents";
 
     private final TemplateCatalog templates;
     private final Checklists checklists;
@@ -43,6 +45,8 @@ public final class ProjectRecipe {
         files(d, architecture, "", file -> rest || !restOnly(file) ? file : null);
         // pyahu.yaml for the Pyahu CLI, or compose.yml for Docker Compose (local development guide, steps 2 and 3).
         files(d, request.pyahu() ? "pyahu" : "compose");
+        // The guides of this baseline, for the coding tools AGENTS.md sends to them (ADR 0009).
+        files(d, AGENTS);
         base(d);
         // The stack of pyahu.yaml is named after the project, and its namespace holds the service in the local
         // cluster (local development guide, step 11).
@@ -267,6 +271,7 @@ public final class ProjectRecipe {
                 Frontend.NONE);
         ProjectDescription d = new ProjectDescription(r, baseline);
         files(d, "monorepo", "", file -> file);
+        files(d, AGENTS);
         files(d, BASE, "", ProjectRecipe::atPlatformRoot);
         base(d);
         // One catalog for every project: what each vertical needs, then what the api projects and build-logic use.

@@ -7,6 +7,25 @@ baseline [[baseline]]: Java [[javaFeature]] and Spring Boot [[springBoot]]. Each
 database, image and deployment. The build keeps them apart; this page says how. Each vertical's own `AGENTS.md`
 says what is particular to it: read it before you change that vertical.
 
+## Pyahu in this project
+
+The platform already uses [Pyahu Community](https://pyahu.io/llms.txt) for the work around the code. Keep using it
+where it applies, follow the guide step behind each change, and say so when a guide's **When this is not for you**
+fits the task better than its advice.
+
+- **The guides of baseline [[baseline]]** are in `.agents/skills/pyahu-production-guides/`: `SKILL.md` is the index,
+  `guides/<guide>.md` one guide, `checklist.md` every item. They match this platform's versions, so prefer them to
+  the website, which follows the newest baseline. Start with `guides/monorepo.md`.
+- **Tools** come from the [Pyahu Toolchain](https://toolchain.pyahu.io/) profiles `java` and `cloud`. Do not add
+  `[tools]` to `mise.toml` or install a tool another way.
+- **Local dependencies** of every vertical are declared in `pyahu.yaml` and started by the
+  [Pyahu CLI](https://cli.pyahu.io/llms.txt) [[pyahuCliVersion]] or later. A new one the CLI offers, such as RabbitMQ,
+  Valkey or Kafka, goes there, not into a Compose file.
+- **Routine commands** are tasks in `mise.toml` that call Gradle or the Pyahu CLI: add a new one there rather than a
+  script.
+- **Decisions against a checklist item** are written in `CHECKLIST.md` with the item's ID and the reason, such as
+  "KUBE-07 not applicable: batch job". Respect the ones you find; propose a new one in its own pull request.
+
 ## Where things are
 
 | Path | What |
@@ -66,9 +85,11 @@ tasks in `mise.toml`.
 
 The [release notes]([[releaseNotes]]) list every step after baseline [[baseline]], oldest first. Run a step's
 **Needed when** command from the repository root and apply the step only when it exits 0, then run its **Check**.
+Replace `.agents/skills/pyahu-production-guides/` with the folder of the new baseline's tag in
+[pyahu/initializer](https://github.com/pyahu/initializer) when you upgrade, and only then.
 
 ## Leave these to a person
 
-`build-logic/`, `gradle/`, `gradlew`, `renovate.json`, `config/pmd/`, `.github/`,
+`build-logic/`, `gradle/`, `gradlew`, `renovate.json`, `config/pmd/`, `.github/`, `.agents/skills/`,
 `CHECKLIST.md` and the `AGENTS.md` files hold the rules a change is judged by. A change to one of them is its own
 pull request, with its reason.

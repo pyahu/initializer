@@ -62,6 +62,8 @@ val engineResources = tasks.register<Sync>("engineResources") {
     from(rootProject.file("gradlew")) { into("templates/base") }
     from(rootProject.file("gradlew.bat")) { into("templates/base") }
     from(rootProject.file("gradle/wrapper/gradle-wrapper.jar")) { into("templates/base/gradle/wrapper") }
+    // The guides as an Agent Skill, copied as they are into every project (ADR 0009).
+    from(rootProject.file("skills/pyahu-production-guides")) { into("templates/agents/.agents/skills/pyahu-production-guides") }
     // An index, because a class path cannot list a directory inside a jar reliably.
     val root = destinationDir
     doLast {

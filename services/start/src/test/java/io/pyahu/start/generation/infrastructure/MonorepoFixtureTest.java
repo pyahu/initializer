@@ -43,6 +43,12 @@ class MonorepoFixtureTest {
             "verticals/billing/service/src/test/java/io/pyahu/fixture/billing/GrpcDeadlineTest.java",
             "verticals/billing/service/src/test/java/io/pyahu/fixture/orders/StandIn.java");
 
+    /**
+     * The Agent Skill every project carries is skills/pyahu-production-guides as it is, which guidekit generate
+     * --check already keeps current; a copy in the fixture would only follow every change to a guide's text.
+     */
+    private static final String SKILL = ".agents/skills/";
+
     @Test
     void theFixtureIsWhatTheEngineGenerates() throws IOException {
         ClasspathTemplates templates = new ClasspathTemplates();
@@ -54,6 +60,9 @@ class MonorepoFixtureTest {
         List<String> problems = new ArrayList<>();
         Set<String> generated = new TreeSet<>();
         for (ProjectFile file : files) {
+            if (file.path().startsWith(SKILL)) {
+                continue;
+            }
             generated.add(file.path());
             Path target = FIXTURE.resolve(file.path());
             if (WRITE) {

@@ -25,18 +25,29 @@ To start a project that already follows the guides, use the generator at https:/
 
 ## Install
 
-Copy the folder into your project, so everyone on the team reads the same version:
+A project generated on https://start.pyahu.io already carries the skill of its baseline in
+`.agents/skills/pyahu-production-guides/`, and its `AGENTS.md` points every tool to it. For any other project, copy
+the folder in, so everyone on the team reads the same version:
 
 ```sh
 git clone --depth 1 https://github.com/pyahu/initializer /tmp/pyahu-initializer
-mkdir -p .claude/skills
-cp -R /tmp/pyahu-initializer/skills/pyahu-production-guides .claude/skills/
+mkdir -p .agents/skills
+cp -R /tmp/pyahu-initializer/skills/pyahu-production-guides .agents/skills/
 ```
 
-- **Claude Code:** `.claude/skills/` in the project or `~/.claude/skills/` for yourself.
-- **Codex:** `.codex/skills/` in the project or `~/.codex/skills/` for yourself.
-- **Other tools:** keep the folder anywhere in the repository and point your rules file (`AGENTS.md`,
-  `.cursor/rules` or `.github/copilot-instructions.md`) to `pyahu-production-guides/SKILL.md`.
+Add `--branch <tag>` to take the guides of one release, such as the baseline your project follows. Then add a line
+to the project's `AGENTS.md`, which every tool reads, so the guides are used even when a tool does not look for
+skills on its own (a generated project's `AGENTS.md` shows one way to write it):
+
+```md
+Before changing an area, read its guide in `.agents/skills/pyahu-production-guides/` (`SKILL.md` is the index) and
+follow the step that fits the task. Say so when its "When this is not for you" applies.
+```
+
+- **Codex and GitHub Copilot** find skills in `.agents/skills/`. Cursor and the other tools that read `AGENTS.md`
+  follow the line above. Claude Code reads `AGENTS.md` through a `CLAUDE.md` that contains `@AGENTS.md`, or finds
+  the skill as one when you copy it to `.claude/skills/` instead.
+- **For yourself, in every project:** `~/.claude/skills/` for Claude Code, `~/.agents/skills/` for Codex.
 
 To update, remove `/tmp/pyahu-initializer`, run the same commands again and replace the installed folder. The
 changes show up in your diff like any other code review.
