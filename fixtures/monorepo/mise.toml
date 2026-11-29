@@ -34,7 +34,7 @@ run = "./gradlew bootRun --console=plain"
 description = "The inner loop: the stack and every vertical, with a restart on every compile"
 depends = ["run", "compile:watch"]
 
-# One vertical alone: run:<vertical> and dev:<vertical>.
+# One vertical alone: run:<vertical>, dev:<vertical> and cluster:deploy:<vertical>.
 
 [tasks."run:billing"]
 description = "Run billing against the stack, on port 8110; a debugger attaches on localhost:8113"
@@ -45,6 +45,11 @@ run = "./gradlew :billing:bootRun --console=plain"
 description = "The inner loop of billing alone, with a restart on every compile"
 depends = ["run:billing", "compile:watch"]
 
+[tasks."cluster:deploy:billing"]
+description = "Run billing in the local cluster with its own manifests, as every environment runs it"
+depends = ["deps:up"]
+run = "bash verticals/billing/service/deploy/overlays/local/deploy.sh"
+
 [tasks."run:orders"]
 description = "Run orders against the stack, on port 8120; a debugger attaches on localhost:8123"
 depends = ["deps:up", "compile"]
@@ -53,6 +58,11 @@ run = "./gradlew :orders:bootRun --console=plain"
 [tasks."dev:orders"]
 description = "The inner loop of orders alone, with a restart on every compile"
 depends = ["run:orders", "compile:watch"]
+
+[tasks."cluster:deploy:orders"]
+description = "Run orders in the local cluster with its own manifests, as every environment runs it"
+depends = ["deps:up"]
+run = "bash verticals/orders/service/deploy/overlays/local/deploy.sh"
 
 [tasks.token]
 description = "Print an access token of the user developer, signed in to ZITADEL without a browser"

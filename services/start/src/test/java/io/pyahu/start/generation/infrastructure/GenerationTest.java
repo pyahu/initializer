@@ -308,6 +308,40 @@ class GenerationTest {
     }
 
     /**
+     * The service runs in the cluster of pyahu.yaml with the manifests of every environment (local development guide,
+     * step 11): an image registry, the roles as the Secrets every environment reads, and an overlay of what a laptop
+     * needs only. The frontend stays on the laptop.
+     */
+    @Test
+    void theServiceRunsInTheLocalClusterWithItsOwnManifests() {
+        Map<String, String> files = render(ProjectRequest.of(
+                Map.of("name", "orders", "database", "postgres", "auth", "oidc", "frontend", "nextjs")));
+        Map<String, Object> stack = yaml(files.get("pyahu.yaml"));
+        assertThat(section(section(stack, "cluster"), "registry"))
+                .containsEntry("enabled", true)
+                .containsEntry("port", 5111);
+        assertThat(section(stack, "secrets")).containsOnlyKeys("orders-db-app", "orders-db-migrator");
+        String overlay = files.get("deploy/overlays/local/kustomization.yaml");
+        assertThat(overlay)
+                .contains("namespace: orders-dev")
+                .contains("SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/orders")
+                .contains("OIDC_ISSUER_URI=https://zitadel.localhost")
+                .contains("newName: localhost:5111/orders")
+                .contains("name: pyahu-local-ca")
+                .contains("name: orders-web");
+        assertThat(files.get("deploy/apply.sh")).contains("local) namespace=orders-dev ;;");
+        assertThat(files.get("deploy/overlays/local/deploy.sh"))
+                .contains("context=k3d-orders")
+                .contains("./gradlew bootJar")
+                .contains("bash \"$work/deploy/apply.sh\" --context \"$context\" local release");
+        assertThat(files.get("mise.toml")).contains("run = \"bash deploy/overlays/local/deploy.sh\"");
+        Map<String, String> compose =
+                render(ProjectRequest.of(Map.of("name", "orders", "database", "postgres", "local", "compose")));
+        assertThat(compose).doesNotContainKey("deploy/overlays/local/kustomization.yaml");
+        assertThat(compose.get("deploy/apply.sh")).doesNotContain("local)");
+    }
+
+    /**
      * One command runs the loop (local development guide, step 9): the stack first, then the service, the compiler
      * that makes devtools restart it and the frontend. The tools come from the Pyahu Toolchain, so the file names
      * none.

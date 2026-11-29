@@ -6,6 +6,12 @@ apiVersion: cli.pyahu.io/v1alpha1
 kind: Stack
 metadata:
   name: [[name]]
+# An image registry on 127.0.0.1:5111 for `mise run cluster:deploy:<vertical>`, which runs a vertical in this cluster
+# with its own manifests (local development guide, step 11).
+cluster:
+  registry:
+    enabled: true
+    port: 5111
 services:
 [[#postgres]]
   # One server, one database per vertical. Each vertical's db/roles.sql creates the two roles of production, as an
@@ -49,3 +55,19 @@ services:
 [[/oidc]]
   lgtm:
     image: [[lgtmImage]]
+[[#postgres]]
+# Each vertical's roles as the Secrets every environment gives it, for `mise run cluster:deploy:<vertical>`.
+secrets:
+[[#verticals]]
+[[#postgres]]
+  [[name]]-db-app:
+    stringData:
+      username: {value: [[dbName]]_app}
+      password: {value: local}
+  [[name]]-db-migrator:
+    stringData:
+      username: {value: [[dbName]]_migrator}
+      password: {value: local}
+[[/postgres]]
+[[/verticals]]
+[[/postgres]]

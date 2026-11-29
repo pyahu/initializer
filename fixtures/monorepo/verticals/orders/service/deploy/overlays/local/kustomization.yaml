@@ -1,0 +1,73 @@
+# Local: the service in the cluster of pyahu.yaml, with the manifests of every environment (local development guide,
+# step 11). It runs in the stack's namespace, next to its dependencies, which answer on their service names.
+# deploy.sh builds the image, pushes it to the stack's registry and applies this overlay with a unique tag.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: monorepo-dev
+
+resources:
+  - ../../base
+
+configMapGenerator:
+  - name: orders-config
+    behavior: merge
+    literals:
+      - DEPLOYMENT_ENVIRONMENT=local
+      - TRACING_SAMPLING_PROBABILITY=1.0
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+      # Credentials come from the Secrets orders-db-app and orders-db-migrator, which pyahu.yaml declares.
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/orders
+      # The same issuer as on the laptop: pyahu up makes zitadel.localhost resolve to the cluster's ingress.
+      - OIDC_ISSUER_URI=https://zitadel.localhost
+      - OIDC_AUDIENCE=monorepo
+      # The local CA and the public roots, from the ConfigMap pyahu up writes, mounted below.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/etc/pyahu/truststore.p12 -Djavax.net.ssl.trustStorePassword=pyahu-local
+
+images:
+  - name: orders
+    newName: localhost:5111/orders
+    newTag: local
+
+patches:
+  # One node, no zones, a laptop's CPUs.
+  - target:
+      kind: Deployment
+      name: orders
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/topologySpreadConstraints/0/whenUnsatisfiable
+        value: ScheduleAnyway
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: local-ca
+          configMap:
+            name: pyahu-local-ca
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value:
+          name: local-ca
+          mountPath: /etc/pyahu
+          readOnly: true
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: orders
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+  # The cluster's ingress answers https://zitadel.localhost on its pods' port 8443, the port a NetworkPolicy sees.
+  - target:
+      kind: NetworkPolicy
+      name: orders-api
+    patch: |-
+      - op: add
+        path: /spec/egress/-
+        value:
+          ports:
+            - port: 8443
+              protocol: TCP

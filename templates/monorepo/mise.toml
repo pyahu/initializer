@@ -34,7 +34,7 @@ run = "./gradlew bootRun --console=plain"
 description = "The inner loop: the stack and every vertical, with a restart on every compile"
 depends = ["run", "compile:watch"]
 
-# One vertical alone: run:<vertical> and dev:<vertical>.
+# One vertical alone: run:<vertical>, dev:<vertical> and cluster:deploy:<vertical>.
 [[#verticals]]
 
 [tasks."run:[[name]]"]
@@ -45,6 +45,11 @@ run = "./gradlew :[[name]]:bootRun --console=plain"
 [tasks."dev:[[name]]"]
 description = "The inner loop of [[name]] alone, with a restart on every compile"
 depends = ["run:[[name]]", "compile:watch"]
+
+[tasks."cluster:deploy:[[name]]"]
+description = "Run [[name]] in the local cluster with its own manifests, as every environment runs it"
+depends = ["deps:up"]
+run = "bash verticals/[[name]]/service/deploy/overlays/local/deploy.sh"
 [[/verticals]]
 [[#oidc]]
 

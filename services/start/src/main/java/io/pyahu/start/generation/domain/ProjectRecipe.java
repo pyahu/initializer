@@ -44,6 +44,9 @@ public final class ProjectRecipe {
         // pyahu.yaml for the Pyahu CLI, or compose.yml for Docker Compose (local development guide, steps 2 and 3).
         files(d, request.pyahu() ? "pyahu" : "compose");
         base(d);
+        // The stack of pyahu.yaml is named after the project, and its namespace holds the service in the local
+        // cluster (local development guide, step 11).
+        d.add(new Value("stackName", request.name())).add(new Value("localNamespace", request.name() + "-dev"));
         switch (request.architecture()) {
             case HEXAGONAL -> hexagonal(d);
             case DDD_LAYERED -> dddLayered(d);
@@ -146,6 +149,9 @@ public final class ProjectRecipe {
             }
             grpc(d);
         }
+        // The local overlay and its deploy script; pyahu.yaml itself belongs to the platform (step 11).
+        files(d, "pyahu", prefix, file -> file.startsWith("deploy/") ? inService(file) : null);
+        d.add(new Value("stackName", platform.name())).add(new Value("localNamespace", platform.name() + "-dev"));
         files(d, "vertical", prefix, file -> {
             String path = file.replace("_vertical_", vertical.name());
             // The vertical's own guide and its contract sit beside the service, not in it.

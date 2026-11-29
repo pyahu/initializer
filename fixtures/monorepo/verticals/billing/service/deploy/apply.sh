@@ -3,7 +3,7 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: bash deploy/apply.sh --context CONTEXT {dev|prod} {prepare|release}" >&2
+  echo "Usage: bash deploy/apply.sh --context CONTEXT {dev|prod|local} {prepare|release}" >&2
   exit 2
 }
 test "$#" -eq 4 || usage
@@ -14,6 +14,8 @@ phase=$4
 case "$environment" in
   dev) namespace=billing-dev ;;
   prod) namespace=billing ;;
+  # The cluster of pyahu.yaml, through deploy/overlays/local/deploy.sh (local development guide, step 11).
+  local) namespace=monorepo-dev ;;
   *) usage ;;
 esac
 case "$phase" in prepare|release) ;; *) usage ;; esac

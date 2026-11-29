@@ -1421,6 +1421,12 @@
   type: generated-config
   text: On the laptop the console prints text a person reads; every other environment, the tests included, writes the structured JSON, and the logs reach the backend over OTLP either way.
   appliesWhen: {}
+- id: LOCAL-16
+  guide: local-development
+  card: local-kubernetes
+  type: generated-config
+  text: One task runs the service in the local cluster with the manifests of every environment and the same apply script; its local overlay changes only what a laptop needs, and the Secrets carry the names every environment uses.
+  appliesWhen: {pyahuCli: [true]}
 - id: MONO-01
   guide: monorepo
   card: mono-when

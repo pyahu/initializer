@@ -357,6 +357,7 @@ explains why it matters. Items with a "when" apply only to services that use tha
 - [ ] **LOCAL-13** One command, mise run dev, starts the dependencies, each service and a compiler that makes devtools restart it; mise.toml holds only tasks that call Gradle, npm or the Pyahu CLI, and no tool versions. (step 9)
 - [ ] **LOCAL-14** Each service listens for a debugger on its own port, on localhost only, and never waits for one to start. (step 9)
 - [ ] **LOCAL-15** On the laptop the console prints text a person reads; every other environment, the tests included, writes the structured JSON, and the logs reach the backend over OTLP either way. (step 9)
+- [ ] **LOCAL-16** One task runs the service in the local cluster with the manifests of every environment and the same apply script; its local overlay changes only what a laptop needs, and the Secrets carry the names every environment uses. (step 11; when pyahuCli: true)
 
 ### [Monorepos with several services](guides/monorepo.md)
 

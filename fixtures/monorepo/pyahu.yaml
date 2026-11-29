@@ -6,6 +6,12 @@ apiVersion: cli.pyahu.io/v1alpha1
 kind: Stack
 metadata:
   name: monorepo
+# An image registry on 127.0.0.1:5111 for `mise run cluster:deploy:<vertical>`, which runs a vertical in this cluster
+# with its own manifests (local development guide, step 11).
+cluster:
+  registry:
+    enabled: true
+    port: 5111
 services:
   # One server, one database per vertical. Each vertical's db/roles.sql creates the two roles of production, as an
   # admin would (database guide, step 4): the vertical connects as <name>_app and migrates as <name>_migrator.
@@ -34,3 +40,13 @@ services:
         password: Developer1!
   lgtm:
     image: grafana/otel-lgtm:0.41.1@sha256:1b852b77d7bcadb7699bfe7c78a51d059dff85168de674728cf7abf4474645e5
+# Each vertical's roles as the Secrets every environment gives it, for `mise run cluster:deploy:<vertical>`.
+secrets:
+  orders-db-app:
+    stringData:
+      username: {value: orders_app}
+      password: {value: local}
+  orders-db-migrator:
+    stringData:
+      username: {value: orders_migrator}
+      password: {value: local}

@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The JDK image of baseline v0.1-b8, pinned by digest.
+  # The JDK image of baseline v0.1-b9, pinned by digest.
   JDK_IMAGE: eclipse-temurin@sha256:c7eef3dfeb81468533ea48c67bddaa8c7ca916454259e4d0d734d12bcff8e125
   OASDIFF_IMAGE: tufin/oasdiff:v1.39.0@sha256:004bef22058ace818b61f0eb2f05efb89fc6a3882f68bf4db0b6a86f40723fe0
   BUF_IMAGE: bufbuild/buf:1.75.0@sha256:adf82c7170be6629ec81dc907921ac1699407cd11c4f7fd7521b13c74152f849

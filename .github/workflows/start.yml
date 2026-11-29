@@ -439,10 +439,34 @@ jobs:
             sleep 1
           done
           if ss -ltn | grep -qE ':(8080|3001|5005|9090) '; then ss -ltnp; tail -50 dev.log; exit 1; fi
+      # The service in the cluster with its own manifests (local development guide, step 11): mise run cluster:deploy
+      # pushes the local image to the stack's registry and applies the local overlay through deploy/apply.sh. In
+      # the cluster it migrates as a Job, connects as its runtime role from the Secrets pyahu.yaml declares, and
+      # checks tokens against https://zitadel.localhost, which resolves there to the ingress.
+      - name: mise runs the service in the local cluster
+        working-directory: out/orders
+        run: |
+          export JAVA_HOME="$RUNNER_TEMP/jdk" PATH="$RUNNER_TEMP/jdk/bin:$PATH" GRADLE_USER_HOME="$PWD/.gradle-home"
+          NO_COLOR=1 mise run cluster:deploy
+          kubectl -n orders-dev get job -l app.kubernetes.io/component=migration \
+            -o jsonpath='{.items[0].status.succeeded}' | grep -qx 1
+          sql() { kubectl -n orders-dev exec postgres-0 -c postgres -- psql -U pyahu -d orders -Atc "$1"; }
+          pod=$(kubectl -n orders-dev get pod -l app.kubernetes.io/name=orders,app.kubernetes.io/component=api \
+            -o jsonpath='{.items[0].status.podIP}')
+          test "$(sql "select string_agg(distinct usename, ',') from pg_stat_activity where client_addr = '$pod'")" = orders_app
+          kubectl -n orders-dev port-forward svc/orders 19090:9090 > port-forward.log 2>&1 &
+          sleep 3
+          proto=$(cd src/main/proto && find . -name '*.proto' | sed 's|^\./||' | head -1)
+          ping() { docker run --rm --network host -v "$PWD/src/main/proto:/proto:ro" "$GRPCURL_IMAGE" -plaintext \
+            -import-path /proto -proto "$proto" "$@" localhost:19090 com.example.orders.v1.PingService/Ping; }
+          ping 2>&1 | grep -q Unauthenticated
+          ping -H "authorization: Bearer $(pyahu token)" | grep -q '"message": "pong'
       - name: Logs
         if: failure()
         working-directory: out/orders
         run: |
+          kubectl -n orders-dev describe pods -l app.kubernetes.io/name=orders 2>&1 | tail -60 || true
+          kubectl -n orders-dev logs -l app.kubernetes.io/name=orders --tail=80 2>&1 || true
           docker logs orders 2>&1 | tail -100 || true
           docker logs web 2>&1 | tail -100 || true
           tail -100 dev.log || true

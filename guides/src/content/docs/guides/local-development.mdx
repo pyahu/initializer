@@ -136,7 +136,7 @@ with Docker Compose.
 
 ### Do this
 
-1. Install the Pyahu CLI 0.17 or later. Put `pyahu.yaml` at the root of the repository with every dependency the
+1. Install the Pyahu CLI 0.18 or later. Put `pyahu.yaml` at the root of the repository with every dependency the
    service uses, by the image production runs, and the seed that creates the database's roles:
 
    ```yaml
@@ -558,28 +558,51 @@ default is the other way round: every environment names its context and only loc
 
 ## 11. When should the service itself run in a local cluster?
 
-**In short:** only when you are testing Kubernetes behaviour itself: manifests, probes, secrets or ingress. For
-daily coding, the service on the laptop is faster.
+**In short:** when a manifest changed: probes, Secrets, mounts, a NetworkPolicy. `mise run cluster:deploy` runs the
+service in the cluster of `pyahu up` with the manifests of every environment, in the stack's namespace. For daily
+coding, the service on the laptop is faster.
+
+```sh
+mise run cluster:deploy
+```
 
 ### What's going on
 
-Deploying the service into a cluster adds minutes to every change: build the image, load it, roll it out. That is
-a high price for editing a controller. But some bugs only exist in a cluster: a probe on the wrong port, a Secret
-mounted at the wrong path, a NetworkPolicy that blocks the database.
+Some bugs only exist in a cluster: a probe on the wrong port, a Secret key the Deployment reads under another name,
+a NetworkPolicy that blocks the database. The laptop never sees them, because there the service gets its settings
+from `bootRun`. Running it in the cluster after every change would cost too much: an image, a push and a rollout for
+each saved file.
 
-With the Pyahu CLI the dependencies already run in a local k3d cluster (step 2), so the service can join them
-there when a manifest changes, without a second cluster.
+The dependencies already run in a local k3d cluster (step 2), so the service joins them there, in the stack's
+namespace, through a `local` overlay of its own manifests. The overlay changes what differs on a laptop: the
+dependencies' service names, one replica, a smaller CPU request. The same `deploy/apply.sh` as every environment
+applies it, so the migration Job runs and must finish before the Deployment rolls out.
+
+Three things in `pyahu.yaml` make the cluster behave like the laptop:
+
+- **A registry.** `cluster.registry` runs one next to the cluster. The task builds a small image from the jar
+  `bootJar` built, in the layers of the production image on the same JRE and user but without its AOT cache, and
+  pushes it with a new tag. Only the application layer changes between two deploys, so a push sends little.
+- **The same host names.** In the cluster `zitadel.localhost` resolves to the ingress, so the service checks
+  tokens against the same issuer as on the laptop. The local CA comes from the ConfigMap `pyahu up` writes.
+- **The same Secrets.** `secrets` gives the service the Secrets every environment gives it, with the roles'
+  credentials, so the manifests read them by the same names.
+
+The frontend stays on the laptop. The production image, with its AOT cache, is built, scanned and started by CI.
 
 ### Do this
 
 1. Code and test with the service on the laptop, against the dependencies from steps 2 to 4.
-2. Before you change manifests, run the service in a local cluster once and check probes, mounts and policies.
-   `pyahu kubeconfig` gives access to the cluster of `pyahu up`; `pyahu services` lists its endpoints.
-3. Keep the manifests the same as the real ones; see [Kubernetes manifests](/guides/kubernetes-manifests/).
+2. After a change to `deploy/`, run `mise run cluster:deploy` and check that the migration finishes, the pods turn
+   ready and the service answers through `kubectl port-forward`.
+3. Keep the overlay small: what a laptop needs, never a fix the other environments miss. See
+   [Kubernetes manifests](/guides/kubernetes-manifests/).
 
 ### When this is not for you
 
 - The manifests did not change: the service on the laptop already meets the same dependencies.
+- You want every saved file in the cluster: tools such as Tilt sync code into running pods, at the cost of more
+  parts to keep working and an image store that grows unless you prune it.
 
 ## Put it all together
 

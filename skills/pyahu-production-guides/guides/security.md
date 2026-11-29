@@ -4,7 +4,7 @@
 
 Tokens, permissions, headers, errors, outbound calls and the pod, locked down for a Spring Boot 4.2 service.
 
-On the web: https://initializer.pyahu.io/guides/security/. Written for baseline v0.1-b8: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/security/. Written for baseline v0.1-b9: Java 25, Spring Boot 4.2.0.
 
 A security review lands on your desk. A token issued to another app opens your API, an error body shows a SQL
 query and the pod runs as root with a writable disk. Nobody broke in with an exotic exploit: each finding is a

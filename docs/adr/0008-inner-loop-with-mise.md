@@ -55,5 +55,20 @@ freed every port within two seconds, Next.js included.
 - Adding a vertical by hand adds its two tasks to `mise.toml`.
 - The Start workflow's `local-stack` job runs `mise run dev` on the runner, saves a change to the gRPC service and
   waits for the new answer, then checks that Ctrl-C freed the ports.
-- Running a service in the local cluster with its manifests, a registry and the role Secrets is the next step, in
-  the Pyahu CLI and a task, not in this release.
+- Running a service in the local cluster came in v0.1-b9, below.
+
+## Addendum, v0.1-b9: the service in the local cluster
+
+`mise run cluster:deploy` runs the service in the cluster of `pyahu up`, in the stack's namespace, with a `local`
+overlay of its own manifests applied by `deploy/apply.sh`. It builds a small image from the jar `bootJar` built, in
+the production image's layers on the same JRE and user but without the AOT cache, pushes it under a new tag to a
+registry next to the cluster and removes the earlier local tags, so only the application layer moves and the disk does
+not fill. The Pyahu CLI 0.18.0 runs that registry (`cluster.registry`), makes every ingress host such as
+`zitadel.localhost` resolve inside the cluster through a CoreDNS rewrite, puts `truststore.p12` in the CA ConfigMap,
+and creates the role Secrets from literal values. The frontend stays on the laptop.
+
+Measured on a generated project with PostgreSQL and OIDC: the first deploy took 24 seconds and one after a code change
+22, Gradle build, image, push, migration Job and rollout included; the service in the cluster connected as its
+runtime role, refused a call without a token and accepted one from ZITADEL, whose keys it fetched from
+`https://zitadel.localhost` inside the cluster. Before the CLI change, a pod could not resolve that host at all. The
+Start workflow's `local-stack` job runs the same task.

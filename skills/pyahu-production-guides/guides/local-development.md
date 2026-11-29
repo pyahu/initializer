@@ -4,7 +4,7 @@
 
 A fast local loop for a Spring Boot 4.2 service, with the real database, identity provider and telemetry running next to it.
 
-On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b8: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b9: Java 25, Spring Boot 4.2.0.
 
 A new developer clones the service and asks how to run it. The answer is a wiki page from last year: install
 PostgreSQL by hand, copy a properties file from a colleague and do not worry about the failing tests. Two days
@@ -101,7 +101,7 @@ with Docker Compose.
 
 ### Do this
 
-1. Install the Pyahu CLI 0.17 or later. Put `pyahu.yaml` at the root of the repository with every dependency the
+1. Install the Pyahu CLI 0.18 or later. Put `pyahu.yaml` at the root of the repository with every dependency the
    service uses, by the image production runs, and the seed that creates the database's roles:
 
    ```yaml
@@ -505,28 +505,51 @@ default is the other way round: every environment names its context and only loc
 
 ## 11. When should the service itself run in a local cluster?
 
-**In short:** only when you are testing Kubernetes behaviour itself: manifests, probes, secrets or ingress. For
-daily coding, the service on the laptop is faster.
+**In short:** when a manifest changed: probes, Secrets, mounts, a NetworkPolicy. `mise run cluster:deploy` runs the
+service in the cluster of `pyahu up` with the manifests of every environment, in the stack's namespace. For daily
+coding, the service on the laptop is faster.
+
+```sh
+mise run cluster:deploy
+```
 
 ### What's going on
 
-Deploying the service into a cluster adds minutes to every change: build the image, load it, roll it out. That is
-a high price for editing a controller. But some bugs only exist in a cluster: a probe on the wrong port, a Secret
-mounted at the wrong path, a NetworkPolicy that blocks the database.
+Some bugs only exist in a cluster: a probe on the wrong port, a Secret key the Deployment reads under another name,
+a NetworkPolicy that blocks the database. The laptop never sees them, because there the service gets its settings
+from `bootRun`. Running it in the cluster after every change would cost too much: an image, a push and a rollout for
+each saved file.
 
-With the Pyahu CLI the dependencies already run in a local k3d cluster (step 2), so the service can join them
-there when a manifest changes, without a second cluster.
+The dependencies already run in a local k3d cluster (step 2), so the service joins them there, in the stack's
+namespace, through a `local` overlay of its own manifests. The overlay changes what differs on a laptop: the
+dependencies' service names, one replica, a smaller CPU request. The same `deploy/apply.sh` as every environment
+applies it, so the migration Job runs and must finish before the Deployment rolls out.
+
+Three things in `pyahu.yaml` make the cluster behave like the laptop:
+
+- **A registry.** `cluster.registry` runs one next to the cluster. The task builds a small image from the jar
+  `bootJar` built, in the layers of the production image on the same JRE and user but without its AOT cache, and
+  pushes it with a new tag. Only the application layer changes between two deploys, so a push sends little.
+- **The same host names.** In the cluster `zitadel.localhost` resolves to the ingress, so the service checks
+  tokens against the same issuer as on the laptop. The local CA comes from the ConfigMap `pyahu up` writes.
+- **The same Secrets.** `secrets` gives the service the Secrets every environment gives it, with the roles'
+  credentials, so the manifests read them by the same names.
+
+The frontend stays on the laptop. The production image, with its AOT cache, is built, scanned and started by CI.
 
 ### Do this
 
 1. Code and test with the service on the laptop, against the dependencies from steps 2 to 4.
-2. Before you change manifests, run the service in a local cluster once and check probes, mounts and policies.
-   `pyahu kubeconfig` gives access to the cluster of `pyahu up`; `pyahu services` lists its endpoints.
-3. Keep the manifests the same as the real ones; see [Kubernetes manifests](kubernetes-manifests.md).
+2. After a change to `deploy/`, run `mise run cluster:deploy` and check that the migration finishes, the pods turn
+   ready and the service answers through `kubectl port-forward`.
+3. Keep the overlay small: what a laptop needs, never a fix the other environments miss. See
+   [Kubernetes manifests](kubernetes-manifests.md).
 
 ### When this is not for you
 
 - The manifests did not change: the service on the laptop already meets the same dependencies.
+- You want every saved file in the cluster: tools such as Tilt sync code into running pods, at the cost of more
+  parts to keep working and an image store that grows unless you prune it.
 
 ## Put it all together
 
@@ -626,7 +649,7 @@ run = "./gradlew bootRun --console=plain"
 description = "The inner loop: the stack and every vertical, with a restart on every compile"
 depends = ["run", "compile:watch"]
 
-# One vertical alone: run:<vertical> and dev:<vertical>.
+# One vertical alone: run:<vertical>, dev:<vertical> and cluster:deploy:<vertical>.
 ```
 
 **Check it:** run `mise run dev:orders`, change a line of `PingService`, and watch the `run:orders` lines: devtools
@@ -647,6 +670,7 @@ restarts the vertical a few seconds after the save.
 - **LOCAL-13** One command, mise run dev, starts the dependencies, each service and a compiler that makes devtools restart it; mise.toml holds only tasks that call Gradle, npm or the Pyahu CLI, and no tool versions. (step 9)
 - **LOCAL-14** Each service listens for a debugger on its own port, on localhost only, and never waits for one to start. (step 9)
 - **LOCAL-15** On the laptop the console prints text a person reads; every other environment, the tests included, writes the structured JSON, and the logs reach the backend over OTLP either way. (step 9)
+- **LOCAL-16** One task runs the service in the local cluster with the manifests of every environment and the same apply script; its local overlay changes only what a laptop needs, and the Secrets carry the names every environment uses. (step 11; when pyahuCli: true)
 
 ### Verified behaviour
 
@@ -663,14 +687,16 @@ restarts the vertical a few seconds after the save.
 
 ## References
 
-- [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) (0.17.0 (docs 0.17); docs 0.17, not version-pinned): pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.
-- [Pyahu CLI: local certificates](https://cli.pyahu.io/docs/certificates/) (0.17.0 (docs 0.17); docs 0.17, not version-pinned): The local CA, pyahu certs trust and the trust files pyahu up writes.
+- [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) (0.18.0 (docs 0.18); docs 0.18, not version-pinned): pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.
+- [Pyahu CLI: local certificates](https://cli.pyahu.io/docs/certificates/) (0.18.0 (docs 0.18); docs 0.18, not version-pinned): The local CA, pyahu certs trust and the trust files pyahu up writes.
 - [k3d](https://k3d.io/stable/) (n/a, not version-pinned): k3s in Docker: the local cluster the Pyahu CLI creates.
 - [mise: tasks](https://mise.jdx.dev/tasks/) (2026.11.12 (docs 2026.11); docs 2026.11, not version-pinned): Tasks in mise.toml: depends, tasks that run in parallel with their names on each line, and how a run stops.
 - [mise: running tasks](https://mise.jdx.dev/tasks/running-tasks.html) (2026.11.12 (docs 2026.11); docs 2026.11, not version-pinned): Parallel tasks, the prefix output, and that a failing task stops the ones still running.
 - [Pyahu Toolchain](https://toolchain.pyahu.io/docs/) (n/a, not version-pinned): The tools a generated project uses, installed by mise from shared profiles; the project's mise.toml holds only its tasks.
 - [Gradle: continuous build](https://docs.gradle.org/9.9.2/userguide/continuous_builds.html) (9.9.2): --continuous runs the build again when an input file changes, so classes stay compiled outside the IDE.
 - [Gradle: JavaExec debugOptions](https://docs.gradle.org/9.9.2/dsl/org.gradle.api.tasks.JavaExec.html#org.gradle.api.tasks.JavaExec:debugOptions) (9.9.2): The JDWP agent of a JavaExec task such as bootRun: host, port, server and suspend.
+- [k3d: using image registries](https://k3d.io/stable/usage/registries/) (n/a, not version-pinned): A registry created with the cluster, and the mirrors in registries.yaml that let nodes pull a local image name.
+- [k3s: CoreDNS custom configuration imports](https://docs.k3s.io/advanced#coredns-custom-configuration-imports) (n/a, not version-pinned): The coredns-custom ConfigMap whose override files k3s imports, where the Pyahu CLI makes *.localhost hosts resolve in the cluster.
 - [Tilt documentation](https://docs.tilt.dev/) (n/a, not version-pinned): Market precedent: a team's local Kubernetes environment from one file in the repository.
 - [Skaffold documentation](https://skaffold.dev/docs/) (n/a, not version-pinned): Market precedent: continuous local development against Kubernetes from skaffold.yaml.
 - [DevSpace introduction](https://www.devspace.sh/docs/getting-started/introduction) (n/a, not version-pinned): Market precedent: a development environment on Kubernetes from devspace.yaml.

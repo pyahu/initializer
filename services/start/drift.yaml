@@ -31,7 +31,15 @@ rules:
   - { path: gradlew, mode: same }
   - { path: gradlew.bat, mode: same }
   - { path: gradle/wrapper/**, mode: same }
-  - { path: deploy/**, mode: same }
+  - { path: deploy/base/**, mode: same }
+  - { path: deploy/overlays/dev/**, mode: same }
+  - { path: deploy/overlays/prod/**, mode: same }
+  - path: deploy/apply.sh
+    mode: adapted
+    why: Without the local environment. The generator has no pyahu.yaml, so it has no local cluster to run in.
+  - path: deploy/overlays/local/**
+    mode: omitted
+    why: The generator has no pyahu.yaml, so it has no local cluster to run in.
   - { path: src/main/java/io/pyahu/start/Application.java, mode: same }
   - { path: src/main/java/io/pyahu/start/package-info.java, mode: same }
   - { path: src/main/java/io/pyahu/start/config/**, mode: same }
