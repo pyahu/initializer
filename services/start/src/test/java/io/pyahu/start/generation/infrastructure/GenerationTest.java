@@ -161,6 +161,20 @@ class GenerationTest {
         assertThat(layered).doesNotContain("jmolecules");
     }
 
+    /**
+     * The single-hexagonal fixture copies these two files with a plain replace of [[dbName]] and [[name]]
+     * (fixtures/single-hexagonal/build.gradle.kts), so they hold no section.
+     */
+    @Test
+    void theRoleScriptsTheFixtureCopiesHoldNoSection() {
+        for (String file : List.of("postgres/db/roles.sql", "postgres/db/init-local.sh")) {
+            String raw = new String(templates.read(file), java.nio.charset.StandardCharsets.UTF_8);
+            assertThat(raw.replace("[[dbName]]", "").replace("[[name]]", ""))
+                    .as(file)
+                    .doesNotContain("[[");
+        }
+    }
+
     /** The database image of the tests, the local stack and CI is the baseline's, by digest. */
     @Test
     void postgresRunsTheBaselineImage() {

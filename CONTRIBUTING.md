@@ -182,7 +182,8 @@ place and give it a new `id` (`v0.1-b4` after `v0.1-b3`); git keeps the earlier 
 when a resolved version, image digest or `java -version` differs from it.
 
 A pin with `managedBy` must equal what the managing BOM gives its `coordinates`; `guidekit boms`
-checks this weekly.
+checks this weekly. A `managedBy` that names a `tool` says the version is that tool's default, such as the ZITADEL
+of the Pyahu CLI; nothing resolves it automatically.
 
 ## Release notes
 

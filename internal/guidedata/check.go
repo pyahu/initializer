@@ -36,11 +36,13 @@ func (r *Repo) Check() []error {
 		}
 		for key, c := range rev.Components {
 			if c.ManagedBy != nil {
-				// managedBy names the Maven BOM that manages the version; guidekit boms resolves it there.
-				if bom, ok := rev.Components[*c.ManagedBy]; !ok {
+				// managedBy names what decides the version: a Maven BOM, which guidekit boms resolves on Maven
+				// Central, or a tool whose default it is, such as the ZITADEL of the Pyahu CLI.
+				if m, ok := rev.Components[*c.ManagedBy]; !ok {
 					add("versions %s: %s managedBy %s is not a component", rev.ID, key, *c.ManagedBy)
-				} else if bom.Kind != "maven-bom" || !strings.Contains(bom.Coordinates, ":") {
-					add("versions %s: %s managedBy %s, which is not a maven-bom with coordinates", rev.ID, key, *c.ManagedBy)
+				} else if !(m.Kind == "maven-bom" && strings.Contains(m.Coordinates, ":")) && m.Kind != "tool" {
+					add("versions %s: %s managedBy %s, which is neither a maven-bom with coordinates nor a tool",
+						rev.ID, key, *c.ManagedBy)
 				}
 			}
 		}

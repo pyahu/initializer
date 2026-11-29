@@ -135,6 +135,10 @@ func CheckBOMs(repo *guidedata.Repo) []error {
 				continue
 			}
 			bom := rev.Components[*c.ManagedBy]
+			if bom.Kind != "maven-bom" {
+				// A tool's default, such as ZITADEL in the Pyahu CLI: no BOM to resolve it in.
+				continue
+			}
 			ga := strings.SplitN(bom.Coordinates, ":", 2)
 			v, err := res.managed(ga[0], ga[1], bom.Version, c.Coordinates, 0)
 			switch {

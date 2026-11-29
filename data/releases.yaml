@@ -104,7 +104,8 @@ releases:
         trust store to every vertical's `bootRun`.
       - >-
         The baseline adds the Pyahu CLI 0.17.0, which generated projects need on the laptop, and ZITADEL 4.15.2, the
-        version `pyahu.yaml` names.
+        version `pyahu.yaml` names. The comments of `db/roles.sql` and `db/init-local.sh` name what runs them: `pyahu up`,
+        Docker Compose and the tests.
       - >-
         Checklist: LOCAL-02 and LOCAL-03 apply with Docker Compose only; LOCAL-04 names the three ways to start the
         dependencies; LOCAL-10 is generated; new LOCAL-11 (the two database roles on the laptop) and LOCAL-12 (a real

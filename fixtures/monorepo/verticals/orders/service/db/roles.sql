@@ -3,7 +3,8 @@
 --
 --   psql -v ON_ERROR_STOP=1 -v migrator_password=... -v app_password=... -d orders -f db/roles.sql
 --
--- pyahu up runs it too, with local passwords (pyahu.yaml), and so do the tests (db/init-local.sh).
+-- The local stack and the tests run it too, with local passwords: pyahu up through pyahu.yaml, Docker Compose and
+-- the tests through db/init-local.sh.
 
 CREATE ROLE orders_migrator LOGIN PASSWORD :'migrator_password';
 
