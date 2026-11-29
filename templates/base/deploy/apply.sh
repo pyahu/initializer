@@ -54,7 +54,13 @@ require_secret [[name]]-db-app username password
 require_secret [[name]]-db-migrator username password
 [[/postgres]]
 [[#webAuth]]
+[[#pyahu]]
+# In the local environment the frontend stays on the laptop (local development guide, step 11).
+test "$environment" = local || require_secret [[name]]-web-auth better-auth-secret oidc-client-secret
+[[/pyahu]]
+[[^pyahu]]
 require_secret [[name]]-web-auth better-auth-secret oidc-client-secret
+[[/pyahu]]
 [[/webAuth]]
 [[#postgres]]
 
@@ -65,5 +71,10 @@ job=$(apply migration -o name)
 apply application
 "${kube[@]}" -n "$namespace" rollout status deployment/[[name]] --timeout=10m
 [[#nextjs]]
+[[#pyahu]]
+test "$environment" = local || "${kube[@]}" -n "$namespace" rollout status deployment/[[name]]-web --timeout=10m
+[[/pyahu]]
+[[^pyahu]]
 "${kube[@]}" -n "$namespace" rollout status deployment/[[name]]-web --timeout=10m
+[[/pyahu]]
 [[/nextjs]]
