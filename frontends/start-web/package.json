@@ -11,6 +11,7 @@
     "start": "next start",
     "api": "openapi-typescript ../../services/start/src/main/openapi/start.yaml -o src/api/schema.d.ts",
     "api:check": "openapi-typescript ../../services/start/src/main/openapi/start.yaml -o src/api/schema.d.ts --check",
+    "agents:check": "node -e \"const g=require('next/dist/server/lib/generate-agent-files.js');for(const d of ['.','../../templates/nextjs/frontends/web'])if(!g.hasCurrentAgentRules(d)){console.error(d+'/AGENTS.md: the nextjs-agent-rules block differs from the one next dev writes; run next dev once and copy its block');process.exit(1)}\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {

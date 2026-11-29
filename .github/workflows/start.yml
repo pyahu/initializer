@@ -157,7 +157,7 @@ jobs:
       - name: Types match the contract
         run: >-
           docker run --rm -v "$PWD:/w" -w /w/frontends/start-web "$NODE_IMAGE"
-          sh -c 'npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run api:check'
+          sh -c 'npm ci --no-audit --no-fund && npm audit --audit-level=high && npm run api:check && npm run agents:check'
       - name: Image
         run: |
           deployment_id=$(git rev-parse HEAD)
