@@ -36,8 +36,11 @@ func (r *Repo) Check() []error {
 		}
 		for key, c := range rev.Components {
 			if c.ManagedBy != nil {
-				if _, ok := rev.Components[*c.ManagedBy]; !ok {
+				// managedBy names the Maven BOM that manages the version; guidekit boms resolves it there.
+				if bom, ok := rev.Components[*c.ManagedBy]; !ok {
 					add("versions %s: %s managedBy %s is not a component", rev.ID, key, *c.ManagedBy)
+				} else if bom.Kind != "maven-bom" || !strings.Contains(bom.Coordinates, ":") {
+					add("versions %s: %s managedBy %s, which is not a maven-bom with coordinates", rev.ID, key, *c.ManagedBy)
 				}
 			}
 		}

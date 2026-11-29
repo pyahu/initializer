@@ -267,8 +267,8 @@ revisions:
       zitadel:
         version: "4.15.2"
         kind: platform
-        managedBy: pyahu-cli
-        verifiedAt: "The Pyahu CLI 0.17.0 default; GitHub release v4.15.2 of zitadel/zitadel"
+        managedBy: null
+        verifiedAt: "The Pyahu CLI 0.17.0 default, named in pyahu.yaml; GitHub release v4.15.2 of zitadel/zitadel"
       kubernetes-1.36:
         version: "1.36.7"
         kind: platform

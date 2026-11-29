@@ -80,7 +80,7 @@ Then remove `compose.yaml`, `platform.compose.yaml`, each `verticals/<vertical>/
 | Component | v0.1-b6 | v0.1-b7 |
 | --- | --- | --- |
 | pyahu-cli | (new) | 0.17.0 |
-| zitadel | (new) | 4.15.2, from pyahu-cli |
+| zitadel | (new) | 4.15.2 |
 
 49 other components are unchanged.
 
