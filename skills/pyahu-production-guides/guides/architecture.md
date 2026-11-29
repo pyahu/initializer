@@ -4,7 +4,7 @@
 
 How a Spring Boot service is split into capabilities, what goes inside each one and how tests keep the rules true.
 
-On the web: https://initializer.pyahu.io/guides/architecture/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/architecture/. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
 
 A new developer opens the service and asks where the order rules live. Someone answers "in OrderService, a bit in
 the controller and the SQL handles the rest". Every change touches five packages and nobody is sure what

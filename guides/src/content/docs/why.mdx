@@ -82,7 +82,9 @@ That last part matters. Advice has limits and a guide that hides them gets appli
 - **The architecture is your choice.** The generator offers hexagonal and DDD layered and the guides
   compare the other styles honestly, even the ones it does not generate.
 - **The generated project is plain.** Spring Boot, Gradle and Kubernetes, with no runtime library of ours
-  inside. It does not need Pyahu to build or to run.
+  inside. It does not need Pyahu to build or to run in production. On the laptop it starts its dependencies with
+  the [Pyahu CLI](https://cli.pyahu.io), MIT licensed and made by the same authors; a project of one service can
+  use Docker Compose instead ([local development guide](/guides/local-development/#local-compose)).
 - **Generate once, then it is yours.** There is no managed upgrade that rewrites your code. You keep it current
   with your own tools, as the [build quality guide](/guides/build-quality/) shows.
 

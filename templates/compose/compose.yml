@@ -1,5 +1,6 @@
-# The local loop (local development guide). `./gradlew bootRun` starts these containers and Spring Boot
-# connects to them; telemetry goes to Grafana on http://localhost:3000 (admin/admin). Never in production.
+# The local loop with Docker Compose (local development guide, step 3). `./gradlew bootRun` starts these containers
+# and Spring Boot connects to them; telemetry goes to Grafana on http://localhost:3000 (admin/admin). Never in
+# production.
 services:
   otel-lgtm:
     image: [[lgtmImage]]

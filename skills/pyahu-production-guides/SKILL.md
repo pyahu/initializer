@@ -9,7 +9,7 @@ description: Production practices for Spring Boot 4.2 services on Java 25 and Ku
 
 The practices Pyahu follows in every service it generates, written as guides for people and tools alike.
 Each guide answers a few questions, one step per question. The code in them is cut from a service that CI
-builds and tests on every change. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
+builds and tests on every change. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
 The same guides are on the web at https://initializer.pyahu.io/guides/. A project that already follows them can be
 generated at https://start.pyahu.io/.
 
@@ -309,16 +309,18 @@ Turn a commit into a running pod you can trust.
 
 Work fast locally, add services and put a frontend next to them.
 
-**[Local development](guides/local-development.md)**: A fast local loop for a Spring Boot 4.2 service, with the real database and telemetry running next to it.
+**[Local development](guides/local-development.md)**: A fast local loop for a Spring Boot 4.2 service, with the real database, identity provider and telemetry running next to it.
 
 1. Why run real dependencies instead of mocks?
-2. How do I start the dependencies with the app?
-3. Can I declare the containers in Java instead?
-4. How do I see traces, metrics and logs on my laptop?
-5. How do I keep local settings close to production?
-6. How do I get fast restarts while I code?
-7. How do I get useful data into the local database?
-8. When is a local Kubernetes worth it?
+2. How do I start the dependencies?
+3. Can I use Docker Compose instead?
+4. Can I declare the containers in Java instead?
+5. How do I sign in on the laptop?
+6. How do I see traces, metrics and logs on my laptop?
+7. How do I keep local settings close to production?
+8. How do I get fast restarts while I code?
+9. How do I get useful data into the local database?
+10. When should the service itself run in a local cluster?
 
 **[Monorepos with several services](guides/monorepo.md)**: Keep several Spring Boot services in one Gradle build without turning them into one distributed monolith.
 

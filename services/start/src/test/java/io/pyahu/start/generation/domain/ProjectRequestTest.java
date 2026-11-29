@@ -63,6 +63,20 @@ class ProjectRequestTest {
         assertThat(r.architecture()).isEqualTo(Architecture.DDD_LAYERED);
     }
 
+    /** The Pyahu CLI takes a stack name of at most 48 characters; Docker Compose has no such limit here. */
+    @Test
+    void thePyahuStackNameFitsTheCli() {
+        String fits = "a".repeat(48);
+        String longer = "a".repeat(49);
+        assertThat(ProjectRequest.of(Map.of("name", fits)).pyahu()).isTrue();
+        assertThat(catchThrowableOfType(InvalidProjectRequest.class, () -> ProjectRequest.of(Map.of("name", longer)))
+                        .errors())
+                .singleElement()
+                .satisfies(e -> assertThat(e.field()).isEqualTo("name"));
+        assertThat(ProjectRequest.of(Map.of("name", longer, "local", "compose")).pyahu())
+                .isFalse();
+    }
+
     @Test
     void reportsEveryRejectedFieldAtOnce() {
         InvalidProjectRequest e = catchThrowableOfType(

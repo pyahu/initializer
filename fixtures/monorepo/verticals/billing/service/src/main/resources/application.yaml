@@ -15,7 +15,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8090/default}
+          issuer-uri: ${OIDC_ISSUER_URI:https://zitadel.localhost}
           audiences: ${OIDC_AUDIENCE:monorepo}
           jws-algorithms: RS256
   grpc:
@@ -31,9 +31,6 @@ spring:
       keepalive:
         connection:
           max-age: 5m
-  docker:
-    compose:
-      lifecycle-management: start-only
 
 server:
   request:

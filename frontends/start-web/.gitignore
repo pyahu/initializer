@@ -2,4 +2,6 @@ node_modules/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+# The client pyahu up writes for the frontend, and any local override.
+.env*.local
 test-results/

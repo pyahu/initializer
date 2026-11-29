@@ -118,9 +118,9 @@ rules:
   - path: CHECKLIST.md
     mode: omitted
     why: The guides site holds the checklist of every guide.
-  - path: compose.yml
+  - path: pyahu.yaml
     mode: omitted
-    why: Not yet. Nothing runs next to the service on the laptop, so its telemetry has nowhere to go.
+    why: Not needed. The generator has no database and no login, so the only local dependency would be Grafana LGTM for its telemetry.
   - path: src/main/java/io/pyahu/start/ping/**
     mode: omitted
     why: The sample capability; the app's capability is generation.

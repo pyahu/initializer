@@ -17,7 +17,13 @@ function create() {
         config: [
           {
             providerId: 'oidc',
+[[#pyahu]]
+            // pyahu up writes the issuer, client ID and secret of ZITADEL to .env.development.local.
+            discoveryUrl: `${process.env.OIDC_ISSUER_URI ?? 'https://zitadel.localhost'}/.well-known/openid-configuration`,
+[[/pyahu]]
+[[^pyahu]]
             discoveryUrl: `${process.env.OIDC_ISSUER_URI ?? 'http://localhost:8090/default'}/.well-known/openid-configuration`,
+[[/pyahu]]
             requireIdTokenVerification: true,
             clientId: process.env.OIDC_CLIENT_ID ?? '[[name]]-web',
             clientSecret: process.env.OIDC_CLIENT_SECRET ?? 'local',

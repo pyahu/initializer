@@ -1,56 +1,57 @@
 ---
-// Flow: the local loop. The app starts its containers and Boot wires them back as service connections.
+// Flow: the local loop. pyahu up starts the real dependencies in a local cluster; the app runs on the laptop.
 import Diagram from "../Diagram.astro";
 ---
 <Diagram id="local-loop-stack"
-  caption="The local loop: the app starts its real dependencies and Spring Boot wires them back, with no URLs in your config."
-  description="Three numbered stages from left to right. 1, code: the app runs in your IDE with devtools, which restarts it on every compile. 2, start, recommended: Spring Boot's Docker Compose support reads compose.yml and runs docker compose up when the app starts; optional, dashed: Testcontainers beans started by a TestApplication launcher with bootTestRun do the same from Java. 3, containers: postgres:18.7, the same version as production and grafana/otel-lgtm:0.41.1 with OTLP on port 4318 and Grafana on port 3000. A highlighted path returns from the containers to the app: service connections, where Boot takes the URL, user and password from each container, so the config holds none of them. Failure, at the bottom: mocks or an embedded database pass on the laptop, then the first real query fails in CI or production.">
-  <svg viewBox="0 0 1000 430">
+  caption="The local loop: pyahu up starts the real dependencies once, and the app on your laptop connects to them as it would in production."
+  description="Three numbered stages from left to right. 1, code: the app runs on your laptop with ./gradlew bootRun and devtools, which restarts it on every compile. 2, start, recommended: pyahu up reads pyahu.yaml and starts the dependencies in a local k3d cluster; optional, dashed: for one service, Spring Boot's Docker Compose support reads compose.yml and runs docker compose up when the app starts. 3, local cluster: postgres:18.7, the version production runs, with its two roles; ZITADEL over HTTPS with the project, app and test user already there; grafana/otel-lgtm:0.41.1 with OTLP on port 4318 and Grafana on https://grafana.localhost. A highlighted path returns from the cluster to the app: bootRun passes the database roles, the OTLP endpoint and the trust store of the local CA, so application.yaml holds no password. Failure, at the bottom: mocks or an embedded database pass on the laptop, then the first real query fails in CI or production.">
+  <svg viewBox="0 0 1000 500">
     <defs>
       <marker id="local-loop-stack-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="dg-marker" /></marker>
       <marker id="local-loop-stack-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="dg-marker dg-accent" /></marker>
     </defs>
     <text x="20" y="32" class="dg-group">1 · CODE</text>
     <text x="320" y="32" class="dg-group">2 · START</text>
-    <text x="650" y="32" class="dg-group">3 · CONTAINERS</text>
+    <text x="650" y="32" class="dg-group">3 · LOCAL CLUSTER</text>
 
     <rect x="20" y="50" width="250" height="110" rx="6" class="dg-box dg-emphasis" />
-    <text x="36" y="78" class="dg-title">App in your IDE</text>
-    <text x="36" y="104" class="dg-detail">devtools restarts it</text>
-    <text x="36" y="124" class="dg-detail">on every compile</text>
+    <text x="36" y="78" class="dg-title">App on your laptop</text>
+    <text x="36" y="104" class="dg-detail">./gradlew bootRun, devtools</text>
+    <text x="36" y="124" class="dg-detail">restarts it on every compile</text>
     <text x="36" y="144" class="dg-detail">same config keys as prod</text>
 
     <path d="M270 92 H318" class="dg-line dg-accent" marker-end="url(#local-loop-stack-accent)" />
     <rect x="320" y="50" width="280" height="84" rx="6" class="dg-box dg-emphasis" />
-    <text x="336" y="78" class="dg-title">Docker Compose support</text>
-    <text x="336" y="102" class="dg-detail">reads compose.yml</text>
-    <text x="336" y="122" class="dg-detail">docker compose up at start</text>
+    <text x="336" y="78" class="dg-title">pyahu up</text>
+    <text x="336" y="102" class="dg-detail">reads pyahu.yaml</text>
+    <text x="336" y="122" class="dg-detail">a k3d cluster that stays up</text>
 
     <path d="M200 160 V212 H318" class="dg-line dg-dash" marker-end="url(#local-loop-stack-arrow)" />
     <rect x="320" y="170" width="280" height="84" rx="6" class="dg-box" />
-    <text x="336" y="198" class="dg-title">or Testcontainers</text>
-    <text x="336" y="222" class="dg-detail">TestApplication launcher</text>
-    <text x="336" y="242" class="dg-detail">./gradlew bootTestRun</text>
+    <text x="336" y="198" class="dg-title">or Docker Compose support</text>
+    <text x="336" y="222" class="dg-detail">one service, compose.yml</text>
+    <text x="336" y="242" class="dg-detail">docker compose up at start</text>
 
-    <path d="M600 92 H648" class="dg-line dg-accent" marker-end="url(#local-loop-stack-accent)" />
-    <path d="M600 110 C624 110 624 212 648 212" class="dg-line dg-accent" marker-end="url(#local-loop-stack-accent)" />
+    <path d="M600 80 H648" class="dg-line dg-accent" marker-end="url(#local-loop-stack-accent)" />
+    <path d="M600 100 C624 100 624 180 648 180" class="dg-line dg-accent" marker-end="url(#local-loop-stack-accent)" />
+    <path d="M600 118 C624 118 624 280 648 280" class="dg-line dg-accent" marker-end="url(#local-loop-stack-accent)" />
     <path d="M600 212 C624 212 624 100 648 100" class="dg-line dg-dash" />
-    <path d="M600 230 H648" class="dg-line dg-dash" />
 
-    <rect x="650" y="50" width="330" height="84" rx="6" class="dg-box" />
+    <rect x="650" y="50" width="330" height="76" rx="6" class="dg-box" />
     <text x="666" y="78" class="dg-title">postgres:18.7</text>
-    <text x="666" y="102" class="dg-detail">the version production runs</text>
-    <text x="666" y="122" class="dg-detail">port mapped by Docker</text>
-    <rect x="650" y="170" width="330" height="84" rx="6" class="dg-box" />
-    <text x="666" y="198" class="dg-title">grafana/otel-lgtm:0.41.1</text>
-    <text x="666" y="222" class="dg-detail">OTLP on :4318</text>
-    <text x="666" y="242" class="dg-detail">Grafana on :3000</text>
+    <text x="666" y="104" class="dg-detail">the two roles of production</text>
+    <rect x="650" y="146" width="330" height="76" rx="6" class="dg-box" />
+    <text x="666" y="174" class="dg-title">ZITADEL over HTTPS</text>
+    <text x="666" y="200" class="dg-detail">project, app and test user</text>
+    <rect x="650" y="242" width="330" height="76" rx="6" class="dg-box" />
+    <text x="666" y="270" class="dg-title">grafana/otel-lgtm:0.41.1</text>
+    <text x="666" y="296" class="dg-detail">OTLP on :4318, grafana.localhost</text>
 
-    <path d="M815 254 V292 H145 V162" class="dg-line dg-accent" marker-end="url(#local-loop-stack-accent)" />
-    <text x="480" y="312" text-anchor="middle" class="dg-note dg-accent">service connections: Boot takes URL, user and password from each container</text>
+    <path d="M815 318 V356 H145 V162" class="dg-line dg-accent" marker-end="url(#local-loop-stack-accent)" />
+    <text x="480" y="376" text-anchor="middle" class="dg-note dg-accent">bootRun passes the roles, the OTLP endpoint and the local CA: no password in application.yaml</text>
 
-    <rect x="20" y="340" width="960" height="64" rx="6" class="dg-box dg-fail" />
-    <text x="36" y="366" class="dg-title">✕ Mocks or an embedded database</text>
-    <text x="36" y="390" class="dg-detail">pass on the laptop, then the first real query fails in CI or production</text>
+    <rect x="20" y="410" width="960" height="64" rx="6" class="dg-box dg-fail" />
+    <text x="36" y="436" class="dg-title">✕ Mocks or an embedded database</text>
+    <text x="36" y="460" class="dg-detail">pass on the laptop, then the first real query fails in CI or production</text>
   </svg>
 </Diagram>

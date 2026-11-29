@@ -208,6 +208,39 @@ pitest {
 tasks.check {
     dependsOn(integrationTest, tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification, tasks.pitest)
 }
+[[#pyahu]]
+
+// On the laptop the service runs against the stack of pyahu.yaml (local development guide, step 2).
+tasks.bootRun {
+[[#postgres]]
+    // It connects as the runtime role and migrates on start as the migration role: the two roles of production,
+    // which db/roles.sql creates (database guide, steps 4 and 5).
+    args("--spring.liquibase.enabled=true")
+    environment("SPRING_DATASOURCE_USERNAME", "[[dbName]]_app")
+    environment("SPRING_DATASOURCE_PASSWORD", "local")
+    environment("SPRING_LIQUIBASE_USER", "[[dbName]]_migrator")
+    environment("SPRING_LIQUIBASE_PASSWORD", "local")
+[[/postgres]]
+    // Traces, metrics and logs go to Grafana LGTM (local development guide, step 6).
+    environment("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
+[[#oidc]]
+    // ZITADEL answers over HTTPS with a certificate of the local CA. pyahu up writes a trust store with that CA and
+    // the public roots; its password protects nothing secret (local development guide, step 5).
+    val trustStore = file(".pyahu/local/certs/truststore.p12")
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        if (trustStore.exists()) {
+            listOf(
+                "-Djavax.net.ssl.trustStore=${trustStore.absolutePath}",
+                "-Djavax.net.ssl.trustStorePassword=pyahu-local",
+            )
+        } else {
+            emptyList()
+        }
+    })
+[[/oidc]]
+}
+[[/pyahu]]
+[[^pyahu]]
 [[#postgres]]
 
 // On the laptop the application migrates on start, as the one database user (database guide, steps 4 and 5).
@@ -215,6 +248,7 @@ tasks.bootRun {
     args("--spring.liquibase.enabled=true")
 }
 [[/postgres]]
+[[/pyahu]]
 [[#grpc]]
 
 // On the laptop gRPC answers reflection, so grpcurl can list the methods (gRPC services guide, step 8).

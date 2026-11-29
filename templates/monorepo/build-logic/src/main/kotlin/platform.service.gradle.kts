@@ -39,7 +39,6 @@ dependencies {
     "implementation"(lib("spring-boot-starter-opentelemetry"))
     "implementation"(lib("opentelemetry-logback-appender"))
 
-    "developmentOnly"(lib("spring-boot-docker-compose"))
     "developmentOnly"(lib("spring-boot-devtools"))
 
     "testImplementation"(lib("spring-boot-starter-webmvc-test"))
@@ -154,4 +153,22 @@ tasks.cyclonedxBom {
 
 tasks.named("build") {
     dependsOn(tasks.cyclonedxBom)
+}
+
+// On the laptop every vertical runs against the stack of the root pyahu.yaml (local development guide, step 2).
+// Telemetry goes to Grafana LGTM (step 6). ZITADEL answers over HTTPS with a certificate of the local CA; pyahu up
+// writes a trust store with that CA and the public roots, whose password protects nothing secret (step 5).
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    environment("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
+    val trustStore = isolated.rootProject.projectDirectory.file(".pyahu/local/certs/truststore.p12").asFile
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        if (trustStore.exists()) {
+            listOf(
+                "-Djavax.net.ssl.trustStore=${trustStore.absolutePath}",
+                "-Djavax.net.ssl.trustStorePassword=pyahu-local",
+            )
+        } else {
+            emptyList()
+        }
+    })
 }

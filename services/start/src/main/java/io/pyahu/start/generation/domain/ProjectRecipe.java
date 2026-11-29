@@ -41,6 +41,8 @@ public final class ProjectRecipe {
         // Without REST the service has no OpenAPI contract and the sample no controller.
         files(d, BASE, "", file -> rest || !file.equals("src/main/openapi/api.yaml") ? file : null);
         files(d, architecture, "", file -> rest || !restOnly(file) ? file : null);
+        // pyahu.yaml for the Pyahu CLI, or compose.yml for Docker Compose (local development guide, steps 2 and 3).
+        files(d, request.pyahu() ? "pyahu" : "compose");
         base(d);
         switch (request.architecture()) {
             case HEXAGONAL -> hexagonal(d);
@@ -143,8 +145,6 @@ public final class ProjectRecipe {
             }
             grpc(d);
         }
-        // Verticals started one by one share the platform's containers: none stops them when it stops.
-        property(d, "spring.docker.compose.lifecycle-management", "start-only");
         files(d, "vertical", prefix, file -> {
             String path = file.replace("_vertical_", vertical.name());
             // The vertical's own guide and its contract sit beside the service, not in it.
@@ -299,8 +299,6 @@ public final class ProjectRecipe {
             version(d, "jmolecules", "jmolecules-bom");
             library(d, "jmolecules-bom", "org.jmolecules:jmolecules-bom", "jmolecules");
         }
-        // CI keeps the PostgreSQL image ready for a vertical with a database, also one added later.
-        d.add(new Value("postgresImage", image(baseline, "postgres-image")));
         for (Vertical v : request.verticals()) {
             d.add(new PlatformVertical(
                     v.name(),
@@ -361,6 +359,12 @@ public final class ProjectRecipe {
                         "grafana/otel-lgtm:" + b.version("otel-lgtm-image") + "@"
                                 + b.required("otel-lgtm-image", Pin::digest, "digest")))
                 .add(new Value("podSecurityVersion", podSecurityVersion(b)))
+                // The local stack's PostgreSQL also holds ZITADEL's data, so a project without a database names it too;
+                // the platform's CI keeps it ready for a vertical with a database, also one added later.
+                .add(new Value("postgresImage", image(b, "postgres-image")))
+                // The local stack of pyahu.yaml (local development guide, steps 2 and 5).
+                .add(new Value("pyahuCliVersion", b.version("pyahu-cli")))
+                .add(new Value("zitadelVersion", "v" + b.version("zitadel")))
                 .add(new Value("architectureTitle", r.architecture().title()))
                 .add(new Value("architectureGuide", r.architecture().guide()));
 
@@ -415,11 +419,14 @@ public final class ProjectRecipe {
         d.add(new Dependency(Section.MAIN, "implementation", "libs.opentelemetry.logback.appender"));
         implementation(d, "jspecify", "org.jspecify:jspecify");
 
-        // Local loop only: never in the production jar (local development guide, steps 2 and 6).
-        library(d, "spring-boot-docker-compose", "org.springframework.boot:spring-boot-docker-compose", null);
+        // Local loop only: never in the production jar (local development guide, steps 3 and 8). With the Pyahu CLI
+        // the build passes the local settings to bootRun instead of Docker Compose support (step 2).
+        if (!r.pyahu()) {
+            library(d, "spring-boot-docker-compose", "org.springframework.boot:spring-boot-docker-compose", null);
+            d.add(new Dependency(Section.DEVELOPMENT, "developmentOnly", "libs.spring.boot.docker.compose"));
+        }
         library(d, "spring-boot-devtools", "org.springframework.boot:spring-boot-devtools", null);
-        d.add(new Dependency(Section.DEVELOPMENT, "developmentOnly", "libs.spring.boot.docker.compose"))
-                .add(new Dependency(Section.DEVELOPMENT, "developmentOnly", "libs.spring.boot.devtools"));
+        d.add(new Dependency(Section.DEVELOPMENT, "developmentOnly", "libs.spring.boot.devtools"));
 
         library(d, "error-prone-core", "com.google.errorprone:error_prone_core", "error-prone");
         library(d, "nullaway", "com.uber.nullaway:nullaway", "nullaway");
@@ -503,7 +510,6 @@ public final class ProjectRecipe {
         // Unquoted SQL names: the database, the schema and the roles share this prefix.
         String db = r.name().replace('-', '_');
         d.add(new Value("dbName", db))
-                .add(new Value("postgresImage", image(b, "postgres-image")))
                 .add(new Value("postgresVersion", b.version("postgres-image")))
                 .add(new Value("postgresDigest", b.required("postgres-image", Pin::digest, "digest")));
 
@@ -523,7 +529,8 @@ public final class ProjectRecipe {
         test(d, "testcontainers-junit-jupiter", "org.testcontainers:testcontainers-junit-jupiter", null);
         test(d, "testcontainers-postgresql", "org.testcontainers:testcontainers-postgresql", null);
 
-        // A local default the Deployment replaces; Docker Compose replaces it on the laptop (configuration guide).
+        // A local default the Deployment replaces: the database of pyahu.yaml, or Docker Compose's on the laptop
+        // (configuration guide).
         property(d, "spring.datasource.url", "jdbc:postgresql://localhost:5432/" + db);
         // A small, fixed pool and short waits, in milliseconds (database guide, steps 1, 2 and 9).
         property(d, "spring.datasource.hikari.maximum-pool-size", "5");
@@ -607,11 +614,13 @@ public final class ProjectRecipe {
                 "spring-boot-starter-security-oauth2-resource-server-test",
                 "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test",
                 null);
-        // The local defaults point at the mock identity provider of compose.yml.
+        // The local defaults point at ZITADEL of pyahu.yaml, or at the mock identity provider of compose.yml.
         property(
                 d,
                 "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-                "${OIDC_ISSUER_URI:http://localhost:8090/default}");
+                r.pyahu()
+                        ? "${OIDC_ISSUER_URI:https://zitadel.localhost}"
+                        : "${OIDC_ISSUER_URI:http://localhost:8090/default}");
         // A vertical accepts the platform's audience, so one login reaches every vertical (ADR 0004).
         String audience = d.hasValue("platform") ? d.value("platform") : r.name();
         d.add(new Value("audience", audience));

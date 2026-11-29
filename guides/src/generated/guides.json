@@ -1,12 +1,12 @@
 {
-  "active": "v0.1-b6",
+  "active": "v0.1-b7",
   "generatedBy": "guidekit generate",
   "guides": {
     "architecture": {
       "id": "architecture",
       "title": "Architecture: hexagonal and DDD layered",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "4 of 8 steps are tested here (4 tested claims: 4 compiled)",
       "draft": false,
       "sources": [],
@@ -348,7 +348,7 @@
       "id": "architecture-styles",
       "title": "Architecture styles compared",
       "state": "explanatory",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": false,
       "sources": [],
@@ -618,7 +618,7 @@
       "id": "build-quality",
       "title": "Build and code quality",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "7 of 9 steps are tested here (7 tested claims: 7 compiled)",
       "draft": false,
       "sources": [],
@@ -1105,7 +1105,7 @@
       "id": "caching",
       "title": "Caching with Valkey",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -1374,7 +1374,7 @@
       "id": "ci-pipelines",
       "title": "CI pipelines",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "3 of 9 steps are tested here (3 tested claims: 2 reproduced, 1 compiled)",
       "draft": false,
       "sources": [],
@@ -1764,7 +1764,7 @@
       "id": "configuration",
       "title": "Configuration and secrets",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "2 of 8 steps are tested here (2 tested claims: 2 reproduced)",
       "draft": false,
       "sources": [
@@ -2071,7 +2071,7 @@
       "id": "container-image",
       "title": "The container image and supply chain",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "3 of 8 steps are tested here (3 tested claims: 2 reproduced, 1 compiled)",
       "draft": false,
       "sources": [
@@ -2541,7 +2541,7 @@
       "id": "database",
       "title": "The database in production",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "3 of 9 steps are tested here (3 tested claims: 3 reproduced)",
       "draft": false,
       "sources": [
@@ -2872,7 +2872,7 @@
           "version": "4.2.0 (docs 4.2)",
           "docVersion": "4.2",
           "pinned": true,
-          "purpose": "Database initialization (Liquibase).",
+          "purpose": "Database initialization (Liquibase), with spring.liquibase.user for a migration role of its own.",
           "later": false
         },
         {
@@ -2991,7 +2991,7 @@
       "id": "grpc",
       "title": "gRPC services",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "4 of 10 steps are tested here (4 tested claims: 4 reproduced)",
       "draft": false,
       "sources": [],
@@ -3664,7 +3664,7 @@
       "id": "grpc-frontend",
       "title": "gRPC behind a Next.js frontend",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -4173,7 +4173,7 @@
       "id": "http-clients",
       "title": "HTTP clients and resilience",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "1 of 8 steps is tested here (1 tested claim: 1 reproduced)",
       "draft": false,
       "sources": [
@@ -4513,7 +4513,7 @@
       "id": "jpa-and-jooq",
       "title": "JPA and jOOQ",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -4875,7 +4875,7 @@
       "id": "jvm-in-containers",
       "title": "The JVM in containers",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "5 of 8 steps are tested here (10 tested claims: 1 measured, 9 reproduced)",
       "draft": false,
       "sources": [
@@ -5448,7 +5448,7 @@
       "id": "kafka",
       "title": "Kafka with the outbox",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -5846,7 +5846,7 @@
       "id": "kubernetes-deployment",
       "title": "Deploying to Kubernetes",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "1 of 9 steps is tested here (1 tested claim: 1 reproduced)",
       "draft": false,
       "sources": [
@@ -6194,7 +6194,7 @@
       "id": "kubernetes-manifests",
       "title": "Kubernetes manifests: plain, Helm or Kustomize",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [
@@ -6506,8 +6506,8 @@
       "id": "local-development",
       "title": "Local development",
       "state": "draft",
-      "baseline": "v0.1-b6",
-      "coverage": "2 of 8 steps are tested here (2 tested claims: 2 reproduced)",
+      "baseline": "v0.1-b7",
+      "coverage": "2 of 10 steps are tested here (2 tested claims: 2 reproduced)",
       "draft": false,
       "sources": [],
       "questions": [
@@ -6519,60 +6519,72 @@
         },
         {
           "id": "LOCAL-Q2",
-          "text": "How do I start the dependencies with the app?",
+          "text": "How do I start the dependencies?",
+          "answeredIn": "local-stack",
+          "cardTitle": "2. How do I start the dependencies?"
+        },
+        {
+          "id": "LOCAL-Q9",
+          "text": "Can I use Docker Compose instead?",
           "answeredIn": "local-compose",
-          "cardTitle": "2. How do I start the dependencies with the app?"
+          "cardTitle": "3. Can I use Docker Compose instead?"
         },
         {
           "id": "LOCAL-Q3",
           "text": "Can I declare the containers in Java instead?",
           "answeredIn": "local-testcontainers",
-          "cardTitle": "3. Can I declare the containers in Java instead?"
+          "cardTitle": "4. Can I declare the containers in Java instead?"
+        },
+        {
+          "id": "LOCAL-Q10",
+          "text": "How do I sign in on the laptop?",
+          "answeredIn": "local-sign-in",
+          "cardTitle": "5. How do I sign in on the laptop?"
         },
         {
           "id": "LOCAL-Q4",
           "text": "How do I see traces, metrics and logs on my laptop?",
           "answeredIn": "local-telemetry",
-          "cardTitle": "4. How do I see traces, metrics and logs on my laptop?"
+          "cardTitle": "6. How do I see traces, metrics and logs on my laptop?"
         },
         {
           "id": "LOCAL-Q5",
           "text": "How do I keep local settings close to production?",
           "answeredIn": "local-same-config",
-          "cardTitle": "5. How do I keep local settings close to production?"
+          "cardTitle": "7. How do I keep local settings close to production?"
         },
         {
           "id": "LOCAL-Q6",
           "text": "How do I get fast restarts while I code?",
           "answeredIn": "local-devtools",
-          "cardTitle": "6. How do I get fast restarts while I code?"
+          "cardTitle": "8. How do I get fast restarts while I code?"
         },
         {
           "id": "LOCAL-Q7",
           "text": "How do I get useful data into the local database?",
           "answeredIn": "local-seed-data",
-          "cardTitle": "7. How do I get useful data into the local database?"
+          "cardTitle": "9. How do I get useful data into the local database?"
         },
         {
           "id": "LOCAL-Q8",
-          "text": "When is a local Kubernetes worth it?",
+          "text": "When should the service itself run in a local cluster?",
           "answeredIn": "local-kubernetes",
-          "cardTitle": "8. When is a local Kubernetes worth it?"
+          "cardTitle": "10. When should the service itself run in a local cluster?"
         }
       ],
       "cards": {
         "local-compose": {
-          "title": "2. How do I start the dependencies with the app?",
+          "title": "3. Can I use Docker Compose instead?",
           "coverage": "not tested here",
           "records": []
         },
         "local-devtools": {
-          "title": "6. How do I get fast restarts while I code?",
+          "title": "8. How do I get fast restarts while I code?",
           "coverage": "not tested here",
           "records": []
         },
         "local-kubernetes": {
-          "title": "8. When is a local Kubernetes worth it?",
+          "title": "10. When should the service itself run in a local cluster?",
           "coverage": "not tested here",
           "records": []
         },
@@ -6582,7 +6594,7 @@
           "records": []
         },
         "local-same-config": {
-          "title": "5. How do I keep local settings close to production?",
+          "title": "7. How do I keep local settings close to production?",
           "coverage": "1 tested claim: 1 reproduced",
           "records": [
             {
@@ -6594,12 +6606,22 @@
           ]
         },
         "local-seed-data": {
-          "title": "7. How do I get useful data into the local database?",
+          "title": "9. How do I get useful data into the local database?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "local-sign-in": {
+          "title": "5. How do I sign in on the laptop?",
+          "coverage": "not tested here",
+          "records": []
+        },
+        "local-stack": {
+          "title": "2. How do I start the dependencies?",
           "coverage": "not tested here",
           "records": []
         },
         "local-telemetry": {
-          "title": "4. How do I see traces, metrics and logs on my laptop?",
+          "title": "6. How do I see traces, metrics and logs on my laptop?",
           "coverage": "1 tested claim: 1 reproduced",
           "records": [
             {
@@ -6611,7 +6633,7 @@
           ]
         },
         "local-testcontainers": {
-          "title": "3. Can I declare the containers in Java instead?",
+          "title": "4. Can I declare the containers in Java instead?",
           "coverage": "not tested here",
           "records": []
         }
@@ -6622,32 +6644,40 @@
           "title": "1. Why run real dependencies instead of mocks?"
         },
         {
+          "id": "local-stack",
+          "title": "2. How do I start the dependencies?"
+        },
+        {
           "id": "local-compose",
-          "title": "2. How do I start the dependencies with the app?"
+          "title": "3. Can I use Docker Compose instead?"
         },
         {
           "id": "local-testcontainers",
-          "title": "3. Can I declare the containers in Java instead?"
+          "title": "4. Can I declare the containers in Java instead?"
+        },
+        {
+          "id": "local-sign-in",
+          "title": "5. How do I sign in on the laptop?"
         },
         {
           "id": "local-telemetry",
-          "title": "4. How do I see traces, metrics and logs on my laptop?"
+          "title": "6. How do I see traces, metrics and logs on my laptop?"
         },
         {
           "id": "local-same-config",
-          "title": "5. How do I keep local settings close to production?"
+          "title": "7. How do I keep local settings close to production?"
         },
         {
           "id": "local-devtools",
-          "title": "6. How do I get fast restarts while I code?"
+          "title": "8. How do I get fast restarts while I code?"
         },
         {
           "id": "local-seed-data",
-          "title": "7. How do I get useful data into the local database?"
+          "title": "9. How do I get useful data into the local database?"
         },
         {
           "id": "local-kubernetes",
-          "title": "8. When is a local Kubernetes worth it?"
+          "title": "10. When should the service itself run in a local cluster?"
         }
       ],
       "checklist": [
@@ -6663,20 +6693,24 @@
           "type": "generated-config",
           "card": "local-compose",
           "text": "spring-boot-docker-compose is a developmentOnly dependency and compose.yml sits next to the app, with a healthcheck per service.",
-          "tags": []
+          "tags": [
+            "pyahuCli: false"
+          ]
         },
         {
           "id": "LOCAL-03",
           "type": "verified-behaviour",
           "card": "local-compose",
           "text": "No connection URL, user or password for a local container appears in application.yaml; service connections provide them.",
-          "tags": []
+          "tags": [
+            "pyahuCli: false"
+          ]
         },
         {
           "id": "LOCAL-04",
           "type": "generated-config",
           "card": "local-testcontainers",
-          "text": "Containers are started one way only, Docker Compose support or Testcontainers at development time, never both.",
+          "text": "Local dependencies are started one way only at development time, the Pyahu CLI, Docker Compose support or Testcontainers, never two of them.",
           "tags": []
         },
         {
@@ -6718,15 +6752,135 @@
         },
         {
           "id": "LOCAL-10",
-          "type": "deployment-prerequisite",
-          "card": "local-kubernetes",
-          "text": "pyahu.yaml lists the services the project needs, so pyahu up starts the same local stack for every developer.",
+          "type": "generated-config",
+          "card": "local-stack",
+          "text": "pyahu.yaml lists the services the project needs, with the images production runs, so pyahu up starts the same local stack for every developer.",
           "tags": [
+            "pyahuCli: true"
+          ]
+        },
+        {
+          "id": "LOCAL-11",
+          "type": "generated-config",
+          "card": "local-stack",
+          "text": "On the laptop the service connects as the runtime role and migrates as the migration role that db/roles.sql creates; no user or password appears in application.yaml.",
+          "tags": [
+            "database: postgres",
+            "pyahuCli: true"
+          ]
+        },
+        {
+          "id": "LOCAL-12",
+          "type": "generated-config",
+          "card": "local-sign-in",
+          "text": "The laptop signs in with a real OIDC provider over HTTPS, and the service and the frontend trust the local CA through the files pyahu up writes; no certificate check is turned off.",
+          "tags": [
+            "auth: true",
             "pyahuCli: true"
           ]
         }
       ],
       "references": [
+        {
+          "id": "local-pyahu-cli-configuration",
+          "title": "Pyahu CLI: the stack file",
+          "url": "https://cli.pyahu.io/docs/configuration/",
+          "version": "0.17.0 (docs 0.17)",
+          "docVersion": "0.17",
+          "pinned": false,
+          "purpose": "pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.",
+          "later": false
+        },
+        {
+          "id": "local-pyahu-cli-certificates",
+          "title": "Pyahu CLI: local certificates",
+          "url": "https://cli.pyahu.io/docs/certificates/",
+          "version": "0.17.0 (docs 0.17)",
+          "docVersion": "0.17",
+          "pinned": false,
+          "purpose": "The local CA, pyahu certs trust and the trust files pyahu up writes.",
+          "later": false
+        },
+        {
+          "id": "local-k3d",
+          "title": "k3d",
+          "url": "https://k3d.io/stable/",
+          "version": "n/a",
+          "docVersion": "n/a",
+          "pinned": false,
+          "purpose": "k3s in Docker: the local cluster the Pyahu CLI creates.",
+          "later": false
+        },
+        {
+          "id": "local-tilt",
+          "title": "Tilt documentation",
+          "url": "https://docs.tilt.dev/",
+          "version": "n/a",
+          "docVersion": "n/a",
+          "pinned": false,
+          "purpose": "Market precedent: a team's local Kubernetes environment from one file in the repository.",
+          "later": false
+        },
+        {
+          "id": "local-skaffold",
+          "title": "Skaffold documentation",
+          "url": "https://skaffold.dev/docs/",
+          "version": "n/a",
+          "docVersion": "n/a",
+          "pinned": false,
+          "purpose": "Market precedent: continuous local development against Kubernetes from skaffold.yaml.",
+          "later": false
+        },
+        {
+          "id": "local-devspace",
+          "title": "DevSpace introduction",
+          "url": "https://www.devspace.sh/docs/getting-started/introduction",
+          "version": "n/a",
+          "docVersion": "n/a",
+          "pinned": false,
+          "purpose": "Market precedent: a development environment on Kubernetes from devspace.yaml.",
+          "later": false
+        },
+        {
+          "id": "local-mkcert",
+          "title": "mkcert",
+          "url": "https://github.com/FiloSottile/mkcert",
+          "version": "n/a",
+          "docVersion": "n/a",
+          "pinned": false,
+          "purpose": "Market precedent: a local CA, trusted once per machine, for locally trusted development certificates.",
+          "later": false
+        },
+        {
+          "id": "identity-zitadel-docs",
+          "title": "ZITADEL documentation",
+          "url": "https://zitadel.com/docs",
+          "version": "4.15.2 (docs 4)",
+          "docVersion": "4",
+          "pinned": false,
+          "purpose": "The open source OIDC provider the local stack runs: projects, applications, users.",
+          "later": false
+        },
+        {
+          "id": "local-node-tls",
+          "title": "Node.js TLS: tls.setDefaultCACertificates",
+          "url": "https://nodejs.org/api/tls.html",
+          "version": "n/a",
+          "docVersion": "n/a",
+          "pinned": false,
+          "purpose": "Setting the CA certificates Node trusts at run time, as instrumentation.ts does on the laptop.",
+          "later": false
+        },
+        {
+          "id": "local-jsse-trust-store",
+          "title": "JSSE reference guide (javax.net.ssl.trustStore)",
+          "url": "https://docs.oracle.com/en/java/javase/25/security/java-secure-socket-extension-jsse-reference-guide.html",
+          "version": "25.0.5.1+2 (docs 25)",
+          "docVersion": "25",
+          "pinned": true,
+          "purpose": "The trust store system properties the build passes to bootRun.",
+          "later": false
+        },
         {
           "id": "spring-boot-observability-opentelemetry-section",
           "title": "Observability, OpenTelemetry section (anchor verified)",
@@ -6745,6 +6899,16 @@
           "docVersion": "4.2",
           "pinned": true,
           "purpose": "Testcontainers support.",
+          "later": false
+        },
+        {
+          "id": "spring-boot-database-initialization",
+          "title": "Database initialization (Liquibase)",
+          "url": "https://docs.spring.io/spring-boot/4.2/how-to/data-initialization.html",
+          "version": "4.2.0 (docs 4.2)",
+          "docVersion": "4.2",
+          "pinned": true,
+          "purpose": "Database initialization (Liquibase), with spring.liquibase.user for a migration role of its own.",
           "later": false
         },
         {
@@ -6776,6 +6940,16 @@
           "pinned": false,
           "purpose": "Postgres module.",
           "later": false
+        },
+        {
+          "id": "next-environment",
+          "title": "Next.js environment variables",
+          "url": "https://nextjs.org/docs/app/guides/environment-variables",
+          "version": "16.x",
+          "docVersion": "16.x",
+          "pinned": false,
+          "purpose": "Build-time public substitution and server-side runtime settings.",
+          "later": false
         }
       ]
     },
@@ -6783,7 +6957,7 @@
       "id": "monorepo",
       "title": "Monorepos with several services",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "2 of 10 steps are tested here (3 tested claims: 3 reproduced)",
       "draft": false,
       "sources": [],
@@ -7112,13 +7286,23 @@
           "id": "MONO-17",
           "type": "generated-config",
           "card": "mono-one-service",
-          "text": "Each vertical has its own AGENTS.md and its service its own compose.yaml; a root compose.yaml includes every service's file.",
+          "text": "Each vertical has its own AGENTS.md; one pyahu.yaml at the root starts every vertical's dependencies, with a database per vertical that has one.",
           "tags": [
             "layout: monorepo"
           ]
         }
       ],
       "references": [
+        {
+          "id": "local-pyahu-cli-configuration",
+          "title": "Pyahu CLI: the stack file",
+          "url": "https://cli.pyahu.io/docs/configuration/",
+          "version": "0.17.0 (docs 0.17)",
+          "docVersion": "0.17",
+          "pinned": false,
+          "purpose": "pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.",
+          "later": false
+        },
         {
           "id": "spring-boot-docker-compose-support",
           "title": "Docker Compose support (dev services)",
@@ -7300,16 +7484,6 @@
           "later": false
         },
         {
-          "id": "build-docker-compose-include",
-          "title": "Docker Compose: include",
-          "url": "https://docs.docker.com/compose/how-tos/multiple-compose-files/include/",
-          "version": "n/a",
-          "docVersion": "n/a",
-          "pinned": false,
-          "purpose": "Docker Compose: include.",
-          "later": false
-        },
-        {
           "id": "architecture-otto-verticals",
           "title": "Otto: on monoliths and microservices (vertical decomposition)",
           "url": "https://www.otto.de/jobs/en/blogs/techblog/on-monoliths-and-microservices_2015-09-30/",
@@ -7365,7 +7539,7 @@
       "id": "nextjs",
       "title": "Next.js next to the service",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -7814,7 +7988,7 @@
       "id": "observability",
       "title": "Observability",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "7 of 8 steps are tested here (7 tested claims: 6 reproduced, 1 compiled)",
       "draft": false,
       "sources": [
@@ -8335,7 +8509,7 @@
       "id": "protobuf-contracts",
       "title": "Protobuf contracts",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "1 of 7 steps is tested here (1 tested claim: 1 reproduced)",
       "draft": false,
       "sources": [],
@@ -8839,7 +9013,7 @@
       "id": "rabbitmq",
       "title": "RabbitMQ",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "None of its 8 steps is tested here yet",
       "draft": true,
       "sources": [],
@@ -9154,7 +9328,7 @@
       "id": "rest-apis",
       "title": "REST APIs, contract first",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "1 of 8 steps is tested here (1 tested claim: 1 compiled)",
       "draft": false,
       "sources": [],
@@ -9441,7 +9615,7 @@
       "id": "security",
       "title": "Security hardening",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "1 of 9 steps is tested here (1 tested claim: 1 reproduced)",
       "draft": false,
       "sources": [
@@ -9837,7 +10011,7 @@
       "id": "testing",
       "title": "Testing a Spring Boot service",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "3 of 9 steps are tested here (4 tested claims: 1 reproduced, 3 compiled)",
       "draft": false,
       "sources": [],
@@ -10239,7 +10413,7 @@
       "id": "virtual-threads",
       "title": "Virtual threads and concurrency",
       "state": "draft",
-      "baseline": "v0.1-b6",
+      "baseline": "v0.1-b7",
       "coverage": "3 of 8 steps are tested here (4 tested claims: 3 reproduced, 1 compiled)",
       "draft": false,
       "sources": [

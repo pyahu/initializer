@@ -119,6 +119,8 @@ class MustacheProjectWriter implements ProjectWriter {
         model.put("nextjs", r.frontend() == Frontend.NEXTJS);
         model.put("grpc", r.grpc());
         model.put("rest", r.rest());
+        // The local dependencies: pyahu.yaml for the Pyahu CLI, or compose.yml (local development guide, steps 2, 3).
+        model.put("pyahu", r.pyahu());
         // The frontend's login: OIDC with Next.js.
         model.put("webAuth", r.auth() == Auth.OIDC && r.frontend() == Frontend.NEXTJS);
         // A vertical of a monorepo knows its platform; the platform lists its verticals (ADR 0004).

@@ -24,6 +24,21 @@ test('one service serves gRPC by default and can add REST', async ({ page }) => 
   await expect(page.getByRole('treeitem', { name: 'buf.yaml' })).toHaveCount(0);
 });
 
+test('the Pyahu CLI starts the local dependencies by default, Docker Compose when asked', async ({ page }) => {
+  await page.goto('/');
+  const local = page.getByRole('radiogroup', { name: 'Local stack' });
+  await expect(local.getByRole('radio', { name: 'Pyahu CLI' })).toBeChecked();
+  await expect(page.getByRole('treeitem', { name: 'pyahu.yaml' })).toBeVisible();
+  await local.getByRole('radio', { name: 'Docker Compose' }).check();
+  await expect(page).toHaveURL(/\?local=compose$/);
+  await expect(page.getByRole('treeitem', { name: 'compose.yml' })).toBeVisible();
+  await expect(page.getByRole('treeitem', { name: 'pyahu.yaml' })).toHaveCount(0);
+  // A monorepo has no choice: one pyahu.yaml for every vertical.
+  await page.getByRole('radio', { name: 'Monorepo of verticals' }).check();
+  await expect(page.getByRole('radiogroup', { name: 'Local stack' })).toHaveCount(0);
+  await expect(page.getByRole('treeitem', { name: 'pyahu.yaml' })).toBeVisible();
+});
+
 test('the files of the options show before any click, in a tree', async ({ page }) => {
   await page.goto('/');
   const files = page.getByRole('tree', { name: 'Files' });

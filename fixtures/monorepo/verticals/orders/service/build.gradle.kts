@@ -23,7 +23,8 @@ dependencies {
 }
 
 // On the laptop each vertical has its own ports, so several run side by side (monorepo guide, step 8).
-// It also migrates on start, as the one database user (database guide, steps 4 and 5).
+// It connects as the runtime role and migrates on start as the migration role: the two roles of production, which
+// db/roles.sql creates in the database of pyahu.yaml (database guide, steps 4 and 5).
 // gRPC listens on its own port, with reflection on so grpcurl can list the methods (gRPC services guide, step 8).
 tasks.bootRun {
     args(
@@ -33,4 +34,8 @@ tasks.bootRun {
         "--spring.grpc.server.port=8122",
         "--spring.grpc.server.reflection.enabled=true",
     )
+    environment("SPRING_DATASOURCE_USERNAME", "orders_app")
+    environment("SPRING_DATASOURCE_PASSWORD", "local")
+    environment("SPRING_LIQUIBASE_USER", "orders_migrator")
+    environment("SPRING_LIQUIBASE_PASSWORD", "local")
 }

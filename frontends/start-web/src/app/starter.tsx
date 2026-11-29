@@ -21,6 +21,7 @@ const LABELS: Record<string, string> = {
   auth: 'Authentication',
   frontend: 'Frontend',
   api: 'APIs',
+  local: 'Local stack',
   layout: 'Layout',
   verticals: 'Verticals',
 };

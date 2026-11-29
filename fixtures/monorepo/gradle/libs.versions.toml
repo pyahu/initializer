@@ -1,4 +1,4 @@
-# Every version of the build, from baseline v0.1-b6 of the Pyahu Initializer.
+# Every version of the build, from baseline v0.1-b7 of the Pyahu Initializer.
 [versions]
 spring-boot = "4.2.0"
 spring-modulith = "2.2.0"
@@ -32,7 +32,6 @@ spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-
 spring-boot-starter-opentelemetry = { module = "org.springframework.boot:spring-boot-starter-opentelemetry" }
 opentelemetry-logback-appender = { module = "io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0", version.ref = "opentelemetry-logback-appender" }
 jspecify = { module = "org.jspecify:jspecify" }
-spring-boot-docker-compose = { module = "org.springframework.boot:spring-boot-docker-compose" }
 spring-boot-devtools = { module = "org.springframework.boot:spring-boot-devtools" }
 error-prone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "error-prone" }
 nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }

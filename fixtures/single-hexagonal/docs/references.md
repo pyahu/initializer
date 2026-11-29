@@ -2,7 +2,7 @@
 
 # References
 
-Official documentation for this project's versions (baseline v0.1-b6), filtered to its options. Start here when you need the source for a decision.
+Official documentation for this project's versions (baseline v0.1-b7), filtered to its options. Start here when you need the source for a decision.
 
 ## Java and the JDK
 
@@ -23,6 +23,7 @@ Official documentation for this project's versions (baseline v0.1-b6), filtered 
 | [Class Data Sharing / AOT cache (VM guide)](https://docs.oracle.com/en/java/javase/25/vm/class-data-sharing.html) | 25.0.5.1+2 (docs 25) | pinned to 25 | Class Data Sharing / AOT cache (VM guide). |
 | [JDK migration guide](https://docs.oracle.com/en/java/javase/25/migrate/index.html) | 25.0.5.1+2 (docs 25) | pinned to 25 | JDK migration guide. |
 | [OpenJDK builds page](https://jdk.java.net/25/) | 25.0.5.1+2 (docs 25) | pinned to 25 | OpenJDK builds page. |
+| [JSSE reference guide (javax.net.ssl.trustStore)](https://docs.oracle.com/en/java/javase/25/security/java-secure-socket-extension-jsse-reference-guide.html) | 25.0.5.1+2 (docs 25) | pinned to 25 | The trust store system properties the build passes to bootRun. |
 
 ## JEPs
 
@@ -87,7 +88,7 @@ Official documentation for this project's versions (baseline v0.1-b6), filtered 
 | [Task execution (virtual-thread executors)](https://docs.spring.io/spring-boot/4.2/reference/features/task-execution-and-scheduling.html) | 4.2.0 (docs 4.2) | pinned to 4.2 | Task execution (virtual-thread executors). |
 | [Testcontainers support](https://docs.spring.io/spring-boot/4.2/reference/testing/testcontainers.html) | 4.2.0 (docs 4.2) | pinned to 4.2 | Testcontainers support. |
 | [SQL databases (JDBC, Spring Data JDBC, jOOQ, JPA)](https://docs.spring.io/spring-boot/4.2/reference/data/sql.html) | 4.2.0 (docs 4.2) | pinned to 4.2 | SQL databases (JDBC, Spring Data JDBC, jOOQ, JPA). |
-| [Database initialization (Liquibase)](https://docs.spring.io/spring-boot/4.2/how-to/data-initialization.html) | 4.2.0 (docs 4.2) | pinned to 4.2 | Database initialization (Liquibase). |
+| [Database initialization (Liquibase)](https://docs.spring.io/spring-boot/4.2/how-to/data-initialization.html) | 4.2.0 (docs 4.2) | pinned to 4.2 | Database initialization (Liquibase), with spring.liquibase.user for a migration role of its own. |
 | [OAuth2 (resource server auto-config)](https://docs.spring.io/spring-boot/4.2/reference/security/oauth2.html) | 4.2.0 (docs 4.2) | pinned to 4.2 | OAuth2 (resource server auto-config). |
 | [Deploying to the cloud (Kubernetes)](https://docs.spring.io/spring-boot/4.2/how-to/deployment/cloud.html) | 4.2.0 (docs 4.2) | pinned to 4.2 | Deploying to the cloud (Kubernetes). |
 | [Gradle plugin](https://docs.spring.io/spring-boot/4.2/gradle-plugin/index.html) | 4.2.0 (docs 4.2) | pinned to 4.2 | Gradle plugin. |
@@ -236,13 +237,18 @@ Official documentation for this project's versions (baseline v0.1-b6), filtered 
 | [Build cache](https://docs.gradle.org/9.9.2/userguide/build_cache.html) | 9.9.2 | pinned to 9.9.2 | Build cache. |
 | [Isolated Projects](https://docs.gradle.org/9.9.2/userguide/isolated_projects.html) | 9.9.2 | pinned to 9.9.2 | Isolated Projects. |
 | [General best practices](https://docs.gradle.org/9.9.2/userguide/best_practices_general.html) | 9.9.2 | pinned to 9.9.2 | General best practices. |
-| [Docker Compose: include](https://docs.docker.com/compose/how-tos/multiple-compose-files/include/) | n/a | not version-pinned | Docker Compose: include. |
 | [The PMD plugin](https://docs.gradle.org/9.9.2/userguide/pmd_plugin.html) | 9.9.2 | pinned to 9.9.2 | Gradle's pmd plugin: toolVersion, rule sets and the pmdMain task. |
 
 ## Kubernetes and Kustomize
 
 | Document | Baseline version | Documentation pin | Read it for |
 | -------- | ---------------- | ----------------- | ----------- |
+| [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) | 0.17.0 (docs 0.17) | not version-pinned | pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM. |
+| [Pyahu CLI: local certificates](https://cli.pyahu.io/docs/certificates/) | 0.17.0 (docs 0.17) | not version-pinned | The local CA, pyahu certs trust and the trust files pyahu up writes. |
+| [k3d](https://k3d.io/stable/) | n/a | not version-pinned | k3s in Docker: the local cluster the Pyahu CLI creates. |
+| [Tilt documentation](https://docs.tilt.dev/) | n/a | not version-pinned | Market precedent: a team's local Kubernetes environment from one file in the repository. |
+| [Skaffold documentation](https://skaffold.dev/docs/) | n/a | not version-pinned | Market precedent: continuous local development against Kubernetes from skaffold.yaml. |
+| [DevSpace introduction](https://www.devspace.sh/docs/getting-started/introduction) | n/a | not version-pinned | Market precedent: a development environment on Kubernetes from devspace.yaml. |
 | [Docs home](https://v1-36.docs.kubernetes.io/docs/home/) | 1.36.7 (docs 1.36) | pinned to 1.36 | Docs home. |
 | [Probes (concept)](https://v1-36.docs.kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/) | 1.36.7 (docs 1.36) | pinned to 1.36 | Probes (concept). |
 | [Configure liveness/readiness/startup probes (task)](https://v1-36.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/) | 1.36.7 (docs 1.36) | pinned to 1.36 | Configure liveness/readiness/startup probes (task). |
@@ -278,6 +284,8 @@ Official documentation for this project's versions (baseline v0.1-b6), filtered 
 
 | Document | Baseline version | Documentation pin | Read it for |
 | -------- | ---------------- | ----------------- | ----------- |
+| [mkcert](https://github.com/FiloSottile/mkcert) | n/a | not version-pinned | Market precedent: a local CA, trusted once per machine, for locally trusted development certificates. |
+| [ZITADEL documentation](https://zitadel.com/docs) | 4.15.2 (docs 4) | not version-pinned | The open source OIDC provider the local stack runs: projects, applications, users. |
 | [OpenID Connect Core 1.0 (errata set 2)](https://openid.net/specs/openid-connect-core-1_0.html) | final | pinned to final | OpenID Connect Core 1.0 (errata set 2). |
 | [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html) | final | pinned to final | OpenID Connect Discovery 1.0. |
 | [RFC 6750 Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750.html) | final | pinned to final | RFC 6750 Bearer Token Usage. |

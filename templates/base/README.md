@@ -9,6 +9,36 @@ name the guide and step behind each choice. The guides ask for more than a start
 
 ## Run it
 
+[[#pyahu]]
+You need Java [[javaFeature]], Docker and the [Pyahu CLI](https://cli.pyahu.io/docs/installation/) [[pyahuCliVersion]] or later.
+`pyahu.yaml` declares the local stack, [[#postgres]]PostgreSQL, [[/postgres]][[#oidc]]ZITADEL, [[/oidc]]Grafana LGTM: `pyahu up` starts it in a
+local k3d cluster and the service runs next to it (local development guide, step 2).
+
+```sh
+pyahu certs trust                # once per machine, so the browser trusts https://*.localhost
+pyahu up                         # the stack of pyahu.yaml
+./gradlew bootRun                # the service, which connects to it
+[[^oidc]]
+[[#rest]]
+curl localhost:8080/ping         # {"message":"pong"[[#postgres]],"count":1[[/postgres]]}
+[[/rest]]
+[[#grpc]]
+grpcurl -plaintext localhost:9090 [[packageName]].v1.PingService/Ping   # {"message": "pong"[[#postgres]], "count": "1"[[/postgres]]}
+[[/grpc]]
+[[/oidc]]
+[[#oidc]]
+token=$(pyahu token)             # the user developer, signed in to ZITADEL without a browser
+[[#rest]]
+curl -H "Authorization: Bearer $token" localhost:8080/ping   # {"message":"pong"[[#postgres]],"count":1[[/postgres]]}
+[[/rest]]
+[[#grpc]]
+grpcurl -plaintext -H "authorization: Bearer $token" localhost:9090 [[packageName]].v1.PingService/Ping
+[[/grpc]]
+[[/oidc]]
+pyahu down                       # removes the cluster; its data stays on disk for the next pyahu up
+```
+[[/pyahu]]
+[[^pyahu]]
 ```sh
 ./gradlew bootRun                # starts the containers of compose.yml, then the service
 [[^oidc]]
@@ -30,12 +60,29 @@ grpcurl -plaintext -H "authorization: Bearer $token" localhost:9090 [[packageNam
 [[/grpc]]
 [[/oidc]]
 ```
+[[/pyahu]]
 [[#grpc]]
 
 The service answers gRPC on port 9090. On the laptop it has reflection on, so `grpcurl -plaintext localhost:9090 list`
 shows the services; in every other environment reflection is off (gRPC services guide, step 8).
 [[/grpc]]
 
+[[#pyahu]]
+Traces, metrics and logs land in Grafana on https://grafana.localhost (admin/admin).
+[[#postgres]]
+
+On the laptop the service connects as `[[dbName]]_app` and migrates on start as `[[dbName]]_migrator`, the two roles
+`db/roles.sql` creates, as in production. In every shared environment the migration Job migrates and the service
+only reads and writes data (database guide).
+[[/postgres]]
+[[#oidc]]
+
+The service accepts only tokens for its API, whose audience is the ZITADEL project `[[name]]`. Locally ZITADEL runs on
+https://zitadel.localhost with the user `developer` (password `Developer1!`); in each environment set
+`OIDC_ISSUER_URI` and `OIDC_AUDIENCE` (security guide).
+[[/oidc]]
+[[/pyahu]]
+[[^pyahu]]
 Traces, metrics and logs land in Grafana on http://localhost:3000 (admin/admin).
 [[#postgres]]
 
@@ -47,6 +94,7 @@ Job does it with its own role and the service only reads and writes data (databa
 The service accepts only tokens for its API. Locally a mock identity provider issues them on
 http://localhost:8090/default; in each environment set `OIDC_ISSUER_URI` and `OIDC_AUDIENCE` (security guide).
 [[/oidc]]
+[[/pyahu]]
 [[#nextjs]]
 
 The frontend runs next to it, on http://localhost:3001:
@@ -57,10 +105,20 @@ npm ci
 npm run dev
 ```
 
-It renders on its server and calls the service there[[#oidc]]; *Sign in* goes to the mock identity provider, which
-signs in any user name[[/oidc]]. [[^grpc]]After a change to the contract, `npm run api` regenerates `src/api/schema.d.ts`
-(Next.js guide).[[/grpc]][[#grpc]]It calls the service over gRPC; after a change to a `.proto` file, `npm run proto`
-regenerates `src/gen` (gRPC behind a Next.js frontend guide).[[/grpc]]
+It renders on its server and calls the service there[[#oidc]][[#pyahu]]; *Sign in* goes to ZITADEL, where `developer`
+signs in[[/pyahu]][[^pyahu]]; *Sign in* goes to the mock identity provider, which signs in any user name[[/pyahu]][[/oidc]].
+[[#webAuth]]
+[[#pyahu]]
+`pyahu up` writes the frontend's client to `.env.development.local`, which Next.js reads and git ignores.
+[[/pyahu]]
+[[/webAuth]]
+[[^grpc]]
+After a change to the contract, `npm run api` regenerates `src/api/schema.d.ts` (Next.js guide).
+[[/grpc]]
+[[#grpc]]
+It calls the service over gRPC; after a change to a `.proto` file, `npm run proto` regenerates `src/gen` (gRPC behind
+a Next.js frontend guide).
+[[/grpc]]
 [[/nextjs]]
 
 ## Build it
@@ -116,7 +174,12 @@ actions, give both the same key as described in the
 | `frontends/web/` | The Next.js frontend, with its own image. |
 [[/nextjs]]
 | `deploy/` | Kustomize: a base, a `dev` and a `prod` overlay. |
+[[#pyahu]]
+| `pyahu.yaml` | The local stack for `pyahu up`: [[#postgres]]PostgreSQL, [[/postgres]][[#oidc]]ZITADEL, [[/oidc]]Grafana LGTM. |
+[[/pyahu]]
+[[^pyahu]]
 | `compose.yml` | The local loop: Grafana with OpenTelemetry[[#postgres]], PostgreSQL[[/postgres]][[#oidc]], a mock identity provider[[/oidc]]. |
+[[/pyahu]]
 | `CHECKLIST.md` | What to review before production, with the step that explains each item. |
 | `AGENTS.md` | What a person or an AI coding tool should know before changing the project. `CLAUDE.md` points to it. |
 

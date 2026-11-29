@@ -1,11 +1,11 @@
 # The baseline: every version the guides, the fixture and the generator use.
 # Change a pin in place; CI proves the fixture still passes with it. Git keeps the history.
 schema: initializer.pyahu.io/versions/v1
-active: v0.1-b6
+active: v0.1-b7
 revisions:
-  - id: v0.1-b6
+  - id: v0.1-b7
     release: v0.1
-    created: "2026-11-28"
+    created: "2026-11-29"
     components:
       java:
         version: "25.0.5.1+2"
@@ -259,6 +259,16 @@ revisions:
         digest: "sha256:1b852b77d7bcadb7699bfe7c78a51d059dff85168de674728cf7abf4474645e5"
         managedBy: null
         verifiedAt: "registry-1.docker.io manifest index; GitHub release v0.41.1 of 2026-11-20"
+      pyahu-cli:
+        version: "0.17.0"
+        kind: tool
+        managedBy: null
+        verifiedAt: "GitHub release v0.17.0 of pyahu/cli, 2026-11-28"
+      zitadel:
+        version: "4.15.2"
+        kind: platform
+        managedBy: pyahu-cli
+        verifiedAt: "The Pyahu CLI 0.17.0 default; GitHub release v4.15.2 of zitadel/zitadel"
       kubernetes-1.36:
         version: "1.36.7"
         kind: platform

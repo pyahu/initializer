@@ -16,17 +16,24 @@ check before production. The [release notes]([[releaseNotes]]) say how to move i
 
 ## Run it
 
-You need Java [[javaFeature]] and Docker.
+You need Java [[javaFeature]], Docker and the [Pyahu CLI](https://cli.pyahu.io/docs/installation/) [[pyahuCliVersion]] or
+later. `pyahu.yaml` declares what the verticals need on the laptop; `pyahu up` starts it in a local k3d cluster and
+the verticals run next to it (local development guide, step 2; monorepo guide, step 8).
 
 ```sh
 ./gradlew build :build-logic:check   # every project, every gate, the conventions' tests
-./gradlew :<vertical>:bootRun        # one vertical, with its local dependencies in Docker
-docker compose up -d                 # the dependencies of every vertical
+pyahu certs trust                    # once per machine, so the browser trusts https://*.localhost
+pyahu up                             # the dependencies of every vertical
+./gradlew :<vertical>:bootRun        # one vertical, on its own ports; run several side by side[[#oidc]]
+token=$(pyahu token)                 # the user developer, signed in to ZITADEL without a browser[[/oidc]]
+pyahu down                           # removes the cluster; its data stays on disk for the next pyahu up
 ```
 
-Telemetry goes to Grafana on http://localhost:3000 (admin/admin).[[#oidc]] The mock identity provider on
-http://localhost:8090/default signs in any user name; in each environment set `OIDC_ISSUER_URI` and
-`OIDC_AUDIENCE` (security guide).[[/oidc]]
+Telemetry goes to Grafana on https://grafana.localhost (admin/admin).[[#postgres]] A vertical with a database
+connects as `<name>_app` and migrates on start as `<name>_migrator`, the two roles its `db/roles.sql` creates, as in
+production.[[/postgres]][[#oidc]] ZITADEL runs on https://zitadel.localhost with the user `developer` (password
+`Developer1!`); its project `[[name]]` is the audience every vertical accepts. In each environment set
+`OIDC_ISSUER_URI` and `OIDC_AUDIENCE` (security guide).[[/oidc]]
 
 ## Ship it
 

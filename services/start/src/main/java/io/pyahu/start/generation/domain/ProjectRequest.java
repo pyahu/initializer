@@ -23,7 +23,8 @@ public record ProjectRequest(
         Database database,
         Auth auth,
         Frontend frontend,
-        Set<Api> api)
+        Set<Api> api,
+        LocalStack local)
         implements GenerationRequest {
 
     private static final Set<String> JAVA_KEYWORDS = Set.of(
@@ -92,13 +93,17 @@ public record ProjectRequest(
         requireNonNull(auth, "auth");
         requireNonNull(frontend, "frontend");
         requireNonNull(api, "api");
+        requireNonNull(local, "local");
         if (api.isEmpty()) {
             throw new IllegalArgumentException("a service exposes at least one API");
         }
         api = Set.copyOf(api);
     }
 
-    /** A request for the platform of a monorepo, which serves no API of its own; its verticals do. */
+    /**
+     * A request for the platform of a monorepo, which serves no API of its own (its verticals do) and starts its local
+     * dependencies with the Pyahu CLI.
+     */
     public ProjectRequest(
             String name,
             String group,
@@ -108,7 +113,22 @@ public record ProjectRequest(
             Database database,
             Auth auth,
             Frontend frontend) {
-        this(name, group, packageName, description, architecture, database, auth, frontend, Set.of(Api.REST));
+        this(
+                name,
+                group,
+                packageName,
+                description,
+                architecture,
+                database,
+                auth,
+                frontend,
+                Set.of(Api.REST),
+                LocalStack.PYAHU);
+    }
+
+    /** Whether the Pyahu CLI starts the local dependencies, from pyahu.yaml. */
+    public boolean pyahu() {
+        return local == LocalStack.PYAHU;
     }
 
     /** Whether the service serves gRPC. */
@@ -145,6 +165,15 @@ public record ProjectRequest(
         String auth = check(ProjectField.AUTH, fields, errors);
         String f = check(ProjectField.FRONTEND, fields, errors);
         String api = check(ProjectField.API, fields, errors);
+        String local = check(ProjectField.LOCAL, fields, errors);
+        if (local.equals(LocalStack.PYAHU.id())
+                && n.length() > LocalStack.MAX_STACK_NAME
+                && n.length() <= ProjectField.NAME.maxLength()) {
+            errors.add(new FieldError(
+                    ProjectField.NAME.id(),
+                    "at most " + LocalStack.MAX_STACK_NAME + " characters with local=pyahu: pyahu.yaml names the"
+                            + " local cluster after the project"));
+        }
         boolean grpc = Api.parse(api).map(apis -> apis.contains(Api.GRPC)).orElse(false);
         if (grpc && errors.isEmpty()) {
             // The generated contract sits outside the service's packages (Protobuf contracts guide, step 1); inside
@@ -173,7 +202,8 @@ public record ProjectRequest(
                 Choice.of(Database.class, db).orElseThrow(),
                 Choice.of(Auth.class, auth).orElseThrow(),
                 Choice.of(Frontend.class, f).orElseThrow(),
-                Api.parse(api).orElseThrow());
+                Api.parse(api).orElseThrow(),
+                Choice.of(LocalStack.class, local).orElseThrow());
     }
 
     /** The package as a directory, such as {@code com/example/demo}. */
@@ -201,7 +231,7 @@ public record ProjectRequest(
         options.put("cache", false);
         options.put("auth", auth == Auth.OIDC);
         options.put("frontend", frontend.id());
-        options.put("pyahuCli", false);
+        options.put("pyahuCli", pyahu());
         options.put("sample", true);
         return options;
     }

@@ -10,7 +10,8 @@ dependencies {
 
 // On the laptop each vertical has its own ports, so several run side by side (monorepo guide, step 8).
 [[#postgres]]
-// It also migrates on start, as the one database user (database guide, steps 4 and 5).
+// It connects as the runtime role and migrates on start as the migration role: the two roles of production, which
+// db/roles.sql creates in the database of pyahu.yaml (database guide, steps 4 and 5).
 [[/postgres]]
 [[#grpc]]
 // gRPC listens on its own port, with reflection on so grpcurl can list the methods (gRPC services guide, step 8).
@@ -27,4 +28,10 @@ tasks.bootRun {
         "--spring.grpc.server.reflection.enabled=true",
 [[/grpc]]
     )
+[[#postgres]]
+    environment("SPRING_DATASOURCE_USERNAME", "[[dbName]]_app")
+    environment("SPRING_DATASOURCE_PASSWORD", "local")
+    environment("SPRING_LIQUIBASE_USER", "[[dbName]]_migrator")
+    environment("SPRING_LIQUIBASE_PASSWORD", "local")
+[[/postgres]]
 }

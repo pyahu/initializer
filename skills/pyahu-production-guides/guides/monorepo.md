@@ -4,7 +4,7 @@
 
 Keep several Spring Boot services in one Gradle build without turning them into one distributed monolith.
 
-On the web: https://initializer.pyahu.io/guides/monorepo/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/monorepo/. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
 
 Your team owns five services, so you put them in one repository. A year later, a change in billing breaks the
 orders build, every pull request waits for every test, a CI file lists forty paths nobody dares to touch and
@@ -102,7 +102,7 @@ recommend flat names mapped to their folders instead: `:orders` lives in `vertic
 ### Do this
 
 1. Give each vertical one folder, `verticals/<vertical>/`, with its `AGENTS.md` (step 8) and a folder per part:
-   `service/` for the service's code, `Dockerfile`, `deploy/`, `compose.yaml` and `ci/smoke.sh` (steps 8 and 10),
+   `service/` for the service's code, `Dockerfile`, `deploy/` and `ci/smoke.sh` (step 10),
    `api/` for its contract (step 4) and `web/` for its web app, when it has one.
 2. Put deliberately reusable code in `libs/<name>/` and the shared build in `build-logic/` and `gradle/`.
 3. Let `settings.gradle.kts` find the projects by their folders, each with a flat name: the `service/` folder of
@@ -443,10 +443,11 @@ not save, since their results would only serve that pull request.
 
 ## 8. How do I work on just one service?
 
-**In short:** address the service by its project name. Its own `compose.yaml` starts only what it needs, and its
-own `AGENTS.md` tells a coding agent its rules.
+**In short:** address the service by its project name. One `pyahu.yaml` at the root starts what every service
+needs on the laptop, and each service's own `AGENTS.md` tells a coding agent its rules.
 
 ```sh
+pyahu up
 ./gradlew :orders:build
 ./gradlew :orders:bootRun
 ```
@@ -456,11 +457,13 @@ own `AGENTS.md` tells a coding agent its rules.
 Gradle builds a task and whatever it depends on, nothing more. If billing does not depend on orders, building
 orders never touches billing. That holds because of the boundaries from step 3.
 
-Running a service locally is the same idea. Spring Boot's Docker Compose support starts the `compose.yaml` it finds
-in the working directory, and `bootRun` runs in the service's folder, so each service starts only its own
-database and broker (see [Local development](local-development.md)). A root `compose.yaml` includes every
-service's file to start the dependencies of all of them at once. The included files share one set of names, so
-each service prefixes what it defines.
+Running a service locally needs its dependencies, and in a platform most of them are shared: one identity
+provider whose tokens every service accepts, one telemetry backend, one database server with a database per
+service. The [Pyahu CLI](https://cli.pyahu.io) starts them all from one `pyahu.yaml` at the root, in a local
+cluster that stays up while you start and stop services (see [Local development](https://initializer.pyahu.io/guides/local-development/#local-stack),
+step 2). Each service's database has its own seed, the `db/roles.sql` of that service, so each keeps the two roles
+of production. One file per platform replaces a Compose file per service that each had to share containers and
+ports with the others.
 
 Coding agents work the same way. They read the `AGENTS.md` nearest to the file they edit, so a short one in each
 vertical gives its style, its commands and its owner, while the root one keeps the map and the rules of steps 2 to 6.
@@ -468,23 +471,20 @@ vertical gives its style, its commands and its owner, while the root one keeps t
 ### Do this
 
 1. Give every service the same commands: `./gradlew :<service>:build`, `:<service>:test` and `:<service>:bootRun`.
-2. Put what every service needs on the laptop, such as Grafana LGTM and a mock identity provider, in one
-   `platform.compose.yaml` that each service's `compose.yaml` includes. Give every Compose file the platform's
-   project `name`, so services started one by one share those containers instead of fighting over their ports, and
-   set `spring.docker.compose.lifecycle-management` to `start-only`, so one service stopping leaves them running. Put
-   each service's own dependencies in its `verticals/<vertical>/service/compose.yaml` and prefix every Compose
-   service, volume and network with the vertical's name, such as `orders-postgres`.
-3. Give each service its own local ports in `bootRun`, such as 8110 and 8111 for management, so several run side by
-   side.
-4. Add a root `compose.yaml` that includes them all (Docker Compose 2.20.3 or later) and check the combined result
-   with `docker compose config`:
+2. Declare what the services need in a root `pyahu.yaml`: a database per service that keeps data, each with its
+   own seed, the identity provider with the platform's project, and Grafana LGTM. Add a service's database when it
+   gets one:
 
    ```yaml
-   include:
-     - verticals/orders/service/compose.yaml
-     - verticals/billing/service/compose.yaml
+   postgres:
+     databases:
+       - name: orders
+         seed: verticals/orders/service/db/roles.sql
    ```
-5. Write a root `AGENTS.md` with the layout and the rules, and an `AGENTS.md` at the root of each vertical,
+3. Give each service its own local ports in `bootRun`, such as 8110 and 8111 for management, so several run side by
+   side, and its own database roles in the environment of `bootRun`. Put what every service passes, the OTLP
+   endpoint and the trust store of the local CA, in the service convention plugin (step 5).
+4. Write a root `AGENTS.md` with the layout and the rules, and an `AGENTS.md` at the root of each vertical,
    `verticals/<vertical>/AGENTS.md`, with its architecture style, its commands and what it must never depend on, so
    it covers the service, the contract and the web app alike.
 
@@ -677,8 +677,8 @@ fails and names the class.
 ### The images
 
 Each service's image is built from the repository root, with an allow list that admits the shared build, the
-libraries, every contract and that service (step 10). Each service's local dependencies start with it and include
-what the platform shares (step 8).
+libraries, every contract and that service (step 10). One `pyahu.yaml` at the root starts every service's local
+dependencies (step 8).
 
 From [`Dockerfile.dockerignore`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/verticals/billing/service/Dockerfile.dockerignore):
 
@@ -696,14 +696,15 @@ From [`Dockerfile.dockerignore`](https://github.com/pyahu/initializer/blob/main/
 !verticals/billing/service/src/
 ```
 
-From [`compose.yaml`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/verticals/orders/service/compose.yaml):
+From [`pyahu.yaml`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/pyahu.yaml):
 
 ```yaml
-include:
-  - ../../../platform.compose.yaml
-services:
-  # One user on the laptop; db/init-local.sh still creates the two roles of production (database guide, step 4).
-  orders-postgres:
+databases:
+  - name: orders
+    seed: verticals/orders/service/db/roles.sql
+    seedVariables:
+      migrator_password: local
+      app_password: local
 ```
 
 **Check it:** `docker build -f verticals/orders/service/Dockerfile .` from the root builds orders' image; a change in
@@ -781,7 +782,7 @@ check fails and the gate reports the failure, so the pull request cannot merge.
 - **MONO-12** Each service has its own image repository, built from the repository root, and its own deploy/ folder. (step 10; when layout: monorepo)
 - **MONO-15** Every project, libraries and api projects included, applies one convention plugin. (step 5; when layout: monorepo)
 - **MONO-16** The configuration cache, the build cache and parallel execution are on, and only builds of main save the CI build cache. (step 7; when layout: monorepo)
-- **MONO-17** Each vertical has its own AGENTS.md and its service its own compose.yaml; a root compose.yaml includes every service's file. (step 8; when layout: monorepo)
+- **MONO-17** Each vertical has its own AGENTS.md; one pyahu.yaml at the root starts every vertical's dependencies, with a database per vertical that has one. (step 8; when layout: monorepo)
 
 ### Verified behaviour
 
@@ -801,6 +802,7 @@ check fails and the gate reports the failure, so the pull request cannot merge.
 
 ## References
 
+- [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) (0.17.0 (docs 0.17); docs 0.17, not version-pinned): pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.
 - [Docker Compose support (dev services)](https://docs.spring.io/spring-boot/4.2/reference/features/dev-services.html) (4.2.0 (docs 4.2); docs 4.2)
 - [Creating your own auto-configuration](https://docs.spring.io/spring-boot/4.2/reference/features/developing-auto-configuration.html) (4.2.0 (docs 4.2); docs 4.2)
 - [Best practices](https://docs.gradle.org/9.9.2/userguide/best_practices.html) (9.9.2)
@@ -819,7 +821,6 @@ check fails and the gate reports the failure, so the pull request cannot merge.
 - [About code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners) (n/a, not version-pinned)
 - [buf: breaking change detection](https://buf.build/docs/breaking/) (n/a, not version-pinned)
 - [oasdiff: OpenAPI breaking changes](https://github.com/oasdiff/oasdiff) (n/a, not version-pinned)
-- [Docker Compose: include](https://docs.docker.com/compose/how-tos/multiple-compose-files/include/) (n/a, not version-pinned)
 - [Otto: on monoliths and microservices (vertical decomposition)](https://www.otto.de/jobs/en/blogs/techblog/on-monoliths-and-microservices_2015-09-30/) (n/a, not version-pinned): Where the term vertical comes from: a system cut into verticals that each belong entirely to one team.
 - [Self-contained systems](https://scs-architecture.org/) (n/a, not version-pinned): What a vertical with its own web app can grow into: an autonomous web application with its own UI, logic and data.
 - [Jimmy Bogard: Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/) (n/a, not version-pinned): The look-alike term: the code of one application arranged by feature, not a vertical of a platform.

@@ -272,7 +272,8 @@ test, which fails when any of them fails.
 `templates/base/` goes into every project, `templates/<architecture>/` adds the files of one architecture and each
 option adds its own sets: `postgres/` with `<architecture>-postgres/`, `oidc/`, `nextjs/` with `nextjs-oidc/` or
 `nextjs-plain/` (the frontend's package and lock files differ by the login library), and for a service or vertical
-that serves gRPC `grpc/` with `<architecture>-grpc/` and `oidc-grpc/` (ADRs 0005 and 0006). The frontend's client is
+that serves gRPC `grpc/` with `<architecture>-grpc/` and `oidc-grpc/` (ADRs 0005 and 0006). The local dependencies
+come from `pyahu/` (`pyahu.yaml`) or, with `local=compose`, `compose/` (`compose.yml`) (ADR 0007). The frontend's client is
 in `nextjs-grpc/` when the service serves gRPC, otherwise in `nextjs-rest/`; with gRPC its package and lock files come
 from `nextjs-oidc-grpc/` or `nextjs-plain-grpc/`. A path segment `_package_`
 becomes the package directory; `gitignore`, `gitattributes` and `dockerignore` get their dot when generated. Two
@@ -282,7 +283,7 @@ Every file is a JMustache template with `[[ ]]` as delimiters, so `${{ }}` in wo
 wrapper scripts and the wrapper jar are copied from this repository at build time and never rendered. `ProjectRecipe`
 decides what a project contains: dependencies, catalog entries, `application.yaml` keys and checklist items. The
 templates only write those decisions. Where one file differs by option, a template uses a section per option flag
-(`[[#postgres]]`, `[[#oidc]]`, `[[#nextjs]]`, `[[#grpc]]`, `[[#rest]]`) and holds no other logic. Imports of rendered Java files are sorted after
+(`[[#postgres]]`, `[[#oidc]]`, `[[#nextjs]]`, `[[#grpc]]`, `[[#rest]]`, `[[#pyahu]]`) and holds no other logic. Imports of rendered Java files are sorted after
 rendering, so `spotlessCheck` passes for any package. `frontends/web/src/api/schema.d.ts` must be what
 `openapi-typescript` writes for each variant of the contract, and `src/gen/.../ping_service_pb.ts` what `buf generate`
 with the pinned `protoc-gen-es` writes for the `.proto` file, whose embedded descriptor `SampleProto` builds; the
@@ -295,8 +296,10 @@ exceptions are tooling that Renovate updates: the generated workflow's action SH
 and lock files, its Node image (listed only, like a toolchain) and the mock identity provider of `compose.yml` and
 the smoke test. Tests keep the kustomize image on the baseline's kustomize version and each image pinned in
 several files the same in all of them. The matrix in `start.yml` generates all 16 combinations with gRPC, the
-default API, and three more with REST or both through the API, and runs each generated workflow with `cmd/runworkflow`; its `monorepo` job generates a platform of three verticals and
-builds, scans and starts each one.
+default API, and the Pyahu CLI, three more with REST or both and two with Docker Compose through the API, and runs
+each generated workflow with `cmd/runworkflow`; its `local-stack` job runs `pyahu up`, `bootRun` and the frontend of
+one generated project, and its `monorepo` job generates a platform of three verticals and builds, scans and starts
+each one.
 
 A monorepo (`layout=monorepo`, ADR 0004) is composed in `ProjectRecipe`: each vertical like one service, from
 `base/` (only its code, manifests and Dockerfile), its architecture and option sets and `vertical/`, under
@@ -341,7 +344,7 @@ same ref.
 | `guides.yml` | clean checkout, `go test`, `check`, `generate --check`, site build, `site` | yes |
 | `fixture-single-hexagonal.yml` | fixture build, image, acceptance tests, `evidence verify` | yes |
 | `fixture-monorepo.yml` | monorepo fixture build, contracts, images, smoke tests, `evidence verify` | yes |
-| `start.yml` | the Initializer: build, image, smoke, then the 16 combinations with gRPC and three with REST through their own CI | no |
+| `start.yml` | the Initializer: build, image, smoke, then the 16 combinations with gRPC, three with REST and two with Docker Compose through their own CI, and one local stack | no |
 | `links.yml` | online: external links, BOM pins, `npm audit` of the site; also every Monday | no |
 
 The site is published at https://initializer.pyahu.io by Cloudflare Workers Builds (root directory `guides`,

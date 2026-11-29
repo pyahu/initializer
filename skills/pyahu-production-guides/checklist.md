@@ -343,15 +343,17 @@ explains why it matters. Items with a "when" apply only to services that use tha
 ### [Local development](guides/local-development.md)
 
 - [ ] **LOCAL-01** Local dependencies run in containers with the image versions production runs; no embedded database stands in for PostgreSQL. (step 1)
-- [ ] **LOCAL-02** spring-boot-docker-compose is a developmentOnly dependency and compose.yml sits next to the app, with a healthcheck per service. (step 2)
-- [ ] **LOCAL-03** No connection URL, user or password for a local container appears in application.yaml; service connections provide them. (step 2)
-- [ ] **LOCAL-04** Containers are started one way only, Docker Compose support or Testcontainers at development time, never both. (step 3)
-- [ ] **LOCAL-05** grafana/otel-lgtm 0.41.1 runs locally for traces, metrics and logs and never in a shared or production environment. (step 4)
-- [ ] **LOCAL-06** Every setting uses the same key locally and in the cluster, with local defaults as placeholders overridden by environment variables. (step 5)
-- [ ] **LOCAL-07** spring-boot-devtools is a developmentOnly dependency and never reaches the image. (step 6)
-- [ ] **LOCAL-08** Every environment except local sets spring.liquibase.contexts to a value without dev, so sample data changesets never run there. (step 7; when database: postgres)
-- [ ] **LOCAL-09** Probes, mounts and policies are checked in a local cluster before manifests change. (step 8)
-- [ ] **LOCAL-10** pyahu.yaml lists the services the project needs, so pyahu up starts the same local stack for every developer. (step 8; when pyahuCli: true)
+- [ ] **LOCAL-02** spring-boot-docker-compose is a developmentOnly dependency and compose.yml sits next to the app, with a healthcheck per service. (step 3; when pyahuCli: false)
+- [ ] **LOCAL-03** No connection URL, user or password for a local container appears in application.yaml; service connections provide them. (step 3; when pyahuCli: false)
+- [ ] **LOCAL-04** Local dependencies are started one way only at development time, the Pyahu CLI, Docker Compose support or Testcontainers, never two of them. (step 4)
+- [ ] **LOCAL-05** grafana/otel-lgtm 0.41.1 runs locally for traces, metrics and logs and never in a shared or production environment. (step 6)
+- [ ] **LOCAL-06** Every setting uses the same key locally and in the cluster, with local defaults as placeholders overridden by environment variables. (step 7)
+- [ ] **LOCAL-07** spring-boot-devtools is a developmentOnly dependency and never reaches the image. (step 8)
+- [ ] **LOCAL-08** Every environment except local sets spring.liquibase.contexts to a value without dev, so sample data changesets never run there. (step 9; when database: postgres)
+- [ ] **LOCAL-09** Probes, mounts and policies are checked in a local cluster before manifests change. (step 10)
+- [ ] **LOCAL-10** pyahu.yaml lists the services the project needs, with the images production runs, so pyahu up starts the same local stack for every developer. (step 2; when pyahuCli: true)
+- [ ] **LOCAL-11** On the laptop the service connects as the runtime role and migrates as the migration role that db/roles.sql creates; no user or password appears in application.yaml. (step 2; when database: postgres; pyahuCli: true)
+- [ ] **LOCAL-12** The laptop signs in with a real OIDC provider over HTTPS, and the service and the frontend trust the local CA through the files pyahu up writes; no certificate check is turned off. (step 5; when auth: true; pyahuCli: true)
 
 ### [Monorepos with several services](guides/monorepo.md)
 
@@ -371,7 +373,7 @@ explains why it matters. Items with a "when" apply only to services that use tha
 - [ ] **MONO-14** CODEOWNERS names an owner for every vertical folder (service, contract and web app), build-logic and gradle/, and code owner review is required. (step 2; when layout: monorepo)
 - [ ] **MONO-15** Every project, libraries and api projects included, applies one convention plugin. (step 5; when layout: monorepo)
 - [ ] **MONO-16** The configuration cache, the build cache and parallel execution are on, and only builds of main save the CI build cache. (step 7; when layout: monorepo)
-- [ ] **MONO-17** Each vertical has its own AGENTS.md and its service its own compose.yaml; a root compose.yaml includes every service's file. (step 8; when layout: monorepo)
+- [ ] **MONO-17** Each vertical has its own AGENTS.md; one pyahu.yaml at the root starts every vertical's dependencies, with a database per vertical that has one. (step 8; when layout: monorepo)
 
 ### [Next.js next to the service](guides/nextjs.md)
 

@@ -26,10 +26,13 @@ curl https://start.pyahu.io/starter.zip -d name=orders -d group=com.example \
   -d architecture=hexagonal -d database=postgres -d auth=oidc -o orders.zip
 ```
 
-Then start it. It needs Java 25 and Docker:
+Then start it. It needs Java 25, Docker and the [Pyahu CLI](https://cli.pyahu.io/docs/installation/), which starts
+PostgreSQL, the identity provider and Grafana from the project's `pyahu.yaml`
+([Local development](/guides/local-development/#local-stack), step 2):
 
 ```sh
 unzip orders.zip && cd orders
+pyahu up
 ./gradlew bootRun
 ```
 

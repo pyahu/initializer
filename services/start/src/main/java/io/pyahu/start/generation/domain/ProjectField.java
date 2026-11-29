@@ -83,6 +83,14 @@ public record ProjectField(
             "(grpc|rest)([+ ](grpc|rest))?",
             9);
 
+    public static final ProjectField LOCAL = choice(
+            "local",
+            "What starts the local dependencies: the Pyahu CLI from pyahu.yaml, in a local Kubernetes cluster with"
+                    + " HTTPS, or Docker Compose, for one service only (local development guide, steps 2 and 3)."
+                    + " Default pyahu.",
+            LocalStack.DEFAULT,
+            LocalStack.values());
+
     public static final ProjectField LAYOUT = choice(
             "layout",
             "One service, or a monorepo of verticals in one Gradle build (monorepo guide).",
@@ -98,8 +106,8 @@ public record ProjectField(
             "[a-z][a-z0-9]*(-[a-z0-9]+)*(:[a-z+ -]+){0,3}(,[a-z][a-z0-9]*(-[a-z0-9]+)*(:[a-z+ -]+){0,3})*",
             500);
 
-    public static final List<ProjectField> ALL =
-            List.of(NAME, GROUP, PACKAGE, DESCRIPTION, ARCHITECTURE, DATABASE, AUTH, FRONTEND, API, LAYOUT, VERTICALS);
+    public static final List<ProjectField> ALL = List.of(
+            NAME, GROUP, PACKAGE, DESCRIPTION, ARCHITECTURE, DATABASE, AUTH, FRONTEND, API, LOCAL, LAYOUT, VERTICALS);
 
     private static ProjectField text(
             String id, String description, @Nullable String defaultValue, String pattern, int maxLength) {

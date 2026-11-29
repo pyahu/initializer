@@ -203,6 +203,8 @@ jobs:
         frontend: [none, nextjs]
         # gRPC, the default (ADR 0006), in all 16; REST and both APIs in the three rows below.
         api: [grpc]
+        # The Pyahu CLI, the default (ADR 0007), in all 16; Docker Compose in the two rows at the end.
+        local: [pyahu]
         include:
           - architecture: hexagonal
             name: orders
@@ -215,6 +217,10 @@ jobs:
           - {architecture: hexagonal, database: none, auth: none, frontend: none, api: rest, name: orders,
              group: com.example}
           - {architecture: ddd-layered, database: postgres, auth: oidc, frontend: nextjs, api: grpc+rest,
+             name: billing-history, group: org.zeta.platform.services}
+          - {architecture: hexagonal, database: postgres, auth: oidc, frontend: nextjs, api: grpc, local: compose,
+             name: orders, group: com.example}
+          - {architecture: ddd-layered, database: none, auth: none, frontend: none, api: rest, local: compose,
              name: billing-history, group: org.zeta.platform.services}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -247,11 +253,13 @@ jobs:
           AUTH: ${{ matrix.auth }}
           FRONTEND: ${{ matrix.frontend }}
           API: ${{ matrix.api }}
+          LOCAL: ${{ matrix.local }}
         run: |
           mkdir -p out
           curl -fsS localhost:18080/starter.zip -d name="$NAME" -d group="$GROUP" -d architecture="$ARCHITECTURE" \
-            -d database="$DATABASE" -d auth="$AUTH" -d frontend="$FRONTEND" -d api="$API" -o out/post.zip
-          curl -fsS "localhost:18080/starter.zip?name=$NAME&group=$GROUP&architecture=$ARCHITECTURE&database=$DATABASE&auth=$AUTH&frontend=$FRONTEND&api=$API" \
+            -d database="$DATABASE" -d auth="$AUTH" -d frontend="$FRONTEND" -d api="$API" -d local="$LOCAL" \
+            -o out/post.zip
+          curl -fsS "localhost:18080/starter.zip?name=$NAME&group=$GROUP&architecture=$ARCHITECTURE&database=$DATABASE&auth=$AUTH&frontend=$FRONTEND&api=$API&local=$LOCAL" \
             -o out/get.zip
           cmp out/post.zip out/get.zip
           cd out && unzip -q post.zip
@@ -274,6 +282,116 @@ jobs:
           report="out/${{ matrix.name }}/build/reports/pyahu"
           test -s "$report/quality.html"
           jq -e '.status == "passed" and (.gates | length == 9)' "$report/quality.json"
+
+  # The local loop of a generated project (local development guide, steps 2 and 5; ADR 0007): pyahu up starts its
+  # pyahu.yaml in k3d, bootRun connects with the two roles of db/roles.sql and checks ZITADEL's tokens over HTTPS,
+  # and the frontend signs the test user in. Every process mounts the project at its own path, so the absolute paths
+  # pyahu up writes hold inside the containers too.
+  local-stack:
+    needs: start
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PYAHU_NO_UPDATE_CHECK: "1"
+      PYAHU_NO_GLOBAL_CONFIG: "1"
+      GRPCURL_IMAGE: fullstorydev/grpcurl:v1.9.3@sha256:085e183ca334eb4e81ca81ee12cbb2b2737505d1d77f5e33dabc5d066593d998
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.2
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: start-image
+      - name: Start the service
+        run: |
+          gunzip -c start-image.tar.gz | docker load
+          test "$(docker image inspect --format '{{.Id}}' start:ci)" = "$(cat start-image.id)"
+          docker run -d --name start -p 18080:8080 -p 18081:8081 -e MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false start:ci
+          for _ in $(seq 1 60); do
+            if curl -sf localhost:18081/actuator/health/readiness; then exit 0; fi
+            sleep 1
+          done
+          docker logs start
+          exit 1
+      - name: Generate
+        run: |
+          mkdir -p out
+          curl -fsS localhost:18080/starter.zip -d name=orders -d group=com.example -d database=postgres -d auth=oidc \
+            -d frontend=nextjs -o out/orders.zip
+          cd out && unzip -q orders.zip && test -f orders/pyahu.yaml
+      - name: Install the Pyahu CLI of the baseline and k3d
+        run: |
+          version=$(awk '/^      pyahu-cli:$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' data/versions.yaml)
+          test -n "$version"
+          base="https://github.com/pyahu/cli/releases/download/v$version"
+          curl -fsSLO "$base/pyahu_Linux_x86_64.tar.gz"
+          curl -fsSLO "$base/checksums.txt"
+          grep ' pyahu_Linux_x86_64.tar.gz$' checksums.txt | sha256sum -c -
+          tar -xzf pyahu_Linux_x86_64.tar.gz pyahu
+          sudo install pyahu /usr/local/bin/pyahu
+          go install github.com/k3d-io/k3d/v5@v5.9.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          # The host names of the local stack, for the containers below, which share the host's network and hosts.
+          echo '127.0.0.1 zitadel.localhost grafana.localhost' | sudo tee -a /etc/hosts
+      - name: pyahu up
+        working-directory: out/orders
+        run: pyahu up
+      - name: The service connects with the two roles and migrates
+        working-directory: out/orders
+        run: |
+          docker run -d --name orders --network host -v "$PWD:$PWD" -w "$PWD" -e GRADLE_USER_HOME="$PWD/.gradle-home" \
+            "$JDK_IMAGE" ./gradlew --no-daemon bootRun
+          for _ in $(seq 1 300); do
+            if curl -sf localhost:8080/readyz; then break; fi
+            sleep 2
+          done
+          curl -sf localhost:8080/readyz || { docker logs orders 2>&1 | tail -80; exit 1; }
+          sql() { kubectl -n orders-dev exec postgres-0 -c postgres -- psql -U pyahu -d orders -Atc "$1"; }
+          test "$(sql "select string_agg(distinct usename, ',') from pg_stat_activity where application_name = 'orders'")" = orders_app
+          test "$(sql "select string_agg(distinct tableowner, ',') from pg_tables where schemaname = 'orders'")" = orders_migrator
+      - name: Only a token of ZITADEL gets in
+        working-directory: out/orders
+        run: |
+          ping() { docker run --rm --network host "$GRPCURL_IMAGE" -plaintext "$@" localhost:9090 com.example.orders.v1.PingService/Ping; }
+          ping 2>&1 | grep -q Unauthenticated
+          token=$(pyahu token)
+          ping -H "authorization: Bearer $token" | grep -q '"message": "pong"'
+      - name: The frontend signs the test user in
+        working-directory: out/orders
+        run: |
+          test -f frontends/web/.env.development.local
+          docker run -d --name web --network host -v "$PWD:$PWD" -w "$PWD/frontends/web" "$NODE_IMAGE" \
+            sh -c 'npm ci --no-audit --no-fund && npm run dev'
+          for _ in $(seq 1 150); do
+            if curl -sf localhost:3001/livez; then break; fi
+            sleep 2
+          done
+          ca=.pyahu/local/certs/ca-bundle.pem
+          jar=$(mktemp)
+          url=$(curl -sf -c "$jar" -b "$jar" -H 'Content-Type: application/json' -H 'Origin: http://localhost:3001' \
+            -d '{"provider": "oidc", "callbackURL": "/"}' localhost:3001/api/auth/sign-in/social | jq -r .url)
+          request=$(curl -s --cacert "$ca" -o /dev/null -w '%{redirect_url}' "$url" | sed -E 's/.*authRequest=([^&]+).*/\1/')
+          # What ZITADEL's login page does when the user types the password, through its session API.
+          pat=$(kubectl -n orders-dev get secret iam-admin-pat -o jsonpath='{.data.login-client\.pat}' | base64 -d)
+          session=$(curl -sf --cacert "$ca" -H "Authorization: Bearer $pat" -H 'Content-Type: application/json' \
+            https://zitadel.localhost/v2/sessions \
+            -d '{"checks": {"user": {"loginName": "developer"}, "password": {"password": "Developer1!"}}}')
+          callback=$(curl -sf --cacert "$ca" -H "Authorization: Bearer $pat" -H 'Content-Type: application/json' \
+            "https://zitadel.localhost/v2/oidc/auth_requests/$request" \
+            -d "$(jq -c '{session: {sessionId: .sessionId, sessionToken: .sessionToken}}' <<< "$session")" | jq -r .callbackUrl)
+          curl -sf -c "$jar" -b "$jar" -o /dev/null "$callback"
+          page=$(curl -sf -b "$jar" localhost:3001/)
+          grep -q developer <<< "$page"
+          grep -q pong <<< "$page"
+      - name: Logs
+        if: failure()
+        working-directory: out/orders
+        run: |
+          docker logs orders 2>&1 | tail -100 || true
+          docker logs web 2>&1 | tail -100 || true
+          pyahu status || true
 
   # A monorepo other than the fixture (ADR 0004): three verticals, no identity provider, a group of three segments,
   # one vertical with REST only, one with both APIs and one with gRPC, the default. The fixture proves one combination

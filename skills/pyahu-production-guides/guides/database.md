@@ -4,7 +4,7 @@
 
 Connection pools, timeouts, roles, migrations and tests for a Spring Boot service on PostgreSQL.
 
-On the web: https://initializer.pyahu.io/guides/database/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/database/. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
 
 You deploy on a Friday afternoon. Halfway through the rollout the new pods stop getting ready and PostgreSQL
 answers `FATAL: sorry, too many clients already`. Nothing changed in the database. The deployment itself used up
@@ -439,7 +439,7 @@ Everything above lands in three places: the application's configuration, the dat
 
 - [Testcontainers support](https://docs.spring.io/spring-boot/4.2/reference/testing/testcontainers.html) (4.2.0 (docs 4.2); docs 4.2)
 - [SQL databases (JDBC, Spring Data JDBC, jOOQ, JPA)](https://docs.spring.io/spring-boot/4.2/reference/data/sql.html) (4.2.0 (docs 4.2); docs 4.2)
-- [Database initialization (Liquibase)](https://docs.spring.io/spring-boot/4.2/how-to/data-initialization.html) (4.2.0 (docs 4.2); docs 4.2)
+- [Database initialization (Liquibase)](https://docs.spring.io/spring-boot/4.2/how-to/data-initialization.html) (4.2.0 (docs 4.2); docs 4.2): Database initialization (Liquibase), with spring.liquibase.user for a migration role of its own.
 - [Spring Data Relational reference](https://docs.spring.io/spring-data/relational/reference/4.2/index.html) (2026.1.0 (docs 4.2); docs 4.2)
 - [JDBC section](https://docs.spring.io/spring-data/relational/reference/4.2/jdbc.html) (2026.1.0 (docs 4.2); docs 4.2)
 - [What is a changelog (Community)](https://docs.liquibase.com/community/user-guide-5-0-4/what-is-a-changelog) (5.0.4)

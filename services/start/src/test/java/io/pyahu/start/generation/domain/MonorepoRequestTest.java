@@ -61,6 +61,28 @@ class MonorepoRequestTest {
         assertThat(errorsOf("api")).contains("api: a reserved name");
     }
 
+    /** One pyahu.yaml starts every vertical's dependencies, so Docker Compose and over-long names are refused. */
+    @Test
+    void thePlatformStartsItsDependenciesWithPyahu() {
+        assertThatThrownBy(() ->
+                        MonorepoRequest.of(Map.of("layout", "monorepo", "verticals", "orders", "local", "compose")))
+                .isInstanceOfSatisfying(
+                        InvalidProjectRequest.class,
+                        e -> assertThat(e.errors())
+                                .extracting(FieldError::field)
+                                .containsExactly("local"));
+        assertThatThrownBy(() ->
+                        MonorepoRequest.of(Map.of("layout", "monorepo", "verticals", "orders", "name", "a".repeat(49))))
+                .isInstanceOfSatisfying(
+                        InvalidProjectRequest.class,
+                        e -> assertThat(e.errors())
+                                .extracting(FieldError::field)
+                                .containsExactly("name"));
+        assertThat(MonorepoRequest.of(Map.of("layout", "monorepo", "verticals", "orders", "name", "a".repeat(48)))
+                        .name())
+                .hasSize(48);
+    }
+
     @Test
     void theApiOfOneServiceIsSetPerVertical() {
         assertThatThrownBy(() -> MonorepoRequest.of(Map.of("layout", "monorepo", "verticals", "orders", "api", "rest")))

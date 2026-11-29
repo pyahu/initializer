@@ -1342,18 +1342,18 @@
   card: local-compose
   type: generated-config
   text: spring-boot-docker-compose is a developmentOnly dependency and compose.yml sits next to the app, with a healthcheck per service.
-  appliesWhen: {}
+  appliesWhen: {pyahuCli: [false]}
 - id: LOCAL-03
   guide: local-development
   card: local-compose
   type: verified-behaviour
   text: No connection URL, user or password for a local container appears in application.yaml; service connections provide them.
-  appliesWhen: {}
+  appliesWhen: {pyahuCli: [false]}
 - id: LOCAL-04
   guide: local-development
   card: local-testcontainers
   type: generated-config
-  text: Containers are started one way only, Docker Compose support or Testcontainers at development time, never both.
+  text: Local dependencies are started one way only at development time, the Pyahu CLI, Docker Compose support or Testcontainers, never two of them.
   appliesWhen: {}
 - id: LOCAL-05
   guide: local-development
@@ -1387,10 +1387,22 @@
   appliesWhen: {}
 - id: LOCAL-10
   guide: local-development
-  card: local-kubernetes
-  type: deployment-prerequisite
-  text: pyahu.yaml lists the services the project needs, so pyahu up starts the same local stack for every developer.
+  card: local-stack
+  type: generated-config
+  text: pyahu.yaml lists the services the project needs, with the images production runs, so pyahu up starts the same local stack for every developer.
   appliesWhen: {pyahuCli: [true]}
+- id: LOCAL-11
+  guide: local-development
+  card: local-stack
+  type: generated-config
+  text: On the laptop the service connects as the runtime role and migrates as the migration role that db/roles.sql creates; no user or password appears in application.yaml.
+  appliesWhen: {pyahuCli: [true], database: [postgres]}
+- id: LOCAL-12
+  guide: local-development
+  card: local-sign-in
+  type: generated-config
+  text: The laptop signs in with a real OIDC provider over HTTPS, and the service and the frontend trust the local CA through the files pyahu up writes; no certificate check is turned off.
+  appliesWhen: {pyahuCli: [true], auth: [true]}
 - id: MONO-01
   guide: monorepo
   card: mono-when
@@ -1473,7 +1485,7 @@
   guide: monorepo
   card: mono-one-service
   type: generated-config
-  text: "Each vertical has its own AGENTS.md and its service its own compose.yaml; a root compose.yaml includes every service's file."
+  text: "Each vertical has its own AGENTS.md; one pyahu.yaml at the root starts every vertical's dependencies, with a database per vertical that has one."
   appliesWhen: {layout: [monorepo]}
 - id: MONO-11
   guide: monorepo

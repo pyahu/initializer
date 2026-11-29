@@ -1,0 +1,51 @@
+# Every vertical's local dependencies (local development guide, step 2; monorepo guide, step 8): `pyahu up` starts
+# them in a local Kubernetes cluster and `pyahu down` stops it. The verticals run on the laptop and connect to it;
+# telemetry goes to Grafana on https://grafana.localhost. Add a vertical's database here when it gets one. Never in
+# production. Reference: https://cli.pyahu.io/docs/configuration/
+apiVersion: cli.pyahu.io/v1alpha1
+kind: Stack
+metadata:
+  name: [[name]]
+services:
+[[#postgres]]
+  # One server, one database per vertical. Each vertical's db/roles.sql creates the two roles of production, as an
+  # admin would (database guide, step 4): the vertical connects as <name>_app and migrates as <name>_migrator.
+  postgres:
+    image: [[postgresImage]]
+    databases:
+[[#verticals]]
+[[#postgres]]
+      - name: [[dbName]]
+        seed: verticals/[[name]]/service/db/roles.sql
+        seedVariables:
+          migrator_password: local
+          app_password: local
+[[/postgres]]
+[[/verticals]]
+[[/postgres]]
+[[^postgres]]
+[[#oidc]]
+  # Only for ZITADEL, which keeps its data in PostgreSQL.
+  postgres:
+    image: [[postgresImage]]
+[[/oidc]]
+[[/postgres]]
+[[#oidc]]
+  # One identity provider for the platform, over HTTPS as in production (local development guide, step 5). The
+  # project's ID is the audience every vertical accepts (security guide, step 1). Sign in as developer with the
+  # password below.
+  zitadel:
+    version: [[zitadelVersion]]
+    projects:
+      - id: [[name]]
+        apps:
+          # For `pyahu token`, which signs the user in without a browser and prints an access token.
+          - name: [[name]]-cli
+            redirectURIs:
+              - http://localhost/callback
+    users:
+      - username: developer
+        password: Developer1!
+[[/oidc]]
+  lgtm:
+    image: [[lgtmImage]]

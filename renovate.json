@@ -87,7 +87,7 @@
     },
     {
       "description": "The mock identity provider of the generated Compose file and smoke test is tooling.",
-      "matchFileNames": ["templates/base/compose.yml", "templates/base/.github/workflows/ci.yml"],
+      "matchFileNames": ["templates/compose/compose.yml", "templates/base/.github/workflows/ci.yml"],
       "matchPackageNames": ["ghcr.io/navikt/mock-oauth2-server"],
       "enabled": true,
       "dependencyDashboardApproval": false,

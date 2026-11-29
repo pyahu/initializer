@@ -4,6 +4,111 @@
 # on `previous` to this release; `detect` exits 0 when the project still needs it.
 schema: initializer.pyahu.io/releases/v1
 releases:
+  - id: v0.1-b7
+    status: released
+    date: "2026-11-29"
+    previous: v0.1-b6
+    summary: >-
+      A generated project starts its local dependencies with the Pyahu CLI by default (ADR 0007): `pyahu.yaml` declares
+      PostgreSQL with the two roles of production, ZITADEL over HTTPS with the project, app and test user, and Grafana
+      LGTM, and `pyahu up` starts them in a local k3d cluster. A project of one service can keep Docker Compose with
+      `local=compose`. A project generated before keeps working as it is; the optional steps below move it to the
+      Pyahu CLI.
+    actions:
+      - id: pyahu-cli
+        kind: optional
+        title: Start the local dependencies with the Pyahu CLI
+        appliesWhen: {layout: [single]}
+        files:
+          - pyahu.yaml
+          - compose.yml
+          - build.gradle.kts
+          - gradle/libs.versions.toml
+          - src/main/resources/application.yaml
+          - .gitignore
+        detect: "test -f compose.yml && test ! -f pyahu.yaml"
+        steps: |-
+          Install the Pyahu CLI 0.17.0 or later. Generate the project again on start.pyahu.io with the same options
+          (the Pyahu CLI is the default) and take from it:
+
+          - `pyahu.yaml`, at the root.
+          - The `tasks.bootRun` block that starts with "On the laptop the service runs against the stack of
+            pyahu.yaml", in `build.gradle.kts`, in place of the one that migrated as the one database user.
+          - With OIDC, the issuer's local default in `src/main/resources/application.yaml`:
+            `${OIDC_ISSUER_URI:https://zitadel.localhost}`.
+          - The `.pyahu/` line of `.gitignore`.
+          - With a Next.js frontend: `frontends/web/instrumentation.ts`, the `discoveryUrl` default in
+            `frontends/web/src/auth.ts` and the `.env*.local` line of `frontends/web/.gitignore`.
+
+          Then remove `compose.yml`, `developmentOnly(libs.spring.boot.docker.compose)` from `build.gradle.kts` and
+          the `spring-boot-docker-compose` line from `gradle/libs.versions.toml`. Without that, Spring Boot would
+          still start Compose and its service connections would replace the roles of `bootRun`. Run `pyahu up`, then
+          `./gradlew bootRun`.
+        verify: "test -f pyahu.yaml && test ! -f compose.yml && ! grep -q 'spring.boot.docker.compose' build.gradle.kts gradle/libs.versions.toml"
+        guide: local-development#local-stack
+      - id: pyahu-cli-monorepo
+        kind: optional
+        title: Start every vertical's dependencies from one pyahu.yaml
+        appliesWhen: {layout: [monorepo]}
+        files:
+          - pyahu.yaml
+          - compose.yaml
+          - platform.compose.yaml
+          - build-logic/src/main/kotlin/platform.service.gradle.kts
+          - gradle/libs.versions.toml
+          - .gitignore
+        detect: "test -f platform.compose.yaml && test ! -f pyahu.yaml"
+        steps: |-
+          Install the Pyahu CLI 0.17.0 or later. Generate the monorepo again on start.pyahu.io with the same name,
+          group and verticals and take from it:
+
+          - `pyahu.yaml`, at the root.
+          - In `build-logic/src/main/kotlin/platform.service.gradle.kts`, the `bootRun` block at the end, and remove
+            the `"developmentOnly"(lib("spring-boot-docker-compose"))` line.
+          - In each vertical with a database, the `environment(...)` lines of `tasks.bootRun` in
+            `verticals/<vertical>/service/build.gradle.kts`.
+          - In each vertical's `src/main/resources/application.yaml`, remove `spring.docker.compose`; with OIDC, set
+            the issuer's local default to `${OIDC_ISSUER_URI:https://zitadel.localhost}`.
+          - The `.pyahu/` line of `.gitignore`.
+
+          Then remove `compose.yaml`, `platform.compose.yaml`, each `verticals/<vertical>/service/compose.yaml` and the
+          `spring-boot-docker-compose` line from `gradle/libs.versions.toml`. Run `pyahu up`, then
+          `./gradlew :<vertical>:bootRun`.
+        verify: "test -f pyahu.yaml && test ! -f platform.compose.yaml && ! grep -rq 'spring-boot-docker-compose' build-logic/src gradle/libs.versions.toml"
+        guide: monorepo#mono-one-service
+    guides:
+      - step: local-development#local-stack
+        text: >-
+          New step 2: the dependencies in `pyahu.yaml`, started by `pyahu up`, and `bootRun` passing the database roles
+          and the OTLP endpoint. Docker Compose is now step 3 and the later steps move down.
+      - step: local-development#local-sign-in
+        text: >-
+          New step 5: a real identity provider over HTTPS on the laptop, the local CA trusted by the JVM and Node through
+          the files `pyahu up` writes, and `pyahu token` for curl and grpcurl.
+      - step: monorepo#mono-one-service
+        text: One `pyahu.yaml` at the root replaces a Compose file per vertical and `platform.compose.yaml`.
+    changes:
+      - >-
+        A project of one service takes `local=pyahu` (default) or `local=compose`; start.pyahu.io shows both. With the
+        Pyahu CLI it gets `pyahu.yaml` instead of `compose.yml` and no `spring-boot-docker-compose`. `bootRun` connects
+        as `<name>_app`, migrates as `<name>_migrator`, sends telemetry to `http://localhost:4318` and, with OIDC, trusts
+        the local CA. The issuer's local default is `https://zitadel.localhost`, and the ZITADEL project named after the
+        service gives the tokens the audience the service already checks. A Next.js frontend reads its client from
+        `.env.development.local`, which `pyahu up` writes and git ignores, and trusts the local CA in
+        `instrumentation.ts` in development only. `local=compose` gives what v0.1-b6 generated.
+      - >-
+        A monorepo always uses the Pyahu CLI: one root `pyahu.yaml` with a database per vertical that has one, each
+        seeded by its `db/roles.sql`, and one ZITADEL project named after the platform. `compose.yaml`,
+        `platform.compose.yaml` and each vertical's `compose.yaml` are gone, with `spring-boot-docker-compose` and
+        `spring.docker.compose.lifecycle-management`. The service convention plugin passes the OTLP endpoint and the
+        trust store to every vertical's `bootRun`.
+      - >-
+        The baseline adds the Pyahu CLI 0.17.0, which generated projects need on the laptop, and ZITADEL 4.15.2, the
+        version `pyahu.yaml` names.
+      - >-
+        Checklist: LOCAL-02 and LOCAL-03 apply with Docker Compose only; LOCAL-04 names the three ways to start the
+        dependencies; LOCAL-10 is generated; new LOCAL-11 (the two database roles on the laptop) and LOCAL-12 (a real
+        provider over HTTPS, no certificate check turned off); MONO-17 names the root `pyahu.yaml`.
   - id: v0.1-b6
     status: released
     date: "2026-11-28"

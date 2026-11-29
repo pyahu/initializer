@@ -21,6 +21,9 @@ import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /** The real templates, checklist and baseline from the jar, rendered without Spring. */
 class GenerationTest {
@@ -30,7 +33,10 @@ class GenerationTest {
     private static final ProjectRecipe recipe = new ProjectRecipe(templates, new ClasspathChecklists(templates));
     private static final MustacheProjectWriter writer = new MustacheProjectWriter(templates);
 
-    /** Every supported combination: the 16 the matrix workflow builds, each with every choice of API. */
+    /**
+     * Every supported combination: the 16 the matrix workflow builds, each with every choice of API and of what starts
+     * the local dependencies.
+     */
     static List<Map<String, String>> combinations() {
         List<Map<String, String>> all = new ArrayList<>();
         for (String architecture : List.of("hexagonal", "ddd-layered")) {
@@ -38,21 +44,25 @@ class GenerationTest {
                 for (String auth : List.of("none", "oidc")) {
                     for (String frontend : List.of("none", "nextjs")) {
                         for (String api : List.of("grpc", "rest", "grpc+rest")) {
-                            all.add(Map.of(
-                                    "name",
-                                    "orders",
-                                    "group",
-                                    "io.acme",
-                                    "architecture",
-                                    architecture,
-                                    "database",
-                                    database,
-                                    "auth",
-                                    auth,
-                                    "frontend",
-                                    frontend,
-                                    "api",
-                                    api));
+                            for (String local : List.of("pyahu", "compose")) {
+                                all.add(Map.of(
+                                        "name",
+                                        "orders",
+                                        "group",
+                                        "io.acme",
+                                        "architecture",
+                                        architecture,
+                                        "database",
+                                        database,
+                                        "auth",
+                                        auth,
+                                        "frontend",
+                                        frontend,
+                                        "api",
+                                        api,
+                                        "local",
+                                        local));
+                            }
                         }
                     }
                 }
@@ -74,7 +84,6 @@ class GenerationTest {
                         "build.gradle.kts",
                         "gradle/libs.versions.toml",
                         "Dockerfile",
-                        "compose.yml",
                         "renovate.json",
                         ".github/workflows/ci.yml",
                         "deploy/base/deployment.yaml",
@@ -100,6 +109,11 @@ class GenerationTest {
         assertThat(files.get("AGENTS.md")).contains("(" + releaseNotes + ")");
         boolean postgres = options.get("database").equals("postgres");
         boolean nextjs = options.get("frontend").equals("nextjs");
+        boolean pyahu = options.get("local").equals("pyahu");
+        assertThat(files.containsKey("pyahu.yaml")).isEqualTo(pyahu);
+        assertThat(files.containsKey("compose.yml")).isEqualTo(!pyahu);
+        assertThat(files.get("build.gradle.kts").contains("spring.boot.docker.compose"))
+                .isEqualTo(!pyahu);
         assertThat(files.containsKey("db/roles.sql")).isEqualTo(postgres);
         assertThat(files.containsKey("deploy/base/migration-job.yaml")).isEqualTo(postgres);
         assertThat(files.containsKey("frontends/web/package-lock.json")).isEqualTo(nextjs);
@@ -147,12 +161,16 @@ class GenerationTest {
         assertThat(layered).doesNotContain("jmolecules");
     }
 
-    /** The database image of the tests, Compose and CI is the baseline's, by digest. */
+    /** The database image of the tests, the local stack and CI is the baseline's, by digest. */
     @Test
     void postgresRunsTheBaselineImage() {
         Map<String, String> files = render(ProjectRequest.of(Map.of("name", "orders", "database", "postgres")));
         String digest = baseline.pin("postgres-image").digest();
-        assertThat(files.get("compose.yml")).contains("postgres:" + baseline.version("postgres-image") + "@" + digest);
+        String image = "postgres:" + baseline.version("postgres-image") + "@" + digest;
+        assertThat(files.get("pyahu.yaml")).contains("image: " + image);
+        assertThat(render(ProjectRequest.of(Map.of("name", "orders", "database", "postgres", "local", "compose")))
+                        .get("compose.yml"))
+                .contains(image);
         assertThat(files.get(".github/workflows/ci.yml")).contains(digest);
         assertThat(files.get("src/test/java/com/example/orders/Postgres.java")).contains("postgres@" + digest);
         assertThat(files.get("src/main/resources/application.yaml"))
@@ -173,8 +191,8 @@ class GenerationTest {
     /** Renovate moves these pins one file at a time; a pull request that moves only some of them fails here. */
     @Test
     void imagesPinnedInSeveralFilesAgree() {
-        Map<String, String> files =
-                render(ProjectRequest.of(Map.of("database", "postgres", "auth", "oidc", "frontend", "nextjs")));
+        Map<String, String> files = render(ProjectRequest.of(
+                Map.of("database", "postgres", "auth", "oidc", "frontend", "nextjs", "local", "compose")));
         String ci = files.get(".github/workflows/ci.yml");
         String node = files.get("frontends/web/.node-version").strip();
         Matcher nodeImage = Pattern.compile("NODE_IMAGE: (node:[^\\s]+)").matcher(ci);
@@ -186,6 +204,88 @@ class GenerationTest {
         Matcher oidcImage = Pattern.compile("OIDC_IMAGE: ([^\\s]+)").matcher(ci);
         assertThat(oidcImage.find()).isTrue();
         assertThat(files.get("compose.yml")).contains("image: " + oidcImage.group(1));
+    }
+
+    /**
+     * pyahu.yaml declares what the service needs and nothing else; the build runs the service against it as the
+     * runtime role, migrating as the migration role, with the trust store for ZITADEL (local development guide).
+     */
+    @Test
+    void thePyahuStackHoldsWhatTheServiceUses() {
+        Map<String, String> files = render(ProjectRequest.of(
+                Map.of("name", "order-history", "database", "postgres", "auth", "oidc", "frontend", "nextjs")));
+        Map<String, Object> services = section(yaml(files.get("pyahu.yaml")), "services");
+        assertThat(services).containsOnlyKeys("postgres", "zitadel", "lgtm");
+        Map<String, Object> database = first(section(services, "postgres"), "databases");
+        assertThat(database)
+                .containsEntry("name", "order_history")
+                .containsEntry("seed", "db/roles.sql")
+                .containsEntry("seedVariables", Map.of("migrator_password", "local", "app_password", "local"));
+        Map<String, Object> zitadel = section(services, "zitadel");
+        assertThat(zitadel).containsEntry("version", "v" + baseline.version("zitadel"));
+        Map<String, Object> project = first(zitadel, "projects");
+        // The project's ID is the audience the service accepts.
+        assertThat(project).containsEntry("id", "order-history");
+        assertThat(files.get("src/main/resources/application.yaml"))
+                .contains("${OIDC_ISSUER_URI:https://zitadel.localhost}")
+                .contains("${OIDC_AUDIENCE:order-history}");
+        Map<String, Object> app = first(project, "apps");
+        assertThat(app)
+                .containsEntry("name", "order-history-web")
+                .containsEntry("redirectURIs", List.of("http://localhost:3001/api/auth/callback/oidc"))
+                .containsEntry("envFile", "frontends/web/.env.development.local");
+        assertThat(files.get("frontends/web/.gitignore")).contains(".env*.local");
+        assertThat(files.get(".gitignore")).contains(".pyahu/");
+        assertThat(files.get("frontends/web/src/auth.ts")).contains("'https://zitadel.localhost'");
+        assertThat(files.get("frontends/web/instrumentation.ts")).contains("setDefaultCACertificates");
+        assertThat(files.get("build.gradle.kts"))
+                .contains("environment(\"SPRING_DATASOURCE_USERNAME\", \"order_history_app\")")
+                .contains("environment(\"SPRING_LIQUIBASE_USER\", \"order_history_migrator\")")
+                .contains("environment(\"OTEL_EXPORTER_OTLP_ENDPOINT\", \"http://localhost:4318\")")
+                .contains(".pyahu/local/certs/truststore.p12")
+                .doesNotContain("docker");
+        assertThat(files.get("README.md"))
+                .contains("pyahu up")
+                .contains("[Pyahu CLI](https://cli.pyahu.io/docs/installation/) " + baseline.version("pyahu-cli"));
+    }
+
+    /** ZITADEL keeps its data in PostgreSQL, so a service without a database still declares the server. */
+    @Test
+    void anIdentityProviderWithoutADatabaseStillNamesPostgres() {
+        Map<String, String> files = render(ProjectRequest.of(Map.of("name", "orders", "auth", "oidc")));
+        Map<String, Object> services = section(yaml(files.get("pyahu.yaml")), "services");
+        assertThat(section(services, "postgres")).containsOnlyKeys("image");
+        // Without a frontend, the app is there for pyahu token.
+        assertThat(first(first(section(services, "zitadel"), "projects"), "apps"))
+                .containsEntry("name", "orders-cli")
+                .doesNotContainKey("envFile");
+        assertThat(files.get("README.md")).contains("token=$(pyahu token)");
+        assertThat(files.get("frontends/web/instrumentation.ts")).isNull();
+    }
+
+    @Test
+    void withoutOptionsTheStackIsTelemetryOnly() {
+        Map<String, String> files = render(ProjectRequest.of(Map.of("name", "orders")));
+        assertThat(section(yaml(files.get("pyahu.yaml")), "services")).containsOnlyKeys("lgtm");
+        assertThat(files.get("build.gradle.kts")).doesNotContain("truststore").doesNotContain("SPRING_DATASOURCE");
+    }
+
+    /** Docker Compose keeps the loop it had: a mock identity provider and one database user. */
+    @Test
+    void composeKeepsItsOwnLoop() {
+        Map<String, String> files = render(ProjectRequest.of(Map.of(
+                "name", "orders", "database", "postgres", "auth", "oidc", "frontend", "nextjs", "local", "compose")));
+        assertThat(files.get("compose.yml")).contains("mock-oauth2-server");
+        assertThat(files.get("src/main/resources/application.yaml"))
+                .contains("${OIDC_ISSUER_URI:http://localhost:8090/default}");
+        assertThat(files.get("build.gradle.kts"))
+                .contains("developmentOnly(libs.spring.boot.docker.compose)")
+                .doesNotContain("SPRING_DATASOURCE_USERNAME")
+                .doesNotContain("truststore");
+        assertThat(files.get("frontends/web/instrumentation.ts")).doesNotContain("setDefaultCACertificates");
+        assertThat(files.get("frontends/web/.gitignore")).doesNotContain(".env");
+        assertThat(files.get(".gitignore")).doesNotContain(".pyahu");
+        assertThat(files.get("README.md")).doesNotContain("pyahu up");
     }
 
     @Test
@@ -241,5 +341,22 @@ class GenerationTest {
             files.put(file.path(), file.text().orElse(""));
         }
         return files;
+    }
+
+    private static Map<String, Object> yaml(String text) {
+        Map<String, Object> document = new Yaml(new SafeConstructor(new LoaderOptions())).load(text);
+        return document;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> section(Map<String, Object> parent, String key) {
+        assertThat(parent).containsKey(key);
+        return (Map<String, Object>) parent.get(key);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> first(Map<String, Object> parent, String key) {
+        assertThat(parent).containsKey(key);
+        return ((List<Map<String, Object>>) parent.get(key)).getFirst();
     }
 }

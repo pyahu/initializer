@@ -4,3 +4,5 @@ build/
 .idea/
 *.iml
 .DS_Store
+# What pyahu up writes for this checkout: the trust files of the local CA.
+.pyahu/

@@ -150,7 +150,7 @@ public sealed interface Contribution {
         }
     }
 
-    /** A vertical of a monorepo, for the platform's files that list them all (CODEOWNERS, compose.yaml, AGENTS.md). */
+    /** A vertical of a monorepo, for the platform's files that list them all (CODEOWNERS, pyahu.yaml, AGENTS.md). */
     record PlatformVertical(
             String name,
             String architecture,
@@ -174,6 +174,11 @@ public sealed interface Contribution {
         /** Its local gRPC port, two after the HTTP one. */
         public int grpcPort() {
             return port + 2;
+        }
+
+        /** Its database and the prefix of its roles: the name as an unquoted SQL name. */
+        public String dbName() {
+            return name.replace('-', '_');
         }
 
         /** The APIs it serves, as a README lists them. */

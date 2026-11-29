@@ -14,13 +14,12 @@ says what is particular to it: read it before you change that vertical.
 [[#verticals]]
 | `verticals/[[name]]/` | The [[name]] vertical: [[architectureTitle]][[#postgres]], with PostgreSQL[[/postgres]], on port [[port]] locally. |
 [[/verticals]]
-| `verticals/<vertical>/service/` | Its Spring Boot service: code, image, manifests in `deploy/`, local dependencies in `compose.yaml`. |
+| `verticals/<vertical>/service/` | Its Spring Boot service: code, image, manifests in `deploy/`, smoke test in `ci/`. |
 | `verticals/<vertical>/api/` | Its contract, generated into code once: `.proto` files in `src/main/proto` with `buf.yaml` for gRPC, `src/main/openapi/<vertical>.yaml` for REST. |
 | `libs/<name>/` | Code that several verticals reuse on purpose. Empty until there is some. |
 | `build-logic/` | The convention plugins every project applies, and their tests. |
 | `gradle/libs.versions.toml` | Every version of the build, and the only place for one. |
-| `platform.compose.yaml` | What every vertical needs on the laptop: Grafana LGTM[[#oidc]] and the mock identity provider[[/oidc]]. |
-| `compose.yaml` | Every vertical's local dependencies at once. |
+| `pyahu.yaml` | Every vertical's local dependencies, for `pyahu up`: [[#postgres]]PostgreSQL, [[/postgres]][[#oidc]]ZITADEL, [[/oidc]]Grafana LGTM. |
 | `.github/workflows/` | `ci.yml` for the whole platform, `vertical.yml` for each vertical's image. |
 | `docs/adr/` | Decisions, starting with why the verticals share a repository. |
 
@@ -47,15 +46,16 @@ or leave code out of one to get to green.
 ```sh
 ./gradlew build :build-logic:check     # every project and the conventions' own tests, as CI runs them
 ./gradlew :<vertical>:build            # one vertical, with its contract
-./gradlew :<vertical>:bootRun          # one vertical, with its compose.yaml started for it
-docker compose up -d                   # every vertical's dependencies, to run several
+pyahu up                               # every vertical's dependencies, from pyahu.yaml
+./gradlew :<vertical>:bootRun          # one vertical, against them[[#oidc]]
+pyahu token                            # an access token of the user developer, for curl and grpcurl[[/oidc]]
 ./gradlew spotlessApply                # format
 ```
 
 ## Adding a vertical
 
 Copy the folder of the vertical closest to what you need into `verticals/<name>/`, then rename its package and its
-names. The build and CI find it by its folder. By hand: a line in `compose.yaml`, one in `.github/CODEOWNERS`
+names. The build and CI find it by its folder. By hand: its database in `pyahu.yaml` if it has one, a line in `.github/CODEOWNERS`
 and the next free local ports in its `build.gradle.kts`.
 
 ## Upgrading to a newer baseline
@@ -65,6 +65,6 @@ The [release notes]([[releaseNotes]]) list every step after baseline [[baseline]
 
 ## Leave these to a person
 
-`build-logic/`, `gradle/`, `gradlew`, `renovate.json`, `config/pmd/`, `.github/`, `platform.compose.yaml`,
+`build-logic/`, `gradle/`, `gradlew`, `renovate.json`, `config/pmd/`, `.github/`,
 `CHECKLIST.md` and the `AGENTS.md` files hold the rules a change is judged by. A change to one of them is its own
 pull request, with its reason.

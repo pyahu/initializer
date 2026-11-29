@@ -30,7 +30,9 @@ The product is the guides: `guides/src/content/docs/guides/*.mdx`. Everything el
 5. **The generator is frozen** at its 16 combinations while teams try the recommended path, plus the monorepo of
    verticals ([ADR 0004](docs/adr/0004-monorepo-option.md)). A service and each vertical serve gRPC, REST or both,
    gRPC by default ([ADR 0005](docs/adr/0005-grpc-by-default.md),
-   [ADR 0006](docs/adr/0006-one-service-grpc-by-default.md)). See [ADR 0002](docs/adr/0002-a-smaller-scope.md).
+   [ADR 0006](docs/adr/0006-one-service-grpc-by-default.md)). Local dependencies start with the Pyahu CLI from
+   `pyahu.yaml`, or Docker Compose for one service ([ADR 0007](docs/adr/0007-pyahu-cli-by-default.md)). See
+   [ADR 0002](docs/adr/0002-a-smaller-scope.md).
 6. No em or en dashes in guides or data.
 
 ## What else to update when you change something

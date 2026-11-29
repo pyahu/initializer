@@ -134,7 +134,7 @@ recommend flat names mapped to their folders instead: `:orders` lives in `vertic
 ### Do this
 
 1. Give each vertical one folder, `verticals/<vertical>/`, with its `AGENTS.md` (step 8) and a folder per part:
-   `service/` for the service's code, `Dockerfile`, `deploy/`, `compose.yaml` and `ci/smoke.sh` (steps 8 and 10),
+   `service/` for the service's code, `Dockerfile`, `deploy/` and `ci/smoke.sh` (step 10),
    `api/` for its contract (step 4) and `web/` for its web app, when it has one.
 2. Put deliberately reusable code in `libs/<name>/` and the shared build in `build-logic/` and `gradle/`.
 3. Let `settings.gradle.kts` find the projects by their folders, each with a flat name: the `service/` folder of
@@ -488,10 +488,11 @@ not save, since their results would only serve that pull request.
 
 ## 8. How do I work on just one service?
 
-**In short:** address the service by its project name. Its own `compose.yaml` starts only what it needs, and its
-own `AGENTS.md` tells a coding agent its rules.
+**In short:** address the service by its project name. One `pyahu.yaml` at the root starts what every service
+needs on the laptop, and each service's own `AGENTS.md` tells a coding agent its rules.
 
 ```sh
+pyahu up
 ./gradlew :orders:build
 ./gradlew :orders:bootRun
 ```
@@ -501,11 +502,13 @@ own `AGENTS.md` tells a coding agent its rules.
 Gradle builds a task and whatever it depends on, nothing more. If billing does not depend on orders, building
 orders never touches billing. That holds because of the boundaries from step 3.
 
-Running a service locally is the same idea. Spring Boot's Docker Compose support starts the `compose.yaml` it finds
-in the working directory, and `bootRun` runs in the service's folder, so each service starts only its own
-database and broker (see [Local development](/guides/local-development/)). A root `compose.yaml` includes every
-service's file to start the dependencies of all of them at once. The included files share one set of names, so
-each service prefixes what it defines.
+Running a service locally needs its dependencies, and in a platform most of them are shared: one identity
+provider whose tokens every service accepts, one telemetry backend, one database server with a database per
+service. The [Pyahu CLI](https://cli.pyahu.io) starts them all from one `pyahu.yaml` at the root, in a local
+cluster that stays up while you start and stop services (see [Local development](/guides/local-development/#local-stack),
+step 2). Each service's database has its own seed, the `db/roles.sql` of that service, so each keeps the two roles
+of production. One file per platform replaces a Compose file per service that each had to share containers and
+ports with the others.
 
 Coding agents work the same way. They read the `AGENTS.md` nearest to the file they edit, so a short one in each
 vertical gives its style, its commands and its owner, while the root one keeps the map and the rules of steps 2 to 6.
@@ -513,23 +516,20 @@ vertical gives its style, its commands and its owner, while the root one keeps t
 ### Do this
 
 1. Give every service the same commands: `./gradlew :<service>:build`, `:<service>:test` and `:<service>:bootRun`.
-2. Put what every service needs on the laptop, such as Grafana LGTM and a mock identity provider, in one
-   `platform.compose.yaml` that each service's `compose.yaml` includes. Give every Compose file the platform's
-   project `name`, so services started one by one share those containers instead of fighting over their ports, and
-   set `spring.docker.compose.lifecycle-management` to `start-only`, so one service stopping leaves them running. Put
-   each service's own dependencies in its `verticals/<vertical>/service/compose.yaml` and prefix every Compose
-   service, volume and network with the vertical's name, such as `orders-postgres`.
-3. Give each service its own local ports in `bootRun`, such as 8110 and 8111 for management, so several run side by
-   side.
-4. Add a root `compose.yaml` that includes them all (Docker Compose 2.20.3 or later) and check the combined result
-   with `docker compose config`:
+2. Declare what the services need in a root `pyahu.yaml`: a database per service that keeps data, each with its
+   own seed, the identity provider with the platform's project, and Grafana LGTM. Add a service's database when it
+   gets one:
 
    ```yaml
-   include:
-     - verticals/orders/service/compose.yaml
-     - verticals/billing/service/compose.yaml
+   postgres:
+     databases:
+       - name: orders
+         seed: verticals/orders/service/db/roles.sql
    ```
-5. Write a root `AGENTS.md` with the layout and the rules, and an `AGENTS.md` at the root of each vertical,
+3. Give each service its own local ports in `bootRun`, such as 8110 and 8111 for management, so several run side by
+   side, and its own database roles in the environment of `bootRun`. Put what every service passes, the OTLP
+   endpoint and the trust store of the local CA, in the service convention plugin (step 5).
+4. Write a root `AGENTS.md` with the layout and the rules, and an `AGENTS.md` at the root of each vertical,
    `verticals/<vertical>/AGENTS.md`, with its architecture style, its commands and what it must never depend on, so
    it covers the service, the contract and the web app alike.
 
@@ -672,12 +672,12 @@ fails and names the class.
 ### The images
 
 Each service's image is built from the repository root, with an allow list that admits the shared build, the
-libraries, every contract and that service (step 10). Each service's local dependencies start with it and include
-what the platform shares (step 8).
+libraries, every contract and that service (step 10). One `pyahu.yaml` at the root starts every service's local
+dependencies (step 8).
 
 <Recipe id="mono-dockerignore" path="fixtures/monorepo/verticals/billing/service/Dockerfile.dockerignore" start="!gradlew" end="!verticals/billing/service/src/" lang="text" />
 
-<Recipe id="mono-compose" path="fixtures/monorepo/verticals/orders/service/compose.yaml" start="include:" end="orders-postgres:" lang="yaml" />
+<Recipe id="mono-stack" path="fixtures/monorepo/pyahu.yaml" start="databases:" end="app_password: local" lang="yaml" />
 
 **Check it:** `docker build -f verticals/orders/service/Dockerfile .` from the root builds orders' image; a change in
 billing's code leaves its build context unchanged.

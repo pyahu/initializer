@@ -4,7 +4,7 @@
 
 Turn on virtual threads in Spring Boot 4.2 and put back the limits that protect your database and the services you call.
 
-On the web: https://initializer.pyahu.io/guides/virtual-threads/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/virtual-threads/. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
 
 You turn on virtual threads with one property and the benchmark looks great. Then production gets slower: the
 database pool is always full, a service you call starts failing and the slowest requests take longer than before.

@@ -4,7 +4,7 @@
 
 Build a small layered image for a Spring Boot service, run it without root and know what it ships and who built it.
 
-On the web: https://initializer.pyahu.io/guides/container-image/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/container-image/. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
 
 A security alert lands: a library with a known hole is out there. Which of your services ship it? Nobody knows,
 because the images are opaque boxes. Meanwhile every small commit pushes 50 MB, the app runs as root and the base

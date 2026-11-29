@@ -12,7 +12,8 @@ import java.util.Set;
 
 /**
  * A monorepo of verticals in one Gradle build (monorepo guide, ADR 0004): the platform's name, group and
- * description, one identity provider for all, and each vertical with its own architecture and database.
+ * description, one identity provider for all, and each vertical with its own architecture and database. Its local
+ * dependencies always start with the Pyahu CLI.
  */
 public record MonorepoRequest(String name, String group, String description, Auth auth, List<Vertical> verticals)
         implements GenerationRequest {
@@ -57,6 +58,18 @@ public record MonorepoRequest(String name, String group, String description, Aut
             if (value != null && !value.isBlank()) {
                 errors.add(new FieldError(single.id(), "set per vertical in verticals when layout=monorepo"));
             }
+        }
+        // One pyahu.yaml starts every vertical's dependencies; a Compose file per vertical is what it replaced
+        // (local development guide, step 3; ADR 0007).
+        String local = ProjectRequest.check(ProjectField.LOCAL, fields, errors);
+        if (local.equals(LocalStack.COMPOSE.id())) {
+            errors.add(new FieldError(ProjectField.LOCAL.id(), "a monorepo starts its dependencies with pyahu"));
+        }
+        if (n.length() > LocalStack.MAX_STACK_NAME && n.length() <= ProjectField.NAME.maxLength()) {
+            errors.add(new FieldError(
+                    ProjectField.NAME.id(),
+                    "at most " + LocalStack.MAX_STACK_NAME + " characters: pyahu.yaml names the local cluster after"
+                            + " the platform"));
         }
         String list = fields.get(ProjectField.VERTICALS.id());
         List<Vertical> verticals = new ArrayList<>();
@@ -134,7 +147,8 @@ public record MonorepoRequest(String name, String group, String description, Aut
                 vertical.database(),
                 auth,
                 Frontend.NONE,
-                vertical.api());
+                vertical.api(),
+                LocalStack.PYAHU);
     }
 
     /** Whether any vertical keeps a database: the platform's CI then needs PostgreSQL for its smoke tests. */
@@ -165,7 +179,7 @@ public record MonorepoRequest(String name, String group, String description, Aut
         options.put("cache", false);
         options.put("auth", auth == Auth.OIDC);
         options.put("frontend", Frontend.NONE.id());
-        options.put("pyahuCli", false);
+        options.put("pyahuCli", true);
         options.put("sample", true);
         return options;
     }

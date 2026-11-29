@@ -1,0 +1,56 @@
+# The local stack (local development guide, step 2): `pyahu up` starts it in a local Kubernetes cluster and
+# `pyahu down` stops it. The service and the frontend run on the laptop and connect to it; telemetry goes to
+# Grafana on https://grafana.localhost. Never in production. Reference: https://cli.pyahu.io/docs/configuration/
+apiVersion: cli.pyahu.io/v1alpha1
+kind: Stack
+metadata:
+  name: [[name]]
+services:
+[[#postgres]]
+  # The image production runs. db/roles.sql creates the two roles of production, as an admin would (database
+  # guide, step 4): the service connects as [[dbName]]_app and migrates as [[dbName]]_migrator.
+  postgres:
+    image: [[postgresImage]]
+    databases:
+      - name: [[dbName]]
+        seed: db/roles.sql
+        seedVariables:
+          migrator_password: local
+          app_password: local
+[[/postgres]]
+[[^postgres]]
+[[#oidc]]
+  # Only for ZITADEL, which keeps its data in PostgreSQL.
+  postgres:
+    image: [[postgresImage]]
+[[/oidc]]
+[[/postgres]]
+[[#oidc]]
+  # A real identity provider over HTTPS, as in production (local development guide, step 5). The project's ID is
+  # the audience its tokens carry, the one the service accepts. Sign in as developer with the password below.
+  zitadel:
+    version: [[zitadelVersion]]
+    projects:
+      - id: [[name]]
+        apps:
+[[#nextjs]]
+          # The frontend's login; pyahu up writes its client to the env file, which Next.js reads.
+          - name: [[name]]-web
+            redirectURIs:
+              - http://localhost:3001/api/auth/callback/oidc
+            postLogoutRedirectURIs:
+              - http://localhost:3001
+            envFile: frontends/web/.env.development.local
+[[/nextjs]]
+[[^nextjs]]
+          # For `pyahu token`, which signs the user in without a browser and prints an access token.
+          - name: [[name]]-cli
+            redirectURIs:
+              - http://localhost/callback
+[[/nextjs]]
+    users:
+      - username: developer
+        password: Developer1!
+[[/oidc]]
+  lgtm:
+    image: [[lgtmImage]]

@@ -39,6 +39,7 @@ paths:
         - $ref: "#/components/parameters/Auth"
         - $ref: "#/components/parameters/Frontend"
         - $ref: "#/components/parameters/Api"
+        - $ref: "#/components/parameters/Local"
         - $ref: "#/components/parameters/Layout"
         - $ref: "#/components/parameters/Verticals"
       responses:
@@ -162,6 +163,16 @@ components:
       schema:
         type: string
         maxLength: 9
+    Local:
+      name: local
+      in: query
+      required: false
+      description: >-
+        What starts the local dependencies: `pyahu` (default), the Pyahu CLI from `pyahu.yaml`, or `compose`, Docker
+        Compose, for one service only.
+      schema:
+        type: string
+        maxLength: 20
     Layout:
       name: layout
       in: query
@@ -231,6 +242,9 @@ components:
         api:
           type: string
           maxLength: 9
+        local:
+          type: string
+          maxLength: 20
         layout:
           type: string
           maxLength: 20

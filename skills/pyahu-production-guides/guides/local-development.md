@@ -2,27 +2,30 @@
 
 # Local development
 
-A fast local loop for a Spring Boot 4.2 service, with the real database and telemetry running next to it.
+A fast local loop for a Spring Boot 4.2 service, with the real database, identity provider and telemetry running next to it.
 
-On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b6: Java 25, Spring Boot 4.2.0.
+On the web: https://initializer.pyahu.io/guides/local-development/. Written for baseline v0.1-b7: Java 25, Spring Boot 4.2.0.
 
 A new developer clones the service and asks how to run it. The answer is a wiki page from last year: install
 PostgreSQL by hand, copy a properties file from a colleague and do not worry about the failing tests. Two days
 later they are still not sure their laptop behaves like production.
 
-This guide builds a local loop that starts in one command: the real database and a telemetry backend in
-containers, wired to the app by Spring Boot, with the same settings as the cluster and restarts in seconds.
+This guide builds a local loop that starts in one command: the real database, the identity provider and a
+telemetry backend in a local cluster, the app on the laptop with the same settings as in production, and restarts
+in seconds.
 
 ## What you'll learn
 
 1. Why run real dependencies instead of mocks?
-2. How do I start the dependencies with the app?
-3. Can I declare the containers in Java instead?
-4. How do I see traces, metrics and logs on my laptop?
-5. How do I keep local settings close to production?
-6. How do I get fast restarts while I code?
-7. How do I get useful data into the local database?
-8. When is a local Kubernetes worth it?
+2. How do I start the dependencies?
+3. Can I use Docker Compose instead?
+4. Can I declare the containers in Java instead?
+5. How do I sign in on the laptop?
+6. How do I see traces, metrics and logs on my laptop?
+7. How do I keep local settings close to production?
+8. How do I get fast restarts while I code?
+9. How do I get useful data into the local database?
+10. When should the service itself run in a local cluster?
 
 ## 1. Why run real dependencies instead of mocks?
 
@@ -44,7 +47,8 @@ first real flight. A container with the real database costs a few seconds to sta
 
 ### Do this
 
-1. Run your real dependencies in containers: PostgreSQL first, then anything else the service calls.
+1. Run your real dependencies in containers: PostgreSQL first, then the identity provider and anything else the
+   service calls.
 2. Use the image and version that production runs. These guides use `postgres:18.7`.
 3. Keep mocks for unit tests of your own code, where they belong.
 
@@ -53,10 +57,100 @@ first real flight. A container with the real database costs a few seconds to sta
 - A library or a pure domain module with no database: it needs no containers at all.
 - Your laptop cannot run containers: use a shared development database and accept that it drifts.
 
-## 2. How do I start the dependencies with the app?
+## 2. How do I start the dependencies?
 
-**In short:** add Spring Boot's Docker Compose support and a `compose.yml`. Boot starts the containers and wires
-the connections for you.
+**In short:** declare them in a `pyahu.yaml` at the root of the repository and run `pyahu up`. The
+[Pyahu CLI](https://cli.pyahu.io) starts them in a local Kubernetes cluster; the app runs on your laptop and
+connects to them.
+
+```yaml
+services:
+  postgres:
+    image: postgres:18.7
+    databases:
+      - name: orders
+        seed: db/roles.sql
+```
+
+### What's going on
+
+Teams that deploy to Kubernetes often describe their whole local environment in one file and start it in a local
+cluster: k3d runs a small Kubernetes in Docker, and Tilt, Skaffold and DevSpace each start a team's environment
+from one file in the repository. The Pyahu CLI applies that idea to the dependencies only. It reads `pyahu.yaml`,
+creates a k3d cluster and runs PostgreSQL, an identity provider and a telemetry backend there, with the Ingresses,
+certificates, Secrets and volumes a cluster has. The service and the frontend stay on the laptop, where
+`./gradlew bootRun` and devtools restart them in seconds (step 8). That split is our choice: the dependencies
+change rarely, the code all the time.
+
+The file declares what production has, not a lighter copy. The database runs the image production runs, and the
+`db/roles.sql` an admin runs in production creates the two roles of the [database guide](database.md),
+step 4, on the laptop too. The identity provider is a real one (step 5) and Grafana LGTM receives the telemetry
+(step 6). Every developer gets the same stack from the same file, and the next `pyahu up` adds what the file
+gained since, such as a new database.
+
+The app then connects as it would in the cluster. `bootRun` passes the runtime role, the migration role and the
+OTLP endpoint as environment variables, the same keys the Deployment sets, so `application.yaml` holds no user
+and no password.
+
+The Pyahu CLI is made by the authors of these guides and is MIT licensed. Production never needs it: the service,
+its image and its manifests are the same without it, and step 3 gives a project of one service the same loop
+with Docker Compose.
+
+> **Diagram:** The local loop: pyahu up starts the real dependencies once, and the app on your laptop connects to them as it would in production. Three numbered stages from left to right. 1, code: the app runs on your laptop with ./gradlew bootRun and devtools, which restarts it on every compile. 2, start, recommended: pyahu up reads pyahu.yaml and starts the dependencies in a local k3d cluster; optional, dashed: for one service, Spring Boot's Docker Compose support reads compose.yml and runs docker compose up when the app starts. 3, local cluster: postgres:18.7, the version production runs, with its two roles; ZITADEL over HTTPS with the project, app and test user already there; grafana/otel-lgtm:0.41.1 with OTLP on port 4318 and Grafana on https://grafana.localhost. A highlighted path returns from the cluster to the app: bootRun passes the database roles, the OTLP endpoint and the trust store of the local CA, so application.yaml holds no password. Failure, at the bottom: mocks or an embedded database pass on the laptop, then the first real query fails in CI or production.
+
+### Do this
+
+1. Install the Pyahu CLI 0.17 or later. Put `pyahu.yaml` at the root of the repository with every dependency the
+   service uses, by the image production runs, and the seed that creates the database's roles:
+
+   ```yaml
+   apiVersion: cli.pyahu.io/v1alpha1
+   kind: Stack
+   metadata:
+     name: orders
+   services:
+     postgres:
+       image: postgres:18.7
+       databases:
+         - name: orders
+           seed: db/roles.sql
+           seedVariables:
+             migrator_password: local
+             app_password: local
+     lgtm:
+       image: grafana/otel-lgtm:0.41.1
+   ```
+
+2. Run `pyahu up` once. The stack keeps running while the app restarts; `pyahu down` removes the cluster and keeps
+   its data on disk for the next `pyahu up`.
+3. Pass the local users and the telemetry endpoint to `bootRun`, as the cluster passes them to the Deployment:
+
+   ```kotlin
+   tasks.bootRun {
+       args("--spring.liquibase.enabled=true")
+       environment("SPRING_DATASOURCE_USERNAME", "orders_app")
+       environment("SPRING_DATASOURCE_PASSWORD", "local")
+       environment("SPRING_LIQUIBASE_USER", "orders_migrator")
+       environment("SPRING_LIQUIBASE_PASSWORD", "local")
+       environment("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
+   }
+   ```
+
+4. Keep what `pyahu up` writes for one checkout out of git: `.pyahu/` and, with a frontend, its
+   `.env.development.local` (step 5).
+5. In a monorepo, one `pyahu.yaml` at the root starts every service's dependencies, with a database per service;
+   see the [monorepo guide](https://initializer.pyahu.io/guides/monorepo/#mono-one-service).
+
+### When this is not for you
+
+- One service that needs only a database, a team that already runs Docker Compose, or a laptop where k3d cannot
+  run: use Docker Compose (step 3).
+- Tests start their own containers with Testcontainers; they never need `pyahu up`.
+
+## 3. Can I use Docker Compose instead?
+
+**In short:** yes, for one service. Add Spring Boot's Docker Compose support and a `compose.yml`: Boot starts the
+containers with the app and wires the connections for you.
 
 ```kotlin
 developmentOnly("org.springframework.boot:spring-boot-docker-compose")
@@ -72,7 +166,11 @@ password come from the container and win over whatever your config holds.
 If the containers are already running, Boot only connects to them. It needs the Docker Compose CLI, version
 2.2.0 or later.
 
-> **Diagram:** The local loop: the app starts its real dependencies and Spring Boot wires them back, with no URLs in your config. Three numbered stages from left to right. 1, code: the app runs in your IDE with devtools, which restarts it on every compile. 2, start, recommended: Spring Boot's Docker Compose support reads compose.yml and runs docker compose up when the app starts; optional, dashed: Testcontainers beans started by a TestApplication launcher with bootTestRun do the same from Java. 3, containers: postgres:18.7, the same version as production and grafana/otel-lgtm:0.41.1 with OTLP on port 4318 and Grafana on port 3000. A highlighted path returns from the containers to the app: service connections, where Boot takes the URL, user and password from each container, so the config holds none of them. Failure, at the bottom: mocks or an embedded database pass on the laptop, then the first real query fails in CI or production.
+The Compose loop is simpler and further from production. In the one a generated project gets with
+`local=compose`, the app connects as the container's one user, not with the two roles of the database guide, and
+the identity provider is a mock over plain HTTP. Compose can run a real provider with TLS and separate roles too;
+the certificates, their trust and the provider's projects and users are then yours to script. Several services
+each start their own Compose project.
 
 ### Do this
 
@@ -103,13 +201,12 @@ If the containers are already running, Boot only connects to them. It needs the 
 
 ### When this is not for you
 
-- You prefer to keep container setup in Java: see step 3. Pick one of the two, not both.
-- Several services share the same dependencies, or you need Kafka, a real identity provider or Kubernetes
-  behaviour on the laptop: use the [Pyahu CLI](https://cli.pyahu.io) instead (step 8). One `pyahu.yaml` per
-  team replaces a `compose.yml` per service. For one service with a database, Compose is simpler.
+- Several services share dependencies, or you want the identity provider and HTTPS of production on the laptop:
+  use the Pyahu CLI (step 2).
+- You prefer to keep container setup in Java: see step 4. Pick one way to start the dependencies.
 - Tests skip Docker Compose by default (`spring.docker.compose.skip.in-tests`). Tests use Testcontainers.
 
-## 3. Can I declare the containers in Java instead?
+## 4. Can I declare the containers in Java instead?
 
 **In short:** yes. Declare them as beans with `@ServiceConnection` in a test configuration and start the app
 from a small launcher in `src/test`.
@@ -136,10 +233,94 @@ test suite and for the app you click through.
 
 ### When this is not for you
 
-- Teammates who are not Java developers need to start the stack: a `compose.yml` is easier to share.
-- You already use Docker Compose support: keep one way to start containers.
+- Teammates who are not Java developers need to start the stack: a `pyahu.yaml` or a `compose.yml` is easier to
+  share.
+- You already start the dependencies with the Pyahu CLI or Docker Compose support: keep one way.
 
-## 4. How do I see traces, metrics and logs on my laptop?
+## 5. How do I sign in on the laptop?
+
+**In short:** run the identity provider production uses, over HTTPS, with the project, its apps and a test user
+declared in `pyahu.yaml`. Trust the local certificate authority; never turn certificate checks off.
+
+```yaml
+zitadel:
+  projects:
+    - id: orders
+      apps:
+        - name: orders-web
+          redirectURIs: [http://localhost:3001/api/auth/callback/oidc]
+          envFile: frontends/web/.env.development.local
+  users:
+    - username: developer
+      password: Developer1!
+```
+
+### What's going on
+
+A mock identity provider signs in anyone, and its tokens hold whatever you configured. That hides the mistakes
+that matter: an audience the real provider never puts in a token, a redirect URI it refuses, a discovery document
+over HTTPS the server cannot verify. With the lines above, the Pyahu CLI runs [ZITADEL](https://zitadel.com/docs),
+an open source OIDC provider, on `https://zitadel.localhost`, and every `pyahu up` creates the project, the web
+app and the user, so a new laptop signs in without a click in a console. It writes the app's client ID and secret
+to the `envFile`, which the frontend reads.
+
+ZITADEL puts the project's ID in the audience of the access tokens it issues to the project's apps. Named after
+the service, the project gives the service the audience it checks in production (security guide, step 1).
+
+HTTPS on the laptop needs a certificate that the browser, the JVM and Node all trust. The usual answer is a local
+certificate authority, as mkcert does: one CA per machine, trusted once. The Pyahu CLI signs the local hosts with
+its own CA. `pyahu certs trust` adds that CA to the system, for the browser and curl, and `pyahu up` writes two
+files for the processes on the laptop: `ca-bundle.pem` and `truststore.p12` in `.pyahu/local/certs/`, each with
+the public roots and the local CA.
+
+### Do this
+
+1. Declare the project, its apps and a test user under `services.zitadel`. Give the project the service's name,
+   the audience it accepts.
+2. Run `pyahu certs trust` once per machine.
+3. Give the JVM the trust store through system properties, when it exists:
+
+   ```kotlin
+   tasks.bootRun {
+       val trustStore = file(".pyahu/local/certs/truststore.p12")
+       jvmArgumentProviders.add(CommandLineArgumentProvider {
+           if (trustStore.exists()) {
+               listOf(
+                   "-Djavax.net.ssl.trustStore=${trustStore.absolutePath}",
+                   "-Djavax.net.ssl.trustStorePassword=pyahu-local",
+               )
+           } else {
+               emptyList()
+           }
+       })
+   }
+   ```
+
+4. In a Next.js frontend, name the `envFile` `.env.development.local`, which `next dev` reads. The file also names
+   the bundle in `SSL_CERT_FILE`, but Next.js reads env files after Node has started, too late for Node's own CA
+   settings, so load it in `instrumentation.ts`, in development only:
+
+   ```ts
+   if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.NODE_ENV === 'development' && process.env.SSL_CERT_FILE) {
+     const { readFileSync } = await import('node:fs');
+     const { setDefaultCACertificates } = await import('node:tls');
+     const pem = readFileSync(process.env.SSL_CERT_FILE, 'utf8');
+     setDefaultCACertificates(pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) ?? []);
+   }
+   ```
+
+5. For curl and grpcurl, `pyahu token` signs the test user in without a browser and prints an access token:
+   `curl -H "Authorization: Bearer $(pyahu token)" localhost:8080/ping`.
+
+### When this is not for you
+
+- Never get past a local certificate by switching verification off, such as `NODE_TLS_REJECT_UNAUTHORIZED=0` or
+  a trust-all `SSLContext`: that code reaches production.
+- The app itself runs over plain HTTP on the laptop, so Secure cookies and HTTPS redirects of the app are checked
+  in a cluster, not here.
+- With Docker Compose (step 3), a mock identity provider over HTTP stands in.
+
+## 6. How do I see traces, metrics and logs on my laptop?
 
 **In short:** run the `grafana/otel-lgtm` image. One container gives you a collector that receives the telemetry,
 Tempo for traces, Loki for logs, Prometheus for metrics and Grafana to look at them.
@@ -152,18 +333,20 @@ grafana/otel-lgtm:0.41.1
 
 Observability that you only see in production gets fixed in production. The `grafana/otel-lgtm` image packs a
 whole backend in one container, built for development, demos and tests. It accepts OTLP on port 4318 and serves
-Grafana on port 3000, with the user `admin` and the password `admin`.
+Grafana, with the user `admin` and the password `admin`: on `https://grafana.localhost` with the Pyahu CLI, on
+port 3000 with Docker Compose.
 
-Spring Boot recognises the image in a `compose.yml` and as `LgtmStackContainer` with Testcontainers, so traces,
-metrics and logs flow without any endpoint in your config. The same pipeline as in the
-[observability guide](observability.md), on your laptop.
+With the Pyahu CLI, `OTEL_EXPORTER_OTLP_ENDPOINT` in `bootRun` (step 2) sends traces, metrics and logs there,
+the variable a cluster sets too. Spring Boot also recognises the image in a `compose.yml` and as
+`LgtmStackContainer` with Testcontainers and wires it without any endpoint in your config. The same pipeline as in
+the [observability guide](observability.md), on your laptop.
 
 ### Do this
 
-1. Add `grafana/otel-lgtm:0.41.1` to your `compose.yml` or an `LgtmStackContainer` bean to your test
-   configuration.
+1. Add `lgtm` with `grafana/otel-lgtm:0.41.1` to `pyahu.yaml`, the image to your `compose.yml`, or an
+   `LgtmStackContainer` bean to your test configuration.
 2. Start the app with `TRACING_SAMPLING_PROBABILITY=1.0`, so every request leaves a trace, and send a request.
-3. Open Grafana on `http://localhost:3000` and find the request's trace, then its log lines by trace ID.
+3. Open Grafana and find the request's trace, then its log lines by trace ID.
 
 ### When this is not for you
 
@@ -171,7 +354,7 @@ metrics and logs flow without any endpoint in your config. The same pipeline as 
   collector.
 - Data is lost when the container goes away. Mount a volume on `/data` only if you really need to keep it.
 
-## 5. How do I keep local settings close to production?
+## 7. How do I keep local settings close to production?
 
 **In short:** use the same property keys everywhere, with local defaults in `application.yaml` and change values
 with environment variables.
@@ -186,9 +369,10 @@ management.opentelemetry.resource-attributes:
 A separate local profile full of different keys slowly becomes a second application. It works on the laptop and
 hides the settings production depends on.
 
-Two things keep the gap small. Service connections from steps 2 to 4 take precedence over connection properties,
-so the app reaches the containers whatever URL the file holds. And a placeholder with a default, like the line above, gives every key a
-safe local value that the cluster overrides through an environment variable.
+Two things keep the gap small. A placeholder with a default, like the line above, gives every key a safe local
+value that the cluster overrides through an environment variable. And what differs on the laptop arrives the way
+the cluster sends it: environment variables from `bootRun` with the Pyahu CLI (step 2), or service connections
+with Docker Compose and Testcontainers (steps 3 and 4), which take precedence over connection properties.
 
 ### Do this
 
@@ -202,7 +386,7 @@ safe local value that the cluster overrides through an environment variable.
 - A value that only makes sense locally, such as a debug log level for one package: a small `local` profile is
   fine, as long as it holds only that.
 
-## 6. How do I get fast restarts while I code?
+## 8. How do I get fast restarts while I code?
 
 **In short:** add `spring-boot-devtools` as `developmentOnly`. The app restarts on its own each time you compile.
 
@@ -222,7 +406,7 @@ Devtools turns itself off when the app runs with `java -jar`, so a packaged imag
 
 1. Add the dependency as `developmentOnly`.
 2. Compile to trigger a restart: build the project in IntelliJ IDEA or save the file in Eclipse.
-3. With Testcontainers from step 3, mark container beans with `@RestartScope`, so a restart keeps the database
+3. With Testcontainers from step 4, mark container beans with `@RestartScope`, so a restart keeps the database
    running. Use `testAndDevelopmentOnly` for devtools so `bootTestRun` picks it up.
 
 ### When this is not for you
@@ -230,7 +414,7 @@ Devtools turns itself off when the app runs with `java -jar`, so a packaged imag
 - Class loading errors in a project with many modules: disable restart and check whether they go away.
 - LiveReload, the browser refresh, is deprecated as of Spring Boot 4.1.0. Do not build on it.
 
-## 7. How do I get useful data into the local database?
+## 9. How do I get useful data into the local database?
 
 **In short:** add sample data as Liquibase changesets with a `dev` context and give every other environment a
 context that never includes `dev`.
@@ -261,31 +445,30 @@ default is the other way round: every environment names its context and only loc
 
 - Tests that need specific rows: create them in the test itself, so each test shows what it depends on.
 
-## 8. When is a local Kubernetes worth it?
+## 10. When should the service itself run in a local cluster?
 
 **In short:** only when you are testing Kubernetes behaviour itself: manifests, probes, secrets or ingress. For
-daily coding, containers next to the app are faster.
+daily coding, the service on the laptop is faster.
 
 ### What's going on
 
-A local cluster adds minutes to every change: build the image, load it, roll it out. That is a high price for
-editing a controller. But some bugs only exist in a cluster: a probe on the wrong port, a Secret mounted at the
-wrong path, a NetworkPolicy that blocks the database.
+Deploying the service into a cluster adds minutes to every change: build the image, load it, roll it out. That is
+a high price for editing a controller. But some bugs only exist in a cluster: a probe on the wrong port, a Secret
+mounted at the wrong path, a NetworkPolicy that blocks the database.
 
-The [Pyahu CLI](https://cli.pyahu.io) can start your dependencies in a local k3d cluster from one project file,
-with the Ingresses, Secrets and volumes a real cluster has. It is most useful when a project has several
-dependencies.
+With the Pyahu CLI the dependencies already run in a local k3d cluster (step 2), so the service can join them
+there when a manifest changes, without a second cluster.
 
 ### Do this
 
-1. Code and test against containers from steps 2 to 4.
+1. Code and test with the service on the laptop, against the dependencies from steps 2 to 4.
 2. Before you change manifests, run the service in a local cluster once and check probes, mounts and policies.
-   With the Pyahu CLI, `pyahu up` creates the cluster and its services; `pyahu services` lists their endpoints.
+   `pyahu kubeconfig` gives access to the cluster of `pyahu up`; `pyahu services` lists its endpoints.
 3. Keep the manifests the same as the real ones; see [Kubernetes manifests](kubernetes-manifests.md).
 
 ### When this is not for you
 
-- All you need is a disposable database: one container is simpler than a cluster.
+- The manifests did not change: the service on the laptop already meets the same dependencies.
 
 ## Put it all together
 
@@ -294,7 +477,7 @@ A generated project has all of it. The excerpt below comes from the example serv
 ### Settings with local defaults
 
 Its `application.yaml` names the service and its environment with local defaults that the cluster
-overrides through environment variables (step 5).
+overrides through environment variables (step 7).
 
 From [`application.yaml`](https://github.com/pyahu/initializer/blob/main/fixtures/single-hexagonal/src/main/resources/application.yaml):
 
@@ -309,41 +492,97 @@ opentelemetry:
 send a request and look at the trace's
 resource attributes: `deployment.environment.name` is `dev`, not `local`.
 
+### The local stack
+
+The monorepo example declares every vertical's dependencies in one `pyahu.yaml`: a database per vertical with
+the seed that creates its roles, ZITADEL with the platform's project and a test user, and Grafana LGTM (steps 2,
+5 and 6).
+
+From [`pyahu.yaml`](https://github.com/pyahu/initializer/blob/main/fixtures/monorepo/pyahu.yaml):
+
+```yaml
+services:
+  # One server, one database per vertical. Each vertical's db/roles.sql creates the two roles of production, as an
+  # admin would (database guide, step 4): the vertical connects as <name>_app and migrates as <name>_migrator.
+  postgres:
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    databases:
+      - name: orders
+        seed: verticals/orders/service/db/roles.sql
+        seedVariables:
+          migrator_password: local
+          app_password: local
+  # One identity provider for the platform, over HTTPS as in production (local development guide, step 5). The
+  # project's ID is the audience every vertical accepts (security guide, step 1). Sign in as developer with the
+  # password below.
+  zitadel:
+    version: v4.15.2
+    projects:
+      - id: monorepo
+        apps:
+          # For `pyahu token`, which signs the user in without a browser and prints an access token.
+          - name: monorepo-cli
+            redirectURIs:
+              - http://localhost/callback
+    users:
+      - username: developer
+        password: Developer1!
+  lgtm:
+```
+
+**Check it:** run `pyahu up` at the root, then `./gradlew :orders:bootRun`, and call it with
+`grpcurl -plaintext -H "authorization: Bearer $(pyahu token)" localhost:8122 list`.
+
 ### Next to the service
 
-- A `compose.yml` with `postgres:18.7` and `grafana/otel-lgtm:0.41.1`, each with a healthcheck (steps 1, 2
-  and 4).
-- `spring-boot-docker-compose` and `spring-boot-devtools` as `developmentOnly` (steps 2 and 6).
-- Sample data in Liquibase changesets with `context: dev` and a non `dev` context everywhere else (step 7).
+- `bootRun` passes the runtime role, the migration role, the OTLP endpoint and the trust store of the local CA
+  (steps 2 and 5).
+- `spring-boot-devtools` as `developmentOnly`; with Docker Compose, `spring-boot-docker-compose` too (steps 3
+  and 8).
+- Sample data in Liquibase changesets with `context: dev` and a non `dev` context everywhere else (step 9).
 
 ## Checklist
 
 ### Generated configuration
 
 - **LOCAL-01** Local dependencies run in containers with the image versions production runs; no embedded database stands in for PostgreSQL. (step 1)
-- **LOCAL-02** spring-boot-docker-compose is a developmentOnly dependency and compose.yml sits next to the app, with a healthcheck per service. (step 2)
-- **LOCAL-04** Containers are started one way only, Docker Compose support or Testcontainers at development time, never both. (step 3)
-- **LOCAL-05** grafana/otel-lgtm 0.41.1 runs locally for traces, metrics and logs and never in a shared or production environment. (step 4)
-- **LOCAL-07** spring-boot-devtools is a developmentOnly dependency and never reaches the image. (step 6)
+- **LOCAL-02** spring-boot-docker-compose is a developmentOnly dependency and compose.yml sits next to the app, with a healthcheck per service. (step 3; when pyahuCli: false)
+- **LOCAL-04** Local dependencies are started one way only at development time, the Pyahu CLI, Docker Compose support or Testcontainers, never two of them. (step 4)
+- **LOCAL-05** grafana/otel-lgtm 0.41.1 runs locally for traces, metrics and logs and never in a shared or production environment. (step 6)
+- **LOCAL-07** spring-boot-devtools is a developmentOnly dependency and never reaches the image. (step 8)
+- **LOCAL-10** pyahu.yaml lists the services the project needs, with the images production runs, so pyahu up starts the same local stack for every developer. (step 2; when pyahuCli: true)
+- **LOCAL-11** On the laptop the service connects as the runtime role and migrates as the migration role that db/roles.sql creates; no user or password appears in application.yaml. (step 2; when database: postgres; pyahuCli: true)
+- **LOCAL-12** The laptop signs in with a real OIDC provider over HTTPS, and the service and the frontend trust the local CA through the files pyahu up writes; no certificate check is turned off. (step 5; when auth: true; pyahuCli: true)
 
 ### Verified behaviour
 
-- **LOCAL-03** No connection URL, user or password for a local container appears in application.yaml; service connections provide them. (step 2)
-- **LOCAL-06** Every setting uses the same key locally and in the cluster, with local defaults as placeholders overridden by environment variables. (step 5)
+- **LOCAL-03** No connection URL, user or password for a local container appears in application.yaml; service connections provide them. (step 3; when pyahuCli: false)
+- **LOCAL-06** Every setting uses the same key locally and in the cluster, with local defaults as placeholders overridden by environment variables. (step 7)
 
 ### Deployment prerequisites
 
-- **LOCAL-08** Every environment except local sets spring.liquibase.contexts to a value without dev, so sample data changesets never run there. (step 7; when database: postgres)
-- **LOCAL-10** pyahu.yaml lists the services the project needs, so pyahu up starts the same local stack for every developer. (step 8; when pyahuCli: true)
+- **LOCAL-08** Every environment except local sets spring.liquibase.contexts to a value without dev, so sample data changesets never run there. (step 9; when database: postgres)
 
 ### Recurring operator tasks
 
-- **LOCAL-09** Probes, mounts and policies are checked in a local cluster before manifests change. (step 8)
+- **LOCAL-09** Probes, mounts and policies are checked in a local cluster before manifests change. (step 10)
 
 ## References
 
+- [Pyahu CLI: the stack file](https://cli.pyahu.io/docs/configuration/) (0.17.0 (docs 0.17); docs 0.17, not version-pinned): pyahu.yaml: services, databases and seeds, ZITADEL projects, apps and users, Grafana LGTM.
+- [Pyahu CLI: local certificates](https://cli.pyahu.io/docs/certificates/) (0.17.0 (docs 0.17); docs 0.17, not version-pinned): The local CA, pyahu certs trust and the trust files pyahu up writes.
+- [k3d](https://k3d.io/stable/) (n/a, not version-pinned): k3s in Docker: the local cluster the Pyahu CLI creates.
+- [Tilt documentation](https://docs.tilt.dev/) (n/a, not version-pinned): Market precedent: a team's local Kubernetes environment from one file in the repository.
+- [Skaffold documentation](https://skaffold.dev/docs/) (n/a, not version-pinned): Market precedent: continuous local development against Kubernetes from skaffold.yaml.
+- [DevSpace introduction](https://www.devspace.sh/docs/getting-started/introduction) (n/a, not version-pinned): Market precedent: a development environment on Kubernetes from devspace.yaml.
+- [mkcert](https://github.com/FiloSottile/mkcert) (n/a, not version-pinned): Market precedent: a local CA, trusted once per machine, for locally trusted development certificates.
+- [ZITADEL documentation](https://zitadel.com/docs) (4.15.2 (docs 4); docs 4, not version-pinned): The open source OIDC provider the local stack runs: projects, applications, users.
+- [Node.js TLS: tls.setDefaultCACertificates](https://nodejs.org/api/tls.html) (n/a, not version-pinned): Setting the CA certificates Node trusts at run time, as instrumentation.ts does on the laptop.
+- [JSSE reference guide (javax.net.ssl.trustStore)](https://docs.oracle.com/en/java/javase/25/security/java-secure-socket-extension-jsse-reference-guide.html) (25.0.5.1+2 (docs 25); docs 25): The trust store system properties the build passes to bootRun.
 - [Observability, OpenTelemetry section (anchor verified)](https://docs.spring.io/spring-boot/4.2/reference/actuator/observability.html#actuator.observability.opentelemetry) (4.2.0 (docs 4.2); docs 4.2)
 - [Testcontainers support](https://docs.spring.io/spring-boot/4.2/reference/testing/testcontainers.html) (4.2.0 (docs 4.2); docs 4.2)
+- [Database initialization (Liquibase)](https://docs.spring.io/spring-boot/4.2/how-to/data-initialization.html) (4.2.0 (docs 4.2); docs 4.2): Database initialization (Liquibase), with spring.liquibase.user for a migration role of its own.
 - [Documentation](https://www.postgresql.org/docs/18/index.html) (18.7 (docs 18); docs 18)
 - [Testcontainers for Java docs](https://java.testcontainers.org/) (2.0.5, not version-pinned)
 - [Postgres module](https://java.testcontainers.org/modules/databases/postgres/) (2.0.5, not version-pinned)
+- [Next.js environment variables](https://nextjs.org/docs/app/guides/environment-variables) (16.x, not version-pinned): Build-time public substitution and server-side runtime settings.
