@@ -28,6 +28,8 @@ export default defineConfig({
       logo: { src: "./src/assets/mark.svg", alt: "Pyahu Initializer", replacesTitle: false },
       favicon: "/assets/mark.svg",
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/pyahu/initializer" }],
+      // The header also links the hub of every Pyahu Community project's docs, as visible text.
+      components: { SocialIcons: "./src/components/SocialIcons.astro" },
       customCss: ["./src/styles/starlight.css"],
       sidebar: withDrafts([
         { label: "Start here", items: [{ label: "The recommended path", slug: "start-here" }, { label: "All guides", slug: "guides" }, { label: "Quality assurance", slug: "quality" }] },

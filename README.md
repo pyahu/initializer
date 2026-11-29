@@ -15,7 +15,7 @@ claim. The other steps rest on the official documentation the guide lists.
 - Part of the Pyahu Community, with [Pyahu Toolchain](https://toolchain.pyahu.io) for your machine, the
   [Pyahu CLI](https://cli.pyahu.io) for local services and the
   [Open Cluster Foundation](https://ocf.pyahu.io) for the cluster; the
-  [Pyahu Community guides](https://pyahu.io/guides) list the problems each one solves
+  [Pyahu Community docs](https://pyahu.io/docs) link the documentation of each one and the problems it solves
 
 ## How a claim is proven
 

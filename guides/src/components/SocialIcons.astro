@@ -1,0 +1,20 @@
+---
+// The header's links: the Pyahu Community docs hub as visible text, so a reader never takes it for a page of these
+// guides, then Starlight's own social icons (GitHub). Starlight shows this in the header and in the mobile menu.
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+---
+
+<a class="community-docs" href="https://pyahu.io/docs">Pyahu Community docs</a>
+<Default />
+
+<style>
+  .community-docs {
+    color: var(--sl-color-text-accent);
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .community-docs:hover {
+    color: var(--sl-color-white);
+  }
+</style>
