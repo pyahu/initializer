@@ -5,11 +5,19 @@ import { readFileSync } from "node:fs";
 
 const site = "https://initializer.pyahu.io";
 
-// Every guide for llms.txt, in the order of the guides index page.
-const guideLinks = readFileSync(new URL("./src/content/docs/guides.mdx", import.meta.url), "utf8")
-  .split("\n")
-  .filter((l) => /^- \[[^\]]+\]\(\/guides\/[a-z0-9-]+\/\)/.test(l))
-  .map((l) => l.replace("](/", `](${site}/`));
+// The parts and their guides, in the order of the guides index page. llms.txt links each guide to its Markdown
+// copy (src/pages/guides/[slug].md.ts) and offers one file per part.
+const parts = [];
+for (const l of readFileSync(new URL("./src/content/docs/guides.mdx", import.meta.url), "utf8").split("\n")) {
+  const part = l.match(/^## (Part \d+: .+)$/);
+  if (part) parts.push({ label: part[1], links: [], slugs: [] });
+  const guide = l.match(/^- \[[^\]]+\]\(\/guides\/([a-z0-9-]+)\/\)/);
+  if (guide && parts.length) {
+    parts.at(-1).links.push(l.replace(`(/guides/${guide[1]}/)`, `(${site}/guides/${guide[1]}.md)`));
+    parts.at(-1).slugs.push(`guides/${guide[1]}`);
+  }
+}
+const guideLinks = parts.flatMap((p) => [`**${p.label}**`, "", ...p.links, ""]);
 
 // A guide with no tested step carries a Draft badge in the menu, from the same data its page shows.
 const guideData = JSON.parse(readFileSync(new URL("./src/generated/guides.json", import.meta.url), "utf8")).guides;
@@ -30,6 +38,8 @@ export default defineConfig({
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/pyahu/initializer" }],
       // The header also links the hub of every Pyahu Community project's docs, as visible text.
       components: { SocialIcons: "./src/components/SocialIcons.astro" },
+      // Each guide page names its Markdown copy in the head.
+      routeMiddleware: "./src/routeData.ts",
       customCss: ["./src/styles/starlight.css"],
       sidebar: withDrafts([
         { label: "Start here", items: [{ label: "The recommended path", slug: "start-here" }, { label: "All guides", slug: "guides" }, { label: "Quality assurance", slug: "quality" }] },
@@ -108,11 +118,20 @@ export default defineConfig({
             `- [Why it exists](${site}/why/): the problem it solves, why guides come first and why versions are pinned.`,
             `- [How we keep it current](${site}/maintenance/): how versions, advice and links stay up to date.`,
             `- [Release notes](${site}/releases/): what each baseline changed and the steps to upgrade a generated project.`,
+            `- [Checklist](${site}/checklist.md): every checklist item with its ID (such as DB-03) and the step that explains it.`,
             "",
-            "Guides:",
+            "Each guide below links to its Markdown copy, so read only the guide a task needs. Each step is a",
+            "`## N. question` heading. A guide marked Draft has no tested step yet: say so when you rely on it.",
             "",
             ...guideLinks,
+            "The rest of Pyahu Community:",
+            "",
+            "- [Pyahu Community](https://pyahu.io/llms.txt): every project, which one fits which task and how they connect.",
+            "- [Pyahu Toolchain](https://toolchain.pyahu.io/llms.txt): the development tools, by profile, managed with mise.",
+            "- [Pyahu CLI](https://cli.pyahu.io/llms.txt): the local services a project declares in `pyahu.yaml`.",
+            "- [Open Cluster Foundation](https://ocf.pyahu.io/llms.txt): the Kubernetes foundation for production.",
           ].join("\n"),
+          customSets: parts.map((p) => ({ label: p.label, paths: p.slugs })),
           // Coverage notes are part of the advice, including in the compact export.
           minify: { details: false, note: false },
           pageSeparator: "\n\n<!-- page -->\n\n",

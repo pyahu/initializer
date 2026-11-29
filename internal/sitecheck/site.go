@@ -198,6 +198,7 @@ func Check(r *guidedata.Repo, dist, site string) []error {
 	errs = append(errs, checkGuides(r, dist, pages)...)
 	errs = append(errs, checkFixturePages(r, dist, pages)...)
 	errs = append(errs, checkExports(r, dist, site)...)
+	errs = append(errs, checkMarkdown(r, dist)...)
 	errs = append(errs, checkReleasePage(r, dist, pages)...)
 	return errs
 }
@@ -340,9 +341,9 @@ func checkExports(r *guidedata.Repo, dist, site string) []error {
 		return []error{fmt.Errorf("llms.txt: %v", err)}
 	}
 	base := strings.TrimSuffix(site, "/")
-	want := []string{"/guides/", "/reference/docs/", "/releases/"}
+	want := []string{"/guides/", "/reference/docs/", "/releases/", "/checklist.md"}
 	for _, g := range r.Guides {
-		want = append(want, "/guides/"+g.Meta.ID+"/")
+		want = append(want, "/guides/"+g.Meta.ID+".md")
 	}
 	for _, p := range want {
 		if !strings.Contains(string(idx), base+p) {
@@ -429,4 +430,37 @@ func containsStr(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// MarkdownIndex opens every Markdown copy the site serves, so a tool that lands on one finds the rest.
+const MarkdownIndex = "> Every Pyahu Initializer guide: https://initializer.pyahu.io/llms.txt. " +
+	"Every Pyahu Community project: https://pyahu.io/llms.txt.\n\n"
+
+// checkMarkdown checks that each guide and the checklist are served as Markdown, with the Agent Skill's text.
+func checkMarkdown(r *guidedata.Repo, dist string) []error {
+	var errs []error
+	files := []string{"checklist.md"}
+	for _, g := range r.Guides {
+		files = append(files, "guides/"+g.Meta.ID+".md")
+	}
+	for _, f := range files {
+		src, err := os.ReadFile(filepath.Join(r.Root, "skills", "pyahu-production-guides", f))
+		if err != nil {
+			errs = append(errs, fmt.Errorf("skill %s: %v", f, err))
+			continue
+		}
+		got, err := os.ReadFile(filepath.Join(dist, f))
+		if err != nil {
+			errs = append(errs, fmt.Errorf("markdown copy %s missing", f))
+			continue
+		}
+		body := string(src)
+		if i := strings.Index(body, "-->\n\n"); strings.HasPrefix(body, "<!--") && i >= 0 {
+			body = body[i+len("-->\n\n"):]
+		}
+		if string(got) != MarkdownIndex+body {
+			errs = append(errs, fmt.Errorf("markdown copy %s does not match skills/pyahu-production-guides/%s", f, f))
+		}
+	}
+	return errs
 }

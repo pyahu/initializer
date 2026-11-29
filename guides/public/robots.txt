@@ -1,0 +1,6 @@
+# The guides are open source (CC BY 4.0). Search engines, AI tools and model training are welcome.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+
+Sitemap: https://initializer.pyahu.io/sitemap-index.xml
