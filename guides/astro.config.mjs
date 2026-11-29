@@ -37,7 +37,7 @@ export default defineConfig({
       favicon: "/assets/mark.svg",
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/pyahu/initializer" }],
       // The header also links the hub of every Pyahu Community project's docs, as visible text.
-      components: { SocialIcons: "./src/components/SocialIcons.astro" },
+      components: { SocialIcons: "./src/components/SocialIcons.astro", SiteTitle: "./src/components/SiteTitle.astro" },
       // Each guide page names its Markdown copy in the head.
       routeMiddleware: "./src/routeData.ts",
       customCss: ["./src/styles/starlight.css"],

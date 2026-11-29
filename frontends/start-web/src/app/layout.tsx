@@ -13,13 +13,21 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <header className="site-header">
-          <a className="brand" href="/" aria-label="Pyahu Initializer start">
-            <img src="/mark.svg" alt="" width="30" height="30" />
+          {/* The Pyahu mark goes to pyahu.io, the product's name to this page, as on every Pyahu Community site. */}
+          <span className="brand">
+            <a href="https://pyahu.io" tabIndex={-1} aria-hidden="true">
+              <img src="/mark.svg" alt="" width="30" height="30" />
+            </a>
             <span>
-              pyahu<span className="brand-divider">/</span>
-              <span className="brand-product">start</span>
+              <a href="https://pyahu.io" aria-label="Pyahu Community">
+                pyahu
+              </a>
+              <span className="brand-divider">/</span>
+              <a className="brand-product" href="/" aria-label="Pyahu Initializer start">
+                start
+              </a>
             </span>
-          </a>
+          </span>
           <span className="badge" title="Usable and still changing; every combination is built and started by CI">
             Public preview
           </span>
