@@ -104,6 +104,9 @@ rules:
   - path: src/test/java/io/pyahu/start/ApplicationTest.java
     mode: adapted
     why: Starts the context and generates a project instead of answering the sample.
+  - path: frontends/web/AGENTS.md
+    mode: adapted
+    why: The generator page's own, with its commands and without the skill folder, which this repository keeps in skills/.
   - path: frontends/web/package.json
     mode: adapted
     why: Points at start.yaml, names the Node major for builds that read engines and adds the site's fonts, Shiki for the code and Playwright.

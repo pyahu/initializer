@@ -124,6 +124,13 @@ class GenerationTest {
         assertThat(files.containsKey("deploy/base/migration-job.yaml")).isEqualTo(postgres);
         assertThat(files.containsKey("frontends/web/package-lock.json")).isEqualTo(nextjs);
         assertThat(files.containsKey("frontends/web/.gitignore")).isEqualTo(nextjs);
+        // next dev writes its block for coding agents into this file; carrying it keeps the working tree clean.
+        assertThat(files.containsKey("frontends/web/AGENTS.md")).isEqualTo(nextjs);
+        if (nextjs) {
+            assertThat(files.get("frontends/web/AGENTS.md"))
+                    .contains("Read the root `AGENTS.md` first")
+                    .contains("<!-- BEGIN:nextjs-agent-rules -->");
+        }
         assertThat(files.containsKey("frontends/web/src/auth.ts"))
                 .isEqualTo(nextjs && options.get("auth").equals("oidc"));
         assertThat(files.containsKey("src/main/java/io/acme/orders/config/SecurityConfig.java"))

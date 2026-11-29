@@ -14,6 +14,32 @@ leaves to a person: put them in a pull request of their own. **Required** steps 
 scanning clean on the new versions, **recommended** ones follow changed advice and **optional** ones adopt what new
 projects get.
 
+<a id="v0-1-b11"></a>
+
+## Unreleased, on start.pyahu.io now
+
+A project with the Next.js frontend gets `frontends/web/AGENTS.md`: it sends coding tools to the root `AGENTS.md` and the frontend's guides, and holds the block `next dev` writes for AI coding agents, so running the frontend no longer leaves a new file in the working tree.
+
+### Upgrade a project generated on v0.1-b10
+
+<a id="v0-1-b11-frontend-agents"></a>
+
+**1. Give the frontend its own AGENTS.md** (optional)
+
+- Applies when: frontend is nextjs.
+- Files: `frontends/web/AGENTS.md`
+- Needed when: `test -d frontends/web && ! grep -q 'Read the root' frontends/web/AGENTS.md 2>/dev/null`
+- Check: `grep -q 'Read the root' frontends/web/AGENTS.md && grep -q 'BEGIN:nextjs-agent-rules' frontends/web/AGENTS.md`
+- Why: [Next.js next to the service](/guides/nextjs/)
+
+Take `frontends/web/AGENTS.md` from a project generated again on start.pyahu.io with the same options. If
+`next dev` already wrote one, replace it: the new file keeps the same block between the
+`nextjs-agent-rules` markers, so `next dev` leaves it as it is.
+
+### Other changes
+
+- A project with the Next.js frontend gets `frontends/web/AGENTS.md`, which points to the root `AGENTS.md` and the Next.js guides of its baseline and carries the `nextjs-agent-rules` block of Next.js 16.4, the one `next dev` writes when it detects an AI coding agent.
+
 <a id="v0-1-b10"></a>
 
 ## v0.1-b10, 2026-11-29
