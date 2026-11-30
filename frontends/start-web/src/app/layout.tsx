@@ -2,6 +2,7 @@ import '@fontsource-variable/space-grotesk';
 import '@fontsource/ibm-plex-mono/400.css';
 import './globals.css';
 import Script from 'next/script';
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 // Cloudflare Web Analytics for start.pyahu.io, which Cloudflare does not proxy, so the snippet is ours. The same image
@@ -14,9 +15,26 @@ const webAnalytics = `if (location.hostname === 'start.pyahu.io') {
   document.body.appendChild(s);
 }`;
 
-export const metadata = {
-  title: 'Pyahu Initializer',
-  description: 'Generate a Spring Boot service that already follows the Pyahu Initializer guides.',
+const title = 'Generate a Spring Boot service | Pyahu Initializer';
+const description =
+  'Generate a Spring Boot service that already follows the Pyahu Initializer guides: choose the database, the APIs and the local stack, then download.';
+
+// Its own title, so search does not mix it up with the guides at initializer.pyahu.io. Every combination of options
+// is the same page: the canonical drops the query.
+export const metadata: Metadata = {
+  metadataBase: new URL('https://start.pyahu.io'),
+  title,
+  description,
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: 'Pyahu Initializer',
+    title,
+    description,
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Generate a Spring Boot service that follows the guides' }],
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
