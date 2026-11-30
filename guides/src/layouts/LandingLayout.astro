@@ -9,6 +9,18 @@ interface Props {
 
 const { title, description } = Astro.props;
 const canonical = new URL("/", "https://initializer.pyahu.io");
+const image = new URL("/og.png", canonical);
+// The project for search engines: its name, code, license and publisher (schema.org).
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  name: "Pyahu Initializer",
+  description,
+  url: canonical.href,
+  codeRepository: "https://github.com/pyahu/initializer",
+  license: "https://opensource.org/license/mit",
+  publisher: { "@type": "Organization", name: "Pyahu", url: "https://pyahu.io" },
+};
 const navigation = [
   { href: "#what", label: "What it is" },
   { href: "#guides", label: "Guides" },
@@ -31,7 +43,13 @@ const navigation = [
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:site_name" content="Pyahu Initializer" />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Pyahu Initializer: production Java, explained, then generated" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     <title>{title}</title>
   </head>
   <body>

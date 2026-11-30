@@ -33,6 +33,13 @@ export default defineConfig({
     starlight({
       title: "Pyahu Initializer",
       description: "Production practices for Java services with Spring Boot and a generator for tested starter projects.",
+      // The site's card when a page is shared; Starlight already sets twitter:card to summary_large_image.
+      head: [
+        { tag: "meta", attrs: { property: "og:image", content: `${site}/og.png` } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { property: "og:image:alt", content: "Pyahu Initializer: production Java, explained, then generated" } },
+      ],
       logo: { src: "./src/assets/mark.svg", alt: "Pyahu Initializer", replacesTitle: false },
       favicon: "/assets/mark.svg",
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/pyahu/initializer" }],
